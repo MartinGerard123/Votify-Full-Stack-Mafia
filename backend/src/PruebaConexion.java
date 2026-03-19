@@ -1,4 +1,4 @@
-package src;
+package backend.src;
 
 import java.sql.Connection;
 import java.sql.DriverManager;

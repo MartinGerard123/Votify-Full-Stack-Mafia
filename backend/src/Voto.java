@@ -1,4 +1,4 @@
-package src;
+package backend.src;
 import java.util.Date;
 import java.util.List;  
 public class Voto {

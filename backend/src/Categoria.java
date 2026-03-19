@@ -1,4 +1,4 @@
-package src;
+package backend.src;
 import java.util.List;  
 public class Categoria {
     private int id;

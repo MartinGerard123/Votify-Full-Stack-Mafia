@@ -1,4 +1,4 @@
-package src;
+package backend.src;
 public class Publico extends Usuario {
     
     public void emitirVoto(Voto v) {

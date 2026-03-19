@@ -1,4 +1,4 @@
-package src;
+package backend.src;
 public class DetalleVoto {
     private int id;
     private float valorNumerico;

@@ -1,4 +1,4 @@
-package src;
+package backend.src;
 public class Proyecto {
     private int id;
     private String titulo;
