@@ -21,7 +21,7 @@ public class EventoService {
     }
 
     // REGLA DE ELIMINACIÓN/CANCELACIÓN
-    public Evento eliminarEvento(Long id) {
+    public Evento eliminarOCancelarEvento(Long id) {
         Optional<Evento> eventoEncontrado = eventoRepository.findById(id);
 
         if (eventoEncontrado.isPresent()) {
