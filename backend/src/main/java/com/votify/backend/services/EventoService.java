@@ -20,7 +20,7 @@ public class EventoService {
         return eventoRepository.save(evento);
     }
 
-    // REGLA DE ELIMINACIÓN
+    // REGLA DE ELIMINACIÓN/CANCELACIÓN
     public Evento eliminarEvento(Long id) {
         Optional<Evento> eventoEncontrado = eventoRepository.findById(id);
 
@@ -34,6 +34,28 @@ public class EventoService {
                 eventoRepository.deleteById(id);
                 return null;
             }
+        }
+
+        throw new RuntimeException("El evento no existe");
+    }
+
+    // REGLA DE EDICIÓN
+    public Evento editarEvento(Long id, Evento eventoActualizado) {
+        Optional<Evento> eventoEncontrado = eventoRepository.findById(id);
+
+        if (eventoEncontrado.isPresent()) {
+            Evento evento = eventoEncontrado.get();
+
+            evento.setNombre(eventoActualizado.getNombre());
+            evento.setDescripcion(eventoActualizado.getDescripcion());
+            evento.setFechaInicioVotacion(eventoActualizado.getFechaInicioVotacion());
+            evento.setFechaFinVotacion(eventoActualizado.getFechaFinVotacion());
+
+            if (evento.getEstado().equals("CREADO")) {
+                evento.setReglasVotacion(eventoActualizado.getReglasVotacion());
+            }
+
+            return eventoRepository.save(evento);
         }
 
         throw new RuntimeException("El evento no existe");
