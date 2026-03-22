@@ -30,7 +30,7 @@ public class EventoController {
     }
 
     // EDITAR UN EVENTO (Llega por PUT)
-    @DeleteMapping("/{id}")
+    @PutMapping("/{id}")
     public ResponseEntity<Evento> editarEvento(@PathVariable Long id, @RequestBody Evento eventoNuevosDatos) {
         Evento eventoEditado = eventoService.editarEvento(id, eventoNuevosDatos);
         return ResponseEntity.ok(eventoEditado);
