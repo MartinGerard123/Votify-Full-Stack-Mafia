@@ -2,5 +2,35 @@
     "java.project.referencedLibraries": [
         "lib/**/*.jar"
     ],
-    "java.configuration.updateBuildConfiguration": "interactive"
+    "java.configuration.updateBuildConfiguration": "interactive",
+    "files.exclude": {
+        "**/.git": true,
+        "**/.DS_Store": true,
+        "**/android": true,
+        "**/ios": true,
+        "**/linux": true,
+        "**/macos": true,
+        "**/windows": true,
+        "**/build": true,
+        "**/.dart_tool": true,
+        "**/.idea": true,
+        "**/.mvn": true,
+        "**/target": true,
+        "**/mvnw": true,
+        "**/mvnw.cmd": true,
+        "**/.gradle": true,
+        "**/bin": true,
+        "**/.gitattributes": true,
+        "**/.gitignore": true,
+        "**/pom.xml": true,
+        "**/.metadata": true,
+        "**/pubspec.lock": true,
+        "**/analysis_options.yaml": true,
+        "**/test": true,
+        "**/*.md": true,
+        "**/web": true, 
+        "**/pubspec.yaml":true,
+        
+    },
+    "explorer.compactFolders": false,
 }
