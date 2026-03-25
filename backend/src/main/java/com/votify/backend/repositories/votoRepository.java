@@ -1,7 +1,7 @@
-package main.java.com.votify.backend.repositories;
+package com.votify.backend.repositories;
 
-import com.votify.models.Voto;
-import com.votify.models.dto.RankingDTO;
+import com.votify.backend.models.Voto;
+import com.votify.backend.models.dto.RankingDTO;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

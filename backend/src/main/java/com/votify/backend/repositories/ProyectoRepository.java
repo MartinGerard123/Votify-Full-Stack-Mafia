@@ -1,4 +1,4 @@
-package main.java.com.votify.backend.repositories;
+package com.votify.backend.repositories;
 
 import com.votify.backend.models.Proyecto;
 import org.springframework.data.jpa.repository.JpaRepository;

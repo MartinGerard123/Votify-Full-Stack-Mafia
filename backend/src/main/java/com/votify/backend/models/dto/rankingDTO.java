@@ -1,4 +1,4 @@
-package main.java.com.votify.backend.models.dto;
+package com.votify.backend.models.dto;
 
 public class RankingDTO {
 

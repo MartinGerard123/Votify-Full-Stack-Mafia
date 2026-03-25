@@ -1,7 +1,7 @@
-package main.java.com.votify.backend.services;
+package com.votify.backend.services;
 
-import com.votify.models.dto.RankingDTO;
-import com.votify.repositories.VotoRepository;
+import com.votify.backend.models.dto.RankingDTO;
+import com.votify.backend.repositories.VotoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

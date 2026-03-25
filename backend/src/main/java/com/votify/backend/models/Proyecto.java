@@ -1,4 +1,4 @@
-package main.java.com.votify.backend.models;
+package com.votify.backend.models;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;

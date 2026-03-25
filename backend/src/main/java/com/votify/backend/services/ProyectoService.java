@@ -1,4 +1,4 @@
-package main.java.com.votify.backend.services;
+package com.votify.backend.services;
 
 import com.votify.backend.models.Proyecto;
 import com.votify.backend.repositories.ProyectoRepository;
