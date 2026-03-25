@@ -1,0 +1,59 @@
+package main.java.com.votify.backend.controllers;
+
+import com.votify.backend.models.Proyecto;
+import com.votify.backend.services.ProyectoService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/proyectos")
+public class ProyectoController {
+
+    private final ProyectoService proyectoService;
+
+    public ProyectoController(ProyectoService proyectoService) {
+        this.proyectoService = proyectoService;
+    }
+
+    // REGISTRAR UN PROYECTO (POST)
+    @PostMapping
+    public ResponseEntity<Proyecto> crearProyecto(@RequestBody Proyecto proyecto) {
+        Proyecto creado = proyectoService.crearProyecto(proyecto);
+        return ResponseEntity.ok(creado);
+    }
+
+    // OBTENER TODOS LOS PROYECTOS (GET)
+    @GetMapping
+    public ResponseEntity<List<Proyecto>> obtenerTodos() {
+        return ResponseEntity.ok(proyectoService.obtenerTodos());
+    }
+
+    // OBTENER UN PROYECTO POR ID (GET)
+    @GetMapping("/{id}")
+    public ResponseEntity<Proyecto> obtenerPorId(@PathVariable Long id) {
+        return ResponseEntity.ok(proyectoService.obtenerPorId(id));
+    }
+
+    // OBTENER PROYECTOS DE UN EVENTO (GET)
+    @GetMapping("/evento/{idEvento}")
+    public ResponseEntity<List<Proyecto>> obtenerPorEvento(@PathVariable Long idEvento) {
+        return ResponseEntity.ok(proyectoService.obtenerPorEvento(idEvento));
+    }
+
+    // EDITAR UN PROYECTO (PUT)
+    @PutMapping("/{id}")
+    public ResponseEntity<Proyecto> editarProyecto(@PathVariable Long id, @RequestBody Proyecto proyectoNuevo) {
+        Proyecto editado = proyectoService.editarProyecto(id, proyectoNuevo);
+        return ResponseEntity.ok(editado);
+    }
+
+    // ELIMINAR UN PROYECTO (DELETE)
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarProyecto(@PathVariable Long id) {
+        proyectoService.eliminarProyecto(id);
+        return ResponseEntity.noContent().build();
+    }
+
+}
