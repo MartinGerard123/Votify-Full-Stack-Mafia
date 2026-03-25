@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/ranking_dto.dart';
-import '../services/ranking_service.dart';
+import 'package:frontend/models/RankingDTO.dart';
+import 'package:frontend/services/RankingService.dart';
 
 class RankingScreen extends StatefulWidget {
   final int idVotacion; // Recibimos de qué votación queremos el ranking

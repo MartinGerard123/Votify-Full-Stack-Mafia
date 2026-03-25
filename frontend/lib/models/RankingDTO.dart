@@ -10,7 +10,7 @@ class RankingDto {
     required this.puntuacionTotal,
   });
 
-  // Fábrica mágica para convertir el JSON que llega de Spring Boot a este objeto
+  // Fábrica para convertir el JSON que llega de Spring Boot a este objeto
   factory RankingDto.fromJson(Map<String, dynamic> json) {
     return RankingDto(
       idProyecto: json['idProyecto'],
