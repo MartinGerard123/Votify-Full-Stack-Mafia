@@ -1,0 +1,21 @@
+class RankingDto {
+  final int idProyecto;
+  final String tituloProyecto;
+  final double puntuacionTotal;
+
+  // Constructor
+  RankingDto({
+    required this.idProyecto,
+    required this.tituloProyecto,
+    required this.puntuacionTotal,
+  });
+
+  // Fábrica mágica para convertir el JSON que llega de Spring Boot a este objeto
+  factory RankingDto.fromJson(Map<String, dynamic> json) {
+    return RankingDto(
+      idProyecto: json['idProyecto'],
+      tituloProyecto: json['tituloProyecto'],
+      puntuacionTotal: json['puntuacionTotal'],
+    );
+  }
+}
