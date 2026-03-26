@@ -3,21 +3,24 @@ package com.votify.backend.services;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import com.votify.backend.models.Evento;
+import com.votify.backend.factories.EventoFactory;
 import com.votify.backend.repositories.EventoRepository;
 
 @Service
 public class EventoService {
     
     private final EventoRepository eventoRepository;
+    private final EventoFactory eventoFactory;
 
-    public EventoService(EventoRepository eventoRepository) {
+    public EventoService(EventoRepository eventoRepository, EventoFactory eventoFactory) {
         this.eventoRepository = eventoRepository;
+        this.eventoFactory = eventoFactory;
     }
     
     // REGLA DE CREACIÓN
     public Evento crearEvento(Evento evento) {
-        evento.setEstado("CREADO");
-        return eventoRepository.save(evento);
+        Evento eventoEnsamblado = eventoFactory.fabricarEventoNuevo(evento);
+        return eventoRepository.save(eventoEnsamblado);
     }
 
     // REGLA DE ELIMINACIÓN/CANCELACIÓN
