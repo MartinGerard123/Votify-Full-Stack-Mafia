@@ -1,11 +1,7 @@
 package com.votify.backend.factories;
 
 import org.springframework.stereotype.Component;
-
-import com.votify.backend.models.Evento;
-import com.votify.backend.models.ParticipanteEvento;
-import com.votify.backend.models.Rol;
-import com.votify.backend.models.Usuario;
+import com.votify.backend.models.*;
 
 @Component
 public class ParticipanteEventoFactory {
