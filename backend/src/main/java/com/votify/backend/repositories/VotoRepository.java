@@ -14,7 +14,7 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
 
     // Esta consulta hace el JOIN entre Voto, Proyecto y DetalleVoto,
     // suma los valores numéricos y los ordena de mayor a menor.
-    @Query("SELECT new com.votify.models.dto.RankingDTO(p.id, p.titulo, SUM(dv.valorNumerico)) " +
+    @Query("SELECT new com.votify.backend.models.dto.RankingDTO(p.id, p.titulo, SUM(dv.valorNumerico)) " +
            "FROM Voto v " +
            "JOIN Proyecto p ON v.idProyecto = p.id " +
            "JOIN DetalleVoto dv ON dv.idVoto = v.id " +
