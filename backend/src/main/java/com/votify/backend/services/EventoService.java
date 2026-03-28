@@ -5,16 +5,32 @@ import org.springframework.stereotype.Service;
 import com.votify.backend.models.Evento;
 import com.votify.backend.factories.EventoFactory;
 import com.votify.backend.repositories.EventoRepository;
+import com.votify.backend.models.Rol;
+import com.votify.backend.models.Usuario;
+import com.votify.backend.models.ParticipanteEvento;
+import com.votify.backend.repositories.UsuarioRepository;
+import com.votify.backend.repositories.ParticipanteEventoRepository;
+import com.votify.backend.factories.ParticipanteEventoFactory;
 
 @Service
 public class EventoService {
     
     private final EventoRepository eventoRepository;
     private final EventoFactory eventoFactory;
+    private final UsuarioRepository usuarioRepository;
+    private final ParticipanteEventoRepository participanteEventoRepository;
+    private final ParticipanteEventoFactory participanteEventoFactory;
 
-    public EventoService(EventoRepository eventoRepository, EventoFactory eventoFactory) {
+    public EventoService(EventoRepository eventoRepository, 
+                         EventoFactory eventoFactory,
+                         UsuarioRepository usuarioRepository,
+                         ParticipanteEventoRepository participanteEventoRepository,
+                         ParticipanteEventoFactory participanteEventoFactory) {
         this.eventoRepository = eventoRepository;
         this.eventoFactory = eventoFactory;
+        this.usuarioRepository = usuarioRepository;
+        this.participanteEventoRepository = participanteEventoRepository;
+        this.participanteEventoFactory = participanteEventoFactory;
     }
     
     // REGLA DE CREACIÓN
@@ -62,6 +78,24 @@ public class EventoService {
         }
 
         throw new RuntimeException("El evento no existe");
+    }
+
+    // GESTIÓN DE ROLES
+
+    public ParticipanteEvento asignarRolParticipante(Long idEvento, Long idUsuario, Rol rol) {
+        Evento evento = eventoRepository.findById(idEvento)
+            .orElseThrow(() -> new RuntimeException("Error: el evento no existe"));
+
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+            .orElseThrow(() -> new RuntimeException("Error: el usuario no existe"));
+
+        if (participanteEventoRepository.existsByUsuarioIdAndEventoId(idUsuario, idEvento)) {
+            throw new RuntimeException("Error: Este usuario ya está participantdo en este evento con un rol asignado");
+        }
+
+        ParticipanteEvento nuevoParticipante = participanteEventoFactory.fabricarParticipante(usuario, evento, rol);
+
+        return participanteEventoRepository.save(nuevoParticipante);
     }
 
 }
