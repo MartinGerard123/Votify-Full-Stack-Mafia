@@ -23,6 +23,9 @@ public class Voto {
     @Column(name = "creado_en")
     private LocalDateTime creadoEn;
 
+    @Column(name = "comentario", length = 2000)
+    private String comentario;
+
     // Constructores
     public Voto() {}
 
@@ -70,7 +73,12 @@ public class Voto {
         return creadoEn;
     }
 
+
+
     public void setCreadoEn(LocalDateTime creadoEn) {
         this.creadoEn = creadoEn;
     }
+
+    public String getComentario() { return comentario; }
+    public void setComentario(String comentario) { this.comentario = comentario; }
 }
