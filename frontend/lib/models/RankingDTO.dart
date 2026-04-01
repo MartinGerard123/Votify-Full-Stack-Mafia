@@ -15,7 +15,8 @@ class RankingDto {
     return RankingDto(
       idProyecto: json['idProyecto'],
       tituloProyecto: json['tituloProyecto'],
-      puntuacionTotal: json['puntuacionTotal'],
+      // Esto salva la vida si el backend manda un entero:
+      puntuacionTotal: (json['puntuacionTotal'] as num).toDouble(),
     );
   }
 }
