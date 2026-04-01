@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@RestControllerp
+@RestController
 @RequestMapping("/api/comentarios")
 public class ComentarioController {
 
