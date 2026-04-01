@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-// 1. Importamos la pantalla solo para testear
-import 'screens/RankingScreen.dart'; 
+import 'package:frontend/screens/RankingScreen.dart'; 
 
 void main() {
   runApp(const MyApp());
@@ -13,13 +12,14 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Votify App',
+      debugShowCheckedModeBanner: false, // Quita la etiqueta de debug
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      // 2. AQUÍ ESTÁ LA CLAVE: Le decimos que la pantalla de inicio es la tuya.
-      // Le pasamos el número 1 simulando que queremos ver el ranking del evento 1.
-      home: const RankingScreen(idVotacion: 200), 
+      // LA CLAVE: Ahora RankingScreen no lleva paréntesis con ID
+      // Entra "limpia" y ella se encarga de cargar todo.
+      home: const RankingScreen(), 
     );
   }
 }

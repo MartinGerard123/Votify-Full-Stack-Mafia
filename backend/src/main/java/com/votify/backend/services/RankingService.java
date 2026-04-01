@@ -28,6 +28,10 @@ public class RankingService {
 
         return rankingFinal;
     }
+
+    // Esta clase actúa como servicio para calcular el ranking a partir de los votos.
+    // Nota: anteriormente había código de Dart/Flutter pegado aquí por error — lo eliminé.
+
+
+
 }
-//esta clase es el cocinero, es quien, recibe las solicitudes del controlador y se encarga de hacer 
-//los calculos necesarios para devolverle lo correcto al controlador...
