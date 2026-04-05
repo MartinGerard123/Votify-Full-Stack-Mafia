@@ -158,7 +158,7 @@ class _RankingScreenState extends State<RankingScreen> {
         children: [
           DropdownButtonFormField<int>(
             decoration: const InputDecoration(labelText: 'Evento', border: InputBorder.none),
-            value: _eventoSeleccionado,
+            initialValue: _eventoSeleccionado,
             hint: const Text("Elige un evento"),
             items: _eventos.map((e) => DropdownMenuItem(value: e.id, child: Text(e.nombre))).toList(),
             onChanged: _alSeleccionarEvento,
@@ -166,7 +166,7 @@ class _RankingScreenState extends State<RankingScreen> {
           const Divider(),
           DropdownButtonFormField<int>(
             decoration: const InputDecoration(labelText: 'Categoría', border: InputBorder.none),
-            value: _votacionSeleccionada,
+            initialValue: _votacionSeleccionada,
             hint: const Text("Elige la votación"),
             items: _votaciones.map((v) => DropdownMenuItem(value: v.id, child: Text(v.tipo))).toList(),
             onChanged: _alSeleccionarVotacion,
