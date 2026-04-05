@@ -1,5 +1,6 @@
 package com.votify.backend.services;
 
+import java.util.List; // 🔥 AÑADIDO: Importación necesaria para las listas
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import com.votify.backend.models.Evento;
@@ -33,6 +34,11 @@ public class EventoService {
         this.participanteEventoFactory = participanteEventoFactory;
     }
     
+    // 🔥 AÑADIDO: REGLA DE LECTURA (Obtener todos los eventos)
+    public List<Evento> obtenerTodosLosEventos() {
+        return eventoRepository.findAll();
+    }
+
     // REGLA DE CREACIÓN
     public Evento crearEvento(Evento evento) {
         Evento eventoEnsamblado = eventoFactory.fabricarEventoNuevo(evento);
@@ -81,7 +87,6 @@ public class EventoService {
     }
 
     // GESTIÓN DE ROLES
-
     public ParticipanteEvento asignarRolParticipante(Long idEvento, Long idUsuario, Rol rol) {
         Evento evento = eventoRepository.findById(idEvento)
             .orElseThrow(() -> new RuntimeException("Error: el evento no existe"));
@@ -97,5 +102,4 @@ public class EventoService {
 
         return participanteEventoRepository.save(nuevoParticipante);
     }
-
 }

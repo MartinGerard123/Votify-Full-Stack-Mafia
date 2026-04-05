@@ -9,7 +9,9 @@ import org.springframework.web.bind.annotation.*;
 import com.votify.backend.models.Rol;
 import com.votify.backend.models.ParticipanteEvento;
 
+import java.util.List;
 
+@CrossOrigin(origins = "*") // 🔥 Súper importante para que Flutter Web funcione
 @RestController
 @RequestMapping("/api/eventos")
 public class EventoController {
@@ -18,6 +20,15 @@ public class EventoController {
 
     public EventoController(EventoService eventoService) {
         this.eventoService = eventoService;
+    }
+
+    // 🔥 EL MÉTODO PERDIDO: OBTENER TODOS LOS EVENTOS (Llega por GET)
+    @GetMapping
+    public ResponseEntity<List<Evento>> obtenerEventos() {
+        // Asumo que tu servicio tiene un método llamado listarEventos, obtenerTodos, o findAll. 
+        // Cámbialo si se llama diferente en tu EventoService.
+        List<Evento> lista = eventoService.obtenerTodosLosEventos(); 
+        return ResponseEntity.ok(lista);
     }
 
     // CREAR UN EVENTO (Llega por POST)
@@ -46,12 +57,9 @@ public class EventoController {
     public ResponseEntity<?> asignarRol(@PathVariable Long idEvento, @RequestParam Long idUsuario, @RequestParam Rol rol) {
         try {
             ParticipanteEvento nuevoParticipante = eventoService.asignarRolParticipante(idEvento, idUsuario, rol);
-
             return ResponseEntity.status(HttpStatus.CREATED).body(nuevoParticipante);
-
         } catch(RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }
-    
 }
