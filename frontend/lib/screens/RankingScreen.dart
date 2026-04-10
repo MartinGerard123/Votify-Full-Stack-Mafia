@@ -122,7 +122,7 @@ class _RankingScreenState extends State<RankingScreen> {
                             if (snapshot.connectionState == ConnectionState.waiting) {
                               return const Center(child: CircularProgressIndicator(color: Colors.black54));
                             } else if (snapshot.hasError) {
-                              return Center(child: Text('Error al conectar con el backend'));
+                              return const Center(child: Text('Error al conectar con el backend'));
                             } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
                               return const Center(child: Text('No hay datos disponibles para esta votación'));
                             }
