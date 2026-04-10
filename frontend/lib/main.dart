@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+/* import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'; 
 import 'package:frontend/screens/RankingScreen.dart'; 
 
@@ -29,6 +29,34 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
       ),
       home: const RankingScreen(), 
+    );
+  }
+} */
+
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:frontend/screens/home_page.dart'; // <--- OJO: Que la ruta sea correcta
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://tu_url_de_supabase.supabase.co',
+    anonKey: 'tu_clave_anon_publica',
+  );
+
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Votify',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: const HomePage(), // <--- Aquí arranca tu parte
     );
   }
 }
