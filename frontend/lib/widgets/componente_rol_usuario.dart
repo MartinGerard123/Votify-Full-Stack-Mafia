@@ -17,36 +17,46 @@ class ComponenteRolUsuario extends StatefulWidget {
 
 class _ComponenteRolUsuarioState extends State<ComponenteRolUsuario> {
   final _eventoService = EventoService();
-  late String _rolSeleccionado;
+  String? _rolSeleccionado;
   bool _estaGuardando = false;
 
-  // Lista de roles permitidos (deben coincidir con tu base de datos)
+  // 1. ESTA LISTA DEBE SER IDÉNTICA A LA DE TU BASE DE DATOS
+  // Dentro de _ComponenteRolUsuarioState:
+
   final List<String> _roles = [
-    'ADMINISTRADOR',
-    'ORGANIZADOR',
-    'JURADO',
-    'PARTICIPANTE'
+    'Administrador',
+    'Organizador',
+    'Jurado',
+    'Participante'
   ];
+
+  // Esta función es mágica: si la DB devuelve "PARTICIPANTE", 
+  // la convierte en "Participante" para que el desplegable no explote.
+  String _normalizarRol(String rol) {
+    try {
+      return _roles.firstWhere(
+        (r) => r.toLowerCase() == rol.toLowerCase()
+      );
+    } catch (e) {
+      return 'Participante'; // Valor por defecto si no hay coincidencia
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    // Aseguramos que el rol actual esté en mayúsculas para que coincida con la lista
-    _rolSeleccionado = widget.rolActual.toUpperCase();
+    // 2. NORMALIZACIÓN: Si en la DB viene "PARTICIPANTE", lo convertimos a "Participante"
+    _rolSeleccionado = _normalizarRol(widget.rolActual);
   }
 
   Future<void> _cambiarRol(String? nuevoRol) async {
     if (nuevoRol == null || nuevoRol == _rolSeleccionado) return;
 
-    setState(() {
-      _estaGuardando = true;
-    });
+    setState(() => _estaGuardando = true);
 
     try {
       await _eventoService.actualizarRolParticipante(widget.idParticipante, nuevoRol);
-      setState(() {
-        _rolSeleccionado = nuevoRol;
-      });
+      setState(() => _rolSeleccionado = nuevoRol);
       
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -60,11 +70,7 @@ class _ComponenteRolUsuarioState extends State<ComponenteRolUsuario> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _estaGuardando = false;
-        });
-      }
+      if (mounted) setState(() => _estaGuardando = false);
     }
   }
 
@@ -74,22 +80,20 @@ class _ComponenteRolUsuarioState extends State<ComponenteRolUsuario> {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
-        color: Colors.grey[100],
+        border: Border.all(color: Colors.black12),
+        color: Colors.white,
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: _rolSeleccionado,
+          // Si estamos guardando, el icono cambia a un cargador
           icon: _estaGuardando 
             ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.arrow_drop_down),
-          disabledHint: Text(_rolSeleccionado),
           items: _roles.map((String rol) {
             return DropdownMenuItem<String>(
               value: rol,
-              child: Text(
-                rol,
-                style: const TextStyle(fontSize: 13),
-              ),
+              child: Text(rol, style: const TextStyle(fontSize: 13)),
             );
           }).toList(),
           onChanged: _estaGuardando ? null : _cambiarRol,

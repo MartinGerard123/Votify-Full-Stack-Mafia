@@ -37,25 +37,32 @@ class EventoService {
   /// Busca al usuario por email y lo vincula al evento con un rol específico
   Future<void> asignarParticipante(int idEvento, String email, String rol) async {
     try {
-      // Paso A: Buscamos el id_usuario asociado a ese email
-      final usuario = await _supabase
+      final emailLimpio = email.trim().toLowerCase();
+      
+      // 1. Buscamos al usuario
+      final res = await _supabase
           .from('usuario')
           .select('id_usuario')
-          .eq('email', email)
-          .single();
+          .eq('email', emailLimpio)
+          .maybeSingle(); // Usamos maybeSingle para que no explote si no hay nada
 
-      final String idUsuario = usuario['id_usuario'];
+      if (res == null) {
+        throw Exception('Usuario no encontrado');
+      }
 
-      // Paso B: Insertamos en la tabla intermedia de participantes
-      // Forzamos el rol a mayúsculas para evitar errores con las reglas de la DB (CHECK)
+      // 2. Extraemos el ID como int (esto arregla el TypeError)
+      final int idUsuario = res['id_usuario']; 
+
+      // 3. Insertamos con el ROL EXACTO que pide tu DB
+      // Importante: No aplicamos toUpperCase() aquí
       await _supabase.from('participante_evento').insert({
         'id_evento': idEvento,
         'id_usuario': idUsuario,
-        'rol': rol.toUpperCase(), 
+        'rol': rol, 
       });
+      
     } catch (e) {
-      print('Error en asignarParticipante: $e');
-      // Re-lanzamos el error para que la pantalla pueda mostrar un mensaje al usuario
+      print('ERROR EN ASIGNAR: $e');
       rethrow; 
     }
   }
@@ -77,27 +84,35 @@ class EventoService {
   /// --- 5. CREAR NUEVO EVENTO ---
   /// Inserta un evento básico y devuelve el objeto creado
   Future<void> crearEvento(String nombre, String descripcion) async {
-    try {
-      await _supabase.from('evento').insert({
-        'nombre': nombre,
-        'descripcion': descripcion,
-        'estado': 'CREADO', // Estado inicial por defecto
-      });
-    } catch (e) {
-      print('Error al crear evento: $e');
-      rethrow;
-    }
+  try {
+    if (nombre.isEmpty) throw "El nombre no puede estar vacío";
+
+    await _supabase.from('evento').insert({
+      'nombre': nombre,
+      'descripcion': descripcion,
+      'estado': 'CREADO',
+    });
+    print("¡Evento creado con éxito!");
+  } catch (e) {
+    // Esto evita que la app colapse y te dice el error en la consola
+    print("ERROR AL CREAR EVENTO: $e");
+    rethrow; 
   }
+}
 
   Future<void> actualizarRolParticipante(int idParticipante, String nuevoRol) async {
     try {
+      // IMPORTANTE: nuevoRol debe ir TAL CUAL (ej: "Jurado")
+      // Tu base de datos fallará si envías "JURADO" o "jurado"
       await _supabase
           .from('participante_evento')
-          .update({'rol': nuevoRol.toUpperCase()}) // Siempre en mayúsculas
+          .update({'rol': nuevoRol}) 
           .match({'id_participante': idParticipante});
+          
+      print('Rol actualizado en la DB a: $nuevoRol');
     } catch (e) {
-      print('Error al actualizar rol: $e');
-      throw Exception('Error al actualizar rol');
+      print('ERROR AL ACTUALIZAR ROL EN SERVICE: $e');
+      rethrow;
     }
   }
 }

@@ -15,8 +15,16 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
   final _emailController = TextEditingController();
   
   // Lista de roles (ajustada a tu base de datos)
-  String _rolSeleccionado = 'PARTICIPANTE';
-  final List<String> _roles = ['ADMINISTRADOR', 'ORGANIZADOR', 'JURADO', 'PARTICIPANTE'];
+  // Dentro de _ModalAsignarUsuarioState, cambia la lista de roles a esta:
+  final List<String> _roles = [
+    'Administrador', 
+    'Organizador', 
+    'Jurado', 
+    'Participante'
+  ];
+
+  // Y asegúrate de que el valor inicial sea uno de esos:
+  String _rolSeleccionado = 'Participante';
 
   bool _cargando = false;
 

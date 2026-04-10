@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/widgets/modal_asignar_usuario.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/evento_service.dart';
-// Importa tus widgets de modales (ajusta la ruta según tu carpeta)
-// import '../widgets/modal_asignar_usuario.dart';
+import '../widgets/modal_asignar_usuario.dart';
+import '../widgets/componente_rol_usuario.dart';
 
 class EditEventScreen extends StatefulWidget {
   final int idEvento;
@@ -24,10 +23,13 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _descripcionController = TextEditingController();
   
-  // Variables para los switches (Reglas)
+  // Variables de Estado
+  DateTime? _fechaInicio;
+  DateTime? _fechaFin;
   bool _permitirAutovoto = false;
   bool _votacionAnonima = false;
   bool _comentariosObligatorios = false;
+  bool _restringirDominio = false;
 
   @override
   void initState() {
@@ -36,7 +38,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     _cargarDatosEvento();
   }
 
-  // Función para cargar los datos iniciales desde Supabase
   Future<void> _cargarDatosEvento() async {
     final data = await _supabase
         .from('evento')
@@ -47,8 +48,30 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     setState(() {
       _nombreController.text = data['nombre'] ?? '';
       _descripcionController.text = data['descripcion'] ?? '';
-      // Aquí podrías cargar los estados de los switches si existieran en tu DB
+      
+      if (data['fecha_inicio_votacion'] != null) {
+        _fechaInicio = DateTime.parse(data['fecha_inicio_votacion']);
+      }
+      if (data['fecha_fin_votacion'] != null) {
+        _fechaFin = DateTime.parse(data['fecha_fin_votacion']);
+      }
+      // Si tienes estas columnas en tu base de datos, cárgalas aquí:
+      // _permitirAutovoto = data['permitir_autovoto'] ?? false;
     });
+  }
+
+  Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2101),
+    );
+    if (picked != null) {
+      setState(() {
+        if (esInicio) _fechaInicio = picked; else _fechaFin = picked;
+      });
+    }
   }
 
   @override
@@ -70,23 +93,13 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           icon: const Icon(Icons.chevron_left, size: 32, color: Colors.blue),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Configuración del Evento', 
-              style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black)),
-            Text('ID: ${widget.idEvento}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-          ],
-        ),
+        title: Text('Configuración: ${_nombreController.text}', 
+          style: const TextStyle(color: Colors.black, fontSize: 18)),
         bottom: TabBar(
           controller: _tabController,
           labelColor: Colors.blue,
           unselectedLabelColor: Colors.grey,
-          tabs: const [
-            Tab(text: 'General'),
-            Tab(text: 'Reglas'),
-            Tab(text: 'Usuarios y Roles'),
-          ],
+          tabs: const [Tab(text: 'General'), Tab(text: 'Reglas'), Tab(text: 'Usuarios')],
         ),
       ),
       body: TabBarView(
@@ -100,9 +113,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 1: GENERAL ---
+  // --- TAB 1: GENERAL (Nombre, Descripción, Fechas) ---
   Widget _buildTabGeneral() {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         children: [
@@ -123,25 +136,36 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                   TextField(
                     controller: _descripcionController,
                     maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Descripción', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(labelText: 'Descripción del Evento', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text("Fechas de votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _seleccionarFecha(context, true),
+                          icon: const Icon(Icons.calendar_today, size: 16),
+                          label: Text(_fechaInicio == null ? 'Inicio' : '${_fechaInicio!.day}/${_fechaInicio!.month}/${_fechaInicio!.year}'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _seleccionarFecha(context, false),
+                          icon: const Icon(Icons.calendar_today, size: 16),
+                          label: Text(_fechaFin == null ? 'Fin' : '${_fechaFin!.day}/${_fechaFin!.month}/${_fechaFin!.year}'),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
-          const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-              const SizedBox(width: 10),
-              ElevatedButton(
-                onPressed: _guardarCambiosGeneral,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
-                child: const Text('Guardar Cambios'),
-              ),
-            ],
-          )
+          const SizedBox(height: 20),
+          _buildBotonesAccion(_guardarCambiosGeneral),
         ],
       ),
     );
@@ -149,26 +173,35 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
 
   // --- TAB 2: REGLAS ---
   Widget _buildTabReglas() {
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return Column(
       children: [
-        SwitchListTile(
-          title: const Text('Permitir autovotación'),
-          subtitle: const Text('Los participantes pueden votar por su propio proyecto.'),
-          value: _permitirAutovoto,
-          onChanged: (val) => setState(() => _permitirAutovoto = val),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              SwitchListTile(
+                title: const Text('Permitir autovotación'),
+                subtitle: const Text('Los participantes pueden votar por su propio proyecto.'),
+                value: _permitirAutovoto,
+                onChanged: (val) => setState(() => _permitirAutovoto = val),
+              ),
+              SwitchListTile(
+                title: const Text('Votación anónima'),
+                subtitle: const Text('Oculta el nombre de los votantes.'),
+                value: _votacionAnonima,
+                onChanged: (val) => setState(() => _votacionAnonima = val),
+              ),
+              SwitchListTile(
+                title: const Text('Comentarios obligatorios'),
+                value: _comentariosObligatorios,
+                onChanged: (val) => setState(() => _comentariosObligatorios = val),
+              ),
+            ],
+          ),
         ),
-        SwitchListTile(
-          title: const Text('Votación anónima'),
-          subtitle: const Text('Los nombres de los votantes no serán visibles.'),
-          value: _votacionAnonima,
-          onChanged: (val) => setState(() => _votacionAnonima = val),
-        ),
-        SwitchListTile(
-          title: const Text('Comentarios obligatorios'),
-          subtitle: const Text('Exige una justificación antes de emitir el voto.'),
-          value: _comentariosObligatorios,
-          onChanged: (val) => setState(() => _comentariosObligatorios = val),
+        Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: _buildBotonesAccion(() => print("Guardando reglas...")),
         ),
       ],
     );
@@ -199,21 +232,33 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                 final participantes = snapshot.data as List<dynamic>;
                 
-                return SingleChildScrollView(
-                  child: DataTable(
-                    columns: const [
-                      DataColumn(label: Text('Nombre')),
-                      DataColumn(label: Text('Rol')),
-                      DataColumn(label: Text('Acciones')),
-                    ],
-                    rows: participantes.map((p) => DataRow(cells: [
-                      DataCell(Text(p['usuario']['nombre'] ?? 'Invitado')),
-                      DataCell(Text(p['rol'])),
-                      DataCell(IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () => _quitarParticipante(p['id_participante']),
-                      )),
-                    ])).toList(),
+                return Container(
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  child: SingleChildScrollView(
+                    child: DataTable(
+                      columns: const [
+                        DataColumn(label: Text('Nombre')),
+                        DataColumn(label: Text('Rol')),
+                        DataColumn(label: Text('Eliminar')),
+                      ],
+                      rows: participantes.map((p) => DataRow(cells: [
+                        DataCell(Text(p['usuario']['nombre'] ?? 'Invitado')),
+                        // Usamos tu componente de Rol
+                        DataCell(ComponenteRolUsuario(idParticipante: p['id_participante'], rolActual: p['rol'])),
+                        // Busca esta línea dentro de tu DataTable:
+                          DataCell(IconButton(
+                            icon: const Icon(Icons.delete, color: Colors.red),
+                            onPressed: () {
+                              // CAMBIA ESTO:
+                              // _quitarParticipante(p['id_participante']); 
+                              
+                              // POR ESTO:
+                              final nombre = p['usuario']['nombre'] ?? 'este usuario';
+                              _confirmarBorradoUsuario(p['id_participante'], nombre);
+                            },
+                          )),
+                      ])).toList(),
+                    ),
                   ),
                 );
               },
@@ -224,24 +269,56 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- LÓGICA DE ACCIONES ---
+  // --- WIDGET REUTILIZABLE: BOTONES GUARDAR/DESCARTAR ---
+  Widget _buildBotonesAccion(VoidCallback onGuardar) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context), 
+          child: const Text('Descartar Cambios')
+        ),
+        const SizedBox(width: 15),
+        ElevatedButton(
+          onPressed: onGuardar,
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+          child: const Text('Guardar Cambios'),
+        ),
+      ],
+    );
+  }
 
+  // --- LÓGICA ---
   Future<void> _guardarCambiosGeneral() async {
     try {
       await _supabase.from('evento').update({
         'nombre': _nombreController.text,
         'descripcion': _descripcionController.text,
+        'fecha_inicio_votacion': _fechaInicio?.toIso8601String(),
+        'fecha_fin_votacion': _fechaFin?.toIso8601String(),
       }).eq('id_evento', widget.idEvento);
       
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Evento actualizado')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado correctamente')));
     } catch (e) {
       print(e);
     }
   }
 
-  Future<void> _quitarParticipante(int idParticipante) async {
-    await _supabase.from('participante_evento').delete().eq('id_participante', idParticipante);
-    setState(() {}); // Recargar tabla
+  Future<void> _quitarParticipante(int id) async {
+    try {
+      await _supabase.from('participante_evento').delete().eq('id_participante', id);
+      
+      // Refrescamos la pantalla para que el usuario desaparezca de la tabla
+      setState(() {}); 
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Participante eliminado'), duration: Duration(seconds: 1)),
+        );
+      }
+    } catch (e) {
+      print('Error al borrar: $e');
+    }
   }
 
   void _mostrarModalAsignar(BuildContext context) {
@@ -250,9 +327,39 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => Padding(
-        padding: MediaQuery.of(context).viewInsets, // Evita que el teclado tape el modal
+        padding: MediaQuery.of(context).viewInsets,
         child: ModalAsignarUsuario(idEvento: widget.idEvento),
       ),
-    ).then((_) => setState(() {})); // Refresca la tabla al cerrar el modal
+    ).then((_) => setState(() {}));
+  }
+
+  void _confirmarBorradoUsuario(int idParticipante, String nombreUsuario) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('¿Eliminar participante?'),
+          content: Text('Estás a punto de quitar a $nombreUsuario del evento. ¿Estás seguro?'),
+          actions: [
+            // Botón de Cancelar
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            // Botón de Eliminar (Rojo)
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(context); // Cierra el mensaje
+                await _quitarParticipante(idParticipante); // Llama a la función de borrar
+              },
+              child: const Text(
+                'Eliminar',
+                style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

@@ -41,8 +41,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
-    url: 'https://tu_url_de_supabase.supabase.co',
-    anonKey: 'tu_clave_anon_publica',
+    url: 'https://bginffcxdcpharuyudhu.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJnaW5mZmN4ZGNwaGFydXl1ZGh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI2MDQwNjEsImV4cCI6MjA4ODE4MDA2MX0.NycUXSWtI1e_0kLJEM0rhvU6O-xugVP2iO0Vjbm93CY',
   );
 
   runApp(const MyApp());

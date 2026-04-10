@@ -118,12 +118,47 @@ class _HomePageState extends State<HomePage> {
   // Widget para cargar los datos de Supabase en una tabla
   Widget _buildTablaEventos() {
     return FutureBuilder(
-      future: _supabase.from('evento').select(),
+      // IMPORTANTE: Asegúrate de que la tabla en Supabase se llame exactamente 'evento'
+      future: _supabase.from('evento').select(), 
       builder: (context, AsyncSnapshot snapshot) {
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        
+        // 1. Si hay un error, lo mostramos en pantalla para saber qué pasa
+        if (snapshot.hasError) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, color: Colors.red, size: 40),
+                Text("Error de Supabase: ${snapshot.error}"),
+                const SizedBox(height: 10),
+                ElevatedButton(onPressed: () => setState(() {}), child: const Text("Reintentar"))
+              ],
+            ),
+          );
+        }
+
+        // 2. Si todavía no hay datos y no hay error, sigue cargando
+        if (!snapshot.hasData) {
+          return const Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 10),
+                Text("Conectando con Supabase..."),
+              ],
+            ),
+          );
+        }
         
         final eventos = snapshot.data as List<dynamic>;
 
+        // 3. Si la lista llega vacía
+        if (eventos.isEmpty) {
+          return const Center(child: Text("No hay eventos en la base de datos."));
+        }
+
+        // 4. Si todo va bien, dibujamos la tabla (el código que ya teníamos)
         return Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -139,17 +174,26 @@ class _HomePageState extends State<HomePage> {
               ],
               rows: eventos.map((e) => DataRow(cells: [
                 DataCell(Text(e['nombre'] ?? 'Sin nombre')),
-                DataCell(_buildBadgeEstado(e['estado'])),
+                DataCell(Text(e['estado'] ?? 'CREADO')),
                 DataCell(Row(
                   children: [
+                    // --- BOTÓN EDITAR (El que ya te funciona) ---
                     IconButton(
-                      icon: const Icon(Icons.edit),
+                      icon: const Icon(Icons.edit, color: Colors.blue),
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => EditEventScreen(idEvento: e['id_evento'])),
-                        );
+                          MaterialPageRoute(
+                            builder: (context) => EditEventScreen(idEvento: e['id_evento']),
+                          ),
+                        ).then((_) => setState(() {})); 
                       },
+                    ),
+                    
+                    // --- BOTÓN BORRAR (El que había desaparecido) ---
+                    IconButton(
+                      icon: const Icon(Icons.delete, color: Colors.red),
+                      onPressed: () => _confirmarBorrado(context, e['id_evento']),
                     ),
                   ],
                 )),
