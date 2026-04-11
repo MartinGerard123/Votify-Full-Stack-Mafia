@@ -61,7 +61,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
     setState(() => _enviando = true);
 
     try {
-      final url = Uri.parse('http://10.0.2.2:8080/api/proyectos');
+      final url = Uri.parse('http://localhost:8080/api/proyectos');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},

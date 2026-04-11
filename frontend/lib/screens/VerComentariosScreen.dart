@@ -49,7 +49,7 @@ class _VerComentariosScreenState extends State<VerComentariosScreen> {
 
   Future<List<ComentarioDTO>> _obtenerComentarios() async {
     final url = Uri.parse(
-        'http://10.0.2.2:8080/api/comentarios?idProyecto=${widget.idProyecto}');
+        'http://localhost:8080/api/comentarios?idProyecto=${widget.idProyecto}');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
