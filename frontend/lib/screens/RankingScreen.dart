@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:frontend/models/RankingDTO.dart';
+import 'package:frontend/models/RankingDto.dart';
 import 'package:frontend/models/EventoDto.dart';
 import 'package:frontend/models/VotacionDto.dart';
 import 'package:frontend/services/RankingService.dart';
@@ -42,25 +42,40 @@ class _RankingScreenState extends State<RankingScreen> {
     }
   }
 
-  // 2. Al elegir evento, carga sus votaciones
+ // 2. Al elegir evento, carga sus votaciones
   void _alSeleccionarEvento(int? idEvento) async {
+    // 1. LIMPIEZA TOTAL INMEDIATA
+    // Hacemos esto primero para que el desplegable de categorías se quede vacío 
+    // y en blanco ANTES de ir al backend.
     setState(() {
       _eventoSeleccionado = idEvento;
-      _votacionSeleccionada = null; // Resetea selección anterior
-      _rankingFuture = null; // Oculta ranking anterior
-      _votaciones = [];
+      _votacionSeleccionada = null; // Borramos la selección de la categoría
+      _votaciones = [];             // Vaciamos la lista de categorías
+      _rankingFuture = null;        // Borramos el ranking de la pantalla
     });
 
     if (idEvento != null) {
       try {
+        // 2. PEDIMOS LOS DATOS NUEVOS
         final votaciones = await _rankingService.obtenerVotacionesPorEvento(idEvento);
-        setState(() {
-          _votaciones = votaciones.cast<VotacionDto>();
-        });
+        
+        // 3. ACTUALIZAMOS SOLO SI EL EVENTO SIGUE SIENDO EL MISMO
+        // (Por si el usuario hace clic muy rápido en varios eventos)
+        if (_eventoSeleccionado == idEvento) {
+          setState(() {
+            _votaciones = votaciones.cast<VotacionDto>();
+          });
+        }
       } catch (e) {
         debugPrint("Error cargando votaciones: $e");
       }
     }
+    final votaciones = await _rankingService.obtenerVotacionesPorEvento(idEvento!);
+
+     // 🔥 AÑADE ESTO AQUÍ:
+     for (var v in votaciones) {
+     print("DEBUG: Recibida Votación ID: ${v.id} - Tipo: ${v.tipo} para el Evento: $idEvento");
+     }
   }
 
   // 3. Al elegir votación, dispara el cálculo del ranking
@@ -68,7 +83,7 @@ class _RankingScreenState extends State<RankingScreen> {
     setState(() {
       _votacionSeleccionada = idVotacion;
       if (idVotacion != null) {
-        _rankingFuture = _rankingService.obtenerRanking(idVotacion);
+        _rankingFuture = _rankingService.obtenerRanking(idVotacion) as Future<List<RankingDto>>?;
       } else {
         _rankingFuture = null;
       }
@@ -158,15 +173,19 @@ class _RankingScreenState extends State<RankingScreen> {
         children: [
           DropdownButtonFormField<int>(
             decoration: const InputDecoration(labelText: 'Evento', border: InputBorder.none),
-            initialValue: _eventoSeleccionado,
+            // 🔥 CORRECCIÓN 1: Usamos 'value' y comprobamos que el ID exista en la lista
+            value: _eventos.any((e) => e.id == _eventoSeleccionado) ? _eventoSeleccionado : null,
             hint: const Text("Elige un evento"),
             items: _eventos.map((e) => DropdownMenuItem(value: e.id, child: Text(e.nombre))).toList(),
             onChanged: _alSeleccionarEvento,
           ),
+          
           const Divider(),
+          
           DropdownButtonFormField<int>(
             decoration: const InputDecoration(labelText: 'Categoría', border: InputBorder.none),
-            initialValue: _votacionSeleccionada,
+            // 🔥 CORRECCIÓN 2: Lo mismo para las votaciones
+            value: _votaciones.any((v) => v.id == _votacionSeleccionada) ? _votacionSeleccionada : null,
             hint: const Text("Elige la votación"),
             items: _votaciones.map((v) => DropdownMenuItem(value: v.id, child: Text(v.tipo))).toList(),
             onChanged: _alSeleccionarVotacion,
