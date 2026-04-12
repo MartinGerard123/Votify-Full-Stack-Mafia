@@ -25,10 +25,10 @@ class EventoDTO {
     }
 
     return EventoDTO(
-      id: (json['id'] ?? json['idEvento'] ?? 0) as int,
+      id: (json['id_evento'] ?? json['idEvento'] ?? json['id'] ?? 0) as int,
       nombre: (json['nombre'] ?? 'Sin nombre').toString(),
       descripcion: json['descripcion'],
-      estado: json['estado'],
+      estado: json['estado'] ?? 'CREADO',
       fechaInicioVotacion: parseFecha(json['fechaInicioVotacion']),
       fechaFinVotacion: parseFecha(json['fechaFinVotacion']),
     );

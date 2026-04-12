@@ -105,30 +105,17 @@ class EventoService {
       final response = await http.post(
         Uri.parse('$baseUrl/$idEvento/participantes'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': email,
-          'rol': rol,
-        }),
+        body: jsonEncode({'email': email, 'rol': rol}),
       );
 
       if (response.statusCode == 201 || response.statusCode == 200) {
         return ParticipanteDTO.fromJson(jsonDecode(response.body));
       } else {
-        final body = response.body?.trim();
-        final message = body != null && body.isNotEmpty
-            ? 'Error al asignar participante: ${response.statusCode} - $body'
-            : 'Error al asignar participante: ${response.statusCode}';
-
-        if (response.statusCode == 404) {
-          throw Exception('Usuario no encontrado con ese email. $message');
-        } else if (response.statusCode == 409) {
-          throw Exception('El usuario ya está asignado a este evento. $message');
-        } else {
-          throw Exception(message);
-        }
+        // En lugar de inventar un mensaje, mostramos lo que dice el servidor
+        final serverMessage = response.body.isNotEmpty ? response.body : 'Error desconocido';
+        throw Exception(serverMessage);
       }
     } catch (e) {
-      print('Error en asignarParticipante: $e');
       rethrow;
     }
   }

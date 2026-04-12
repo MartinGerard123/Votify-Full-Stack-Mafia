@@ -9,7 +9,8 @@ public class Evento {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "id_evento")
+    private Long idEvento;
 
     @Column(nullable = false)
     private String nombre;
@@ -36,8 +37,8 @@ public class Evento {
 
     // --- GETTERS Y SETTERS ---
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() { return idEvento; }
+    public void setId(Long idEvento) { this.idEvento = idEvento; }
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
