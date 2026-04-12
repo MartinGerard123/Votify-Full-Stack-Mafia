@@ -7,12 +7,11 @@ class EventoDto {
     required this.nombre,
   });
 
-  // Convierte el JSON de Java a un objeto de Dart
-  factory EventoDto.fromJson(Map<String, dynamic> json) {
-    return EventoDto(
-      // 🔥 CORREGIDO: Ahora busca 'id' en lugar de 'id_evento'
-      id: json['id'] as int, 
-      nombre: json['nombre'] as String,
-    );
-  }
+factory EventoDto.fromJson(Map<String, dynamic> json) {
+  return EventoDto(
+    // Probamos todas las combinaciones posibles que podrías tener en Java/DB
+    id: (json['id_evento'] ?? json['idEvento'] ?? json['id'] ?? 0) as int, 
+    nombre: (json['nombre'] ?? json['titulo'] ?? 'Sin nombre').toString(),
+  );
+}
 }

@@ -3,8 +3,9 @@ import 'package:frontend/screens/edit_event_screen.dart';
 import 'package:frontend/widgets/modal_crear_evento.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-// Importa tus servicios y modelos (ajusta la ruta si el nombre de tu carpeta es distinto)
 import '../services/evento_service.dart'; 
+// El import mágico para tu pantalla de Ranking
+import 'package:frontend/screens/RankingScreen.dart'; 
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -15,7 +16,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _supabase = Supabase.instance.client;
-  final _eventoService = EventoService(); // Nuestra lógica de borrar/asignar
+  final _eventoService = EventoService(); 
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -27,14 +28,14 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F4F8), // Fondo claro estándar
+      backgroundColor: const Color(0xFFF1F4F8), 
       body: SafeArea(
         child: Column(
           children: [
             // --- CABECERA / NAVBAR ---
             _buildHeader(),
             
-            // --- TÍTULO Y BOTÓN CREAR ---
+            // --- TÍTULO Y BOTONES ---
             Padding(
               padding: const EdgeInsets.all(24.0),
               child: Row(
@@ -48,20 +49,45 @@ class _HomePageState extends State<HomePage> {
                       const Text('Gestiona y monitoriza tus votaciones'),
                     ],
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        backgroundColor: Colors.transparent,
-                        builder: (context) => Padding(
-                          padding: MediaQuery.of(context).viewInsets, // Para que el teclado no tape el modal
-                          child: const ModalCrearEvento(),
+                  // Envolvemos los botones en un Row para ponerlos juntos
+                  Row(
+                    children: [
+                      // --- BOTÓN VER RANKINGS ---
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const RankingScreen(), 
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.emoji_events, color: Colors.orange),
+                        label: const Text('Ver Rankings'),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Colors.blue), 
                         ),
-                      ).then((_) => setState(() {})); // Para refrescar la tabla al volver
-                    },
-                    icon: const Icon(Icons.add),
-                    label: const Text('Crear Nuevo Evento'),
+                      ),
+                      
+                      const SizedBox(width: 16), // Espacio separador
+                      
+                      // --- BOTÓN CREAR EVENTO ---
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (context) => Padding(
+                              padding: MediaQuery.of(context).viewInsets, 
+                              child: const ModalCrearEvento(),
+                            ),
+                          ).then((_) => setState(() {})); 
+                        },
+                        icon: const Icon(Icons.add),
+                        label: const Text('Crear Nuevo Evento'),
+                      ),
+                    ],
                   )
                 ],
               ),
@@ -80,11 +106,10 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Widget para la cabecera (Logo, Buscador, Usuario)
   Widget _buildHeader() {
     return Container(
       height: 70,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: Colors.white,
         boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 2, offset: Offset(0, 2))],
       ),
@@ -95,7 +120,6 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(width: 10),
           Text('Votify', style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold)),
           const Spacer(),
-          // Buscador
           SizedBox(
             width: 300,
             child: TextField(
@@ -115,14 +139,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Widget para cargar los datos de Supabase en una tabla
   Widget _buildTablaEventos() {
     return FutureBuilder(
-      // IMPORTANTE: Asegúrate de que la tabla en Supabase se llame exactamente 'evento'
       future: _supabase.from('evento').select(), 
       builder: (context, AsyncSnapshot snapshot) {
         
-        // 1. Si hay un error, lo mostramos en pantalla para saber qué pasa
         if (snapshot.hasError) {
           return Center(
             child: Column(
@@ -137,7 +158,6 @@ class _HomePageState extends State<HomePage> {
           );
         }
 
-        // 2. Si todavía no hay datos y no hay error, sigue cargando
         if (!snapshot.hasData) {
           return const Center(
             child: Column(
@@ -153,12 +173,10 @@ class _HomePageState extends State<HomePage> {
         
         final eventos = snapshot.data as List<dynamic>;
 
-        // 3. Si la lista llega vacía
         if (eventos.isEmpty) {
           return const Center(child: Text("No hay eventos en la base de datos."));
         }
 
-        // 4. Si todo va bien, dibujamos la tabla (el código que ya teníamos)
         return Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -174,10 +192,9 @@ class _HomePageState extends State<HomePage> {
               ],
               rows: eventos.map((e) => DataRow(cells: [
                 DataCell(Text(e['nombre'] ?? 'Sin nombre')),
-                DataCell(Text(e['estado'] ?? 'CREADO')),
+                DataCell(_buildBadgeEstado(e['estado'])), // Corregido para usar el widget que tenías abajo
                 DataCell(Row(
                   children: [
-                    // --- BOTÓN EDITAR (El que ya te funciona) ---
                     IconButton(
                       icon: const Icon(Icons.edit, color: Colors.blue),
                       onPressed: () {
@@ -189,8 +206,6 @@ class _HomePageState extends State<HomePage> {
                         ).then((_) => setState(() {})); 
                       },
                     ),
-                    
-                    // --- BOTÓN BORRAR (El que había desaparecido) ---
                     IconButton(
                       icon: const Icon(Icons.delete, color: Colors.red),
                       onPressed: () => _confirmarBorrado(context, e['id_evento']),
@@ -228,18 +243,13 @@ class _HomePageState extends State<HomePage> {
           TextButton(
             onPressed: () async {
               await _eventoService.eliminarEvento(id);
-              Navigator.pop(ctx);
-              setState(() {}); // Refrescar tabla
+              if (context.mounted) Navigator.pop(ctx);
+              setState(() {}); 
             }, 
             child: const Text('Eliminar', style: TextStyle(color: Colors.red))
           ),
         ],
       ),
     );
-  }
-
-  void _mostrarModalCrear(BuildContext context) {
-    // Aquí llamarías a tu widget de ModalCrearEvento
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Modal de creación aquí")));
   }
 }
