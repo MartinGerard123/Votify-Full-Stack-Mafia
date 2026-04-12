@@ -1,6 +1,6 @@
 package com.votify.backend.services;
 
-import java.util.List; // 🔥 AÑADIDO: Importación necesaria para las listas
+import java.util.List; 
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import com.votify.backend.models.Evento;
@@ -42,6 +42,8 @@ public class EventoService {
     // REGLA DE CREACIÓN
     public Evento crearEvento(Evento evento) {
         Evento eventoEnsamblado = eventoFactory.fabricarEventoNuevo(evento);
+        eventoEnsamblado.setFechaInicioVotacion(evento.getFechaInicioVotacion());
+        eventoEnsamblado.setFechaFinVotacion(evento.getFechaFinVotacion());
         return eventoRepository.save(eventoEnsamblado);
     }
 
@@ -101,5 +103,43 @@ public class EventoService {
         ParticipanteEvento nuevoParticipante = participanteEventoFactory.fabricarParticipante(usuario, evento, rol);
 
         return participanteEventoRepository.save(nuevoParticipante);
+    }
+
+    public ParticipanteEvento asignarRolParticipante(Long idEvento, String emailUsuario, Rol rol) {
+        Evento evento = eventoRepository.findById(idEvento)
+            .orElseThrow(() -> new RuntimeException("Error: el evento no existe"));
+
+        Usuario usuario = usuarioRepository.findByEmail(emailUsuario)
+            .orElseThrow(() -> new RuntimeException("Error: el usuario no existe"));
+
+        if (participanteEventoRepository.existsByUsuarioIdAndEventoId(usuario.getId(), idEvento)) {
+            throw new RuntimeException("Error: Este usuario ya está participante en este evento con un rol asignado");
+        }
+
+        ParticipanteEvento nuevoParticipante = participanteEventoFactory.fabricarParticipante(usuario, evento, rol);
+
+        return participanteEventoRepository.save(nuevoParticipante);
+    }
+
+    // OBTENER TODOS LOS PARTICIPANTES DE UN EVENTO
+    public List<ParticipanteEvento> obtenerParticipantesPorEvento(Long idEvento) {
+        return participanteEventoRepository.findByEventoId(idEvento);
+    }
+
+    // ACTUALIZAR EL ROL DE UN PARTICIPANTE EXISTENTE
+    public ParticipanteEvento actualizarRolParticipante(Long idParticipante, Rol nuevoRol) {
+        ParticipanteEvento participante = participanteEventoRepository.findById(idParticipante)
+            .orElseThrow(() -> new RuntimeException("Participante no encontrado"));
+        
+        participante.setRol(nuevoRol);
+        return participanteEventoRepository.save(participante);
+    }
+
+    // ELIMINAR A UN PARTICIPANTE DEL EVENTO
+    public void eliminarParticipante(Long idParticipante) {
+        if (!participanteEventoRepository.existsById(idParticipante)) {
+            throw new RuntimeException("El participante no existe");
+        }
+        participanteEventoRepository.deleteById(idParticipante);
     }
 }

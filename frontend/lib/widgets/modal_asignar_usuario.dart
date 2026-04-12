@@ -35,11 +35,15 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
   }
 
   Future<void> _asignar() async {
-    if (_emailController.text.isEmpty) return;
+    if (_emailController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Por favor ingresa un email')),
+      );
+      return;
+    }
 
     setState(() => _cargando = true);
     try {
-      // Usamos la función del servicio que busca el usuario y lo asigna
       await _eventoService.asignarParticipante(
         widget.idEvento, 
         _emailController.text.trim(), 
@@ -48,15 +52,18 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Usuario asignado correctamente')),
+          const SnackBar(
+            content: Text('¡Usuario asignado correctamente!'),
+            backgroundColor: Colors.green,
+          ),
         );
-        Navigator.pop(context); // Cerrar modal
+        Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: No se encontró el usuario o ya está asignado.'),
+            content: Text('Error: $e'),
             backgroundColor: Colors.red,
           ),
         );

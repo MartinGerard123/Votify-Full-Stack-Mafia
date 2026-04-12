@@ -1,0 +1,39 @@
+package com.votify.backend.models;
+
+public class ParticipanteResponseDTO {
+    private Long id;
+    private String nombreUsuario;
+    private String emailUsuario;
+    private String rol;
+
+    public ParticipanteResponseDTO() {}
+
+    public ParticipanteResponseDTO(Long id, String nombreUsuario, String emailUsuario, String rol) {
+        this.id = id;
+        this.nombreUsuario = nombreUsuario;
+        this.emailUsuario = emailUsuario;
+        this.rol = rol;
+    }
+
+    public static ParticipanteResponseDTO fromParticipanteEvento(ParticipanteEvento participante) {
+        return new ParticipanteResponseDTO(
+            participante.getId(),
+            participante.getUsuario().getNombre(),
+            participante.getUsuario().getEmail(),
+            participante.getRol().toString()
+        );
+    }
+
+    // Getters y setters
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getNombreUsuario() { return nombreUsuario; }
+    public void setNombreUsuario(String nombreUsuario) { this.nombreUsuario = nombreUsuario; }
+
+    public String getEmailUsuario() { return emailUsuario; }
+    public void setEmailUsuario(String emailUsuario) { this.emailUsuario = emailUsuario; }
+
+    public String getRol() { return rol; }
+    public void setRol(String rol) { this.rol = rol; }
+}

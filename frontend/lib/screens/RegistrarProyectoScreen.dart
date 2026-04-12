@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:frontend/models/EventoDto.dart';
+import 'package:frontend/models/EventoDTO.dart';
 import 'package:frontend/services/RankingService.dart';
 
 class RegistrarProyectoScreen extends StatefulWidget {
@@ -18,7 +18,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   final _descripcionController = TextEditingController();
   final RankingService _rankingService = RankingService();
 
-  List<EventoDto> _eventos = [];
+  List<EventoDTO> _eventos = [];
   String? _eventoSeleccionado;
   bool _enviando = false;
 
@@ -38,7 +38,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   void _cargarEventos() async {
     try {
       final eventos = await _rankingService.obtenerEventos();
-      setState(() => _eventos = eventos.cast<EventoDto>());
+      setState(() => _eventos = eventos.cast<EventoDTO>());
     } catch (e) {
       debugPrint('Error cargando eventos: $e');
     }
