@@ -1,17 +1,33 @@
-class EventoDto {
+class EventoDTO {
   final int id;
   final String nombre;
+  final String? descripcion;
+  final String? estado;
 
-  EventoDto({
+  EventoDTO({
     required this.id,
     required this.nombre,
+    this.descripcion,
+    this.estado,
   });
 
-factory EventoDto.fromJson(Map<String, dynamic> json) {
-  return EventoDto(
-    // Probamos todas las combinaciones posibles que podrías tener en Java/DB
-    id: (json['id_evento'] ?? json['idEvento'] ?? json['id'] ?? 0) as int, 
-    nombre: (json['nombre'] ?? json['titulo'] ?? 'Sin nombre').toString(),
-  );
-}
+  /// Factory para crear desde JSON (compatible con Spring Boot)
+  factory EventoDTO.fromJson(Map<String, dynamic> json) {
+    return EventoDTO(
+      id: (json['id'] ?? json['idEvento'] ?? json['id_evento'] ?? 0) as int,
+      nombre: (json['nombre'] ?? json['name'] ?? 'Sin nombre').toString(),
+      descripcion: json['descripcion'] ?? json['description'],
+      estado: json['estado'] ?? json['status'],
+    );
+  }
+
+  /// Convertir a JSON para enviar al backend
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'nombre': nombre,
+      'descripcion': descripcion,
+      'estado': estado,
+    };
+  }
 }

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:frontend/screens/edit_event_screen.dart';
 import 'package:frontend/widgets/modal_crear_evento.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../services/evento_service.dart'; 
+import '../services/evento_service.dart';
+import '../models/EventoDTO.dart';
 // El import mágico para tu pantalla de Ranking
 import 'package:frontend/screens/RankingScreen.dart'; 
 
@@ -15,9 +15,15 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final _supabase = Supabase.instance.client;
   final _eventoService = EventoService(); 
   final TextEditingController _searchController = TextEditingController();
+  late Future<List<EventoDTO>> _futureEventos;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureEventos = _eventoService.obtenerTodos();
+  }
 
   @override
   void dispose() {
@@ -82,7 +88,11 @@ class _HomePageState extends State<HomePage> {
                               padding: MediaQuery.of(context).viewInsets, 
                               child: const ModalCrearEvento(),
                             ),
-                          ).then((_) => setState(() {})); 
+                          ).then((_) {
+                            setState(() {
+                              _futureEventos = _eventoService.obtenerTodos();
+                            });
+                          });
                         },
                         icon: const Icon(Icons.add),
                         label: const Text('Crear Nuevo Evento'),
@@ -140,9 +150,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildTablaEventos() {
-    return FutureBuilder(
-      future: _supabase.from('evento').select(), 
-      builder: (context, AsyncSnapshot snapshot) {
+    return FutureBuilder<List<EventoDTO>>(
+      future: _futureEventos,
+      builder: (context, AsyncSnapshot<List<EventoDTO>> snapshot) {
         
         if (snapshot.hasError) {
           return Center(
@@ -150,9 +160,16 @@ class _HomePageState extends State<HomePage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Icon(Icons.error_outline, color: Colors.red, size: 40),
-                Text("Error de Supabase: ${snapshot.error}"),
+                Text("Error: ${snapshot.error}"),
                 const SizedBox(height: 10),
-                ElevatedButton(onPressed: () => setState(() {}), child: const Text("Reintentar"))
+                ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      _futureEventos = _eventoService.obtenerTodos();
+                    });
+                  },
+                  child: const Text("Reintentar"),
+                )
               ],
             ),
           );
@@ -165,13 +182,13 @@ class _HomePageState extends State<HomePage> {
               children: [
                 CircularProgressIndicator(),
                 SizedBox(height: 10),
-                Text("Conectando con Supabase..."),
+                Text("Cargando eventos..."),
               ],
             ),
           );
         }
         
-        final eventos = snapshot.data as List<dynamic>;
+        final List<EventoDTO> eventos = snapshot.data ?? [];
 
         if (eventos.isEmpty) {
           return const Center(child: Text("No hay eventos en la base de datos."));
@@ -190,9 +207,9 @@ class _HomePageState extends State<HomePage> {
                 DataColumn(label: Text('Estado')),
                 DataColumn(label: Text('Acciones')),
               ],
-              rows: eventos.map((e) => DataRow(cells: [
-                DataCell(Text(e['nombre'] ?? 'Sin nombre')),
-                DataCell(_buildBadgeEstado(e['estado'])), // Corregido para usar el widget que tenías abajo
+              rows: eventos.map((evento) => DataRow(cells: [
+                DataCell(Text(evento.nombre)),
+                DataCell(_buildBadgeEstado(evento.estado)),
                 DataCell(Row(
                   children: [
                     IconButton(
@@ -201,14 +218,18 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => EditEventScreen(idEvento: e['id_evento']),
+                            builder: (context) => EditEventScreen(idEvento: evento.id),
                           ),
-                        ).then((_) => setState(() {})); 
+                        ).then((_) {
+                          setState(() {
+                            _futureEventos = _eventoService.obtenerTodos();
+                          });
+                        });
                       },
                     ),
                     IconButton(
                       icon: const Icon(Icons.delete, color: Colors.red),
-                      onPressed: () => _confirmarBorrado(context, e['id_evento']),
+                      onPressed: () => _confirmarBorrado(context, evento.id),
                     ),
                   ],
                 )),
@@ -242,9 +263,22 @@ class _HomePageState extends State<HomePage> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           TextButton(
             onPressed: () async {
-              await _eventoService.eliminarEvento(id);
-              if (context.mounted) Navigator.pop(ctx);
-              setState(() {}); 
+              try {
+                await _eventoService.eliminarEvento(id);
+                if (context.mounted) {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _futureEventos = _eventoService.obtenerTodos();
+                  });
+                }
+              } catch (e) {
+                if (context.mounted) {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error al eliminar: $e')),
+                  );
+                }
+              }
             }, 
             child: const Text('Eliminar', style: TextStyle(color: Colors.red))
           ),

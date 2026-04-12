@@ -1,8 +1,8 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:frontend/models/RankingDto.dart';
-import 'package:frontend/models/EventoDto.dart';
-import 'package:frontend/models/VotacionDto.dart';
+import 'package:frontend/models/RankingDTO.dart';
+import 'package:frontend/models/EventoDTO.dart';
+import 'package:frontend/models/VotacionDTO.dart';
 import 'package:frontend/services/RankingService.dart';
 
 class RankingScreen extends StatefulWidget {
@@ -16,13 +16,13 @@ class _RankingScreenState extends State<RankingScreen> {
   final RankingService _rankingService = RankingService();
 
   // Variables de estado para los selectores
-  List<EventoDto> _eventos = [];
+  List<EventoDTO> _eventos = [];
   int? _eventoSeleccionado;
 
-  List<VotacionDto> _votaciones = [];
+  List<VotacionDTO> _votaciones = [];
   int? _votacionSeleccionada;
 
-  Future<List<RankingDto>>? _rankingFuture;
+  Future<List<RankingDTO>>? _rankingFuture;
 
   @override
   void initState() {
@@ -35,7 +35,7 @@ class _RankingScreenState extends State<RankingScreen> {
     try {
       final eventos = await _rankingService.obtenerEventos();
       setState(() {
-        _eventos = eventos.cast<EventoDto>();
+        _eventos = eventos.cast<EventoDTO>();
       });
     } catch (e) {
       debugPrint("Error cargando eventos: $e");
@@ -63,7 +63,7 @@ class _RankingScreenState extends State<RankingScreen> {
         // (Por si el usuario hace clic muy rápido en varios eventos)
         if (_eventoSeleccionado == idEvento) {
           setState(() {
-            _votaciones = votaciones.cast<VotacionDto>();
+            _votaciones = votaciones.cast<VotacionDTO>();
           });
         }
       } catch (e) {
@@ -83,7 +83,7 @@ class _RankingScreenState extends State<RankingScreen> {
     setState(() {
       _votacionSeleccionada = idVotacion;
       if (idVotacion != null) {
-        _rankingFuture = _rankingService.obtenerRanking(idVotacion) as Future<List<RankingDto>>?;
+        _rankingFuture = _rankingService.obtenerRanking(idVotacion) as Future<List<RankingDTO>>?;
       } else {
         _rankingFuture = null;
       }
@@ -131,7 +131,7 @@ class _RankingScreenState extends State<RankingScreen> {
                             style: TextStyle(color: Colors.black45, fontSize: 16),
                           ),
                         )
-                      : FutureBuilder<List<RankingDto>>(
+                      : FutureBuilder<List<RankingDTO>>(
                           future: _rankingFuture,
                           builder: (context, snapshot) {
                             if (snapshot.connectionState == ConnectionState.waiting) {
@@ -197,7 +197,7 @@ class _RankingScreenState extends State<RankingScreen> {
   }
 
   // Reutilizamos tu tarjeta de cristal para los resultados
-  Widget _buildGlassCard(RankingDto proyecto, int index) {
+  Widget _buildGlassCard(RankingDTO proyecto, int index) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ClipRRect(

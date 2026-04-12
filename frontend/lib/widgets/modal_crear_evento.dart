@@ -155,15 +155,32 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
               const SizedBox(width: 10),
               ElevatedButton(
                 onPressed: () async {
-                  if (_nombreController.text.isEmpty) return;
+                  if (_nombreController.text.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('El nombre del evento es requerido')),
+                    );
+                    return;
+                  }
                   
-                  // Llamamos a tu servicio para guardar en Supabase
-                  await _eventoService.crearEvento(
-                    _nombreController.text, 
-                    _descripcionController.text
-                  );
-                  
-                  if (mounted) Navigator.pop(context);
+                  try {
+                    await _eventoService.crearEvento(
+                      _nombreController.text, 
+                      _descripcionController.text
+                    );
+                    
+                    if (mounted) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('¡Evento creado exitosamente!')),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Error al crear evento: $e')),
+                      );
+                    }
+                  }
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.blue,

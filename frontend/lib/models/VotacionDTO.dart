@@ -1,14 +1,14 @@
-class VotacionDto {
+class VotacionDTO {
   final int id;
   final String tipo;
 
-  VotacionDto({
+  VotacionDTO({
     required this.id,
     required this.tipo,
   });
 
-  factory VotacionDto.fromJson(Map<String, dynamic> json) {
-    return VotacionDto(
+  factory VotacionDTO.fromJson(Map<String, dynamic> json) {
+    return VotacionDTO(
       id: json['id'] as int,
       // El 'tipo' indicará si es Jurado, Público, etc.
       tipo: json['tipo'] as String,

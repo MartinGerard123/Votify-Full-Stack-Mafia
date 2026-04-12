@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/evento_service.dart';
+import '../models/EventoDTO.dart';
+import '../models/ParticipanteDTO.dart';
 import '../widgets/modal_asignar_usuario.dart';
-import '../widgets/componente_rol_usuario.dart';
 
 class EditEventScreen extends StatefulWidget {
   final int idEvento;
@@ -14,7 +13,6 @@ class EditEventScreen extends StatefulWidget {
 }
 
 class _EditEventScreenState extends State<EditEventScreen> with TickerProviderStateMixin {
-  final _supabase = Supabase.instance.client;
   final _eventoService = EventoService();
   
   late TabController _tabController;
@@ -29,7 +27,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   bool _permitirAutovoto = false;
   bool _votacionAnonima = false;
   bool _comentariosObligatorios = false;
-  bool _restringirDominio = false;
+
+  // Para cargar participantes bajo demanda
+  Future<List<ParticipanteDTO>>? _futureParticipantes;
 
   @override
   void initState() {
@@ -39,25 +39,22 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _cargarDatosEvento() async {
-    final data = await _supabase
-        .from('evento')
-        .select()
-        .eq('id_evento', widget.idEvento)
-        .single();
-    
-    setState(() {
-      _nombreController.text = data['nombre'] ?? '';
-      _descripcionController.text = data['descripcion'] ?? '';
+    try {
+      final eventos = await _eventoService.obtenerTodos();
+      final evento = eventos.firstWhere((e) => e.id == widget.idEvento, orElse: () => EventoDTO(id: 0, nombre: 'No encontrado'));
       
-      if (data['fecha_inicio_votacion'] != null) {
-        _fechaInicio = DateTime.parse(data['fecha_inicio_votacion']);
+      setState(() {
+        _nombreController.text = evento.nombre;
+        _descripcionController.text = evento.descripcion ?? '';
+      });
+    } catch (e) {
+      print('Error cargando evento: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al cargar evento: $e')),
+        );
       }
-      if (data['fecha_fin_votacion'] != null) {
-        _fechaFin = DateTime.parse(data['fecha_fin_votacion']);
-      }
-      // Si tienes estas columnas en tu base de datos, cárgalas aquí:
-      // _permitirAutovoto = data['permitir_autovoto'] ?? false;
-    });
+    }
   }
 
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
@@ -99,7 +96,11 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           controller: _tabController,
           labelColor: Colors.blue,
           unselectedLabelColor: Colors.grey,
-          tabs: const [Tab(text: 'General'), Tab(text: 'Reglas'), Tab(text: 'Usuarios')],
+          tabs: const [
+          Tab(text: 'General'),
+          Tab(text: 'Reglas'),
+          Tab(text: 'Usuarios'),
+        ],
         ),
       ),
       body: TabBarView(
@@ -226,38 +227,115 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           ),
           const SizedBox(height: 20),
           Expanded(
-            child: FutureBuilder(
-              future: _supabase.from('participante_evento').select('*, usuario(nombre, email)').eq('id_evento', widget.idEvento),
-              builder: (context, AsyncSnapshot snapshot) {
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                final participantes = snapshot.data as List<dynamic>;
-                
+            child: FutureBuilder<List<ParticipanteDTO>>(
+              future: _futureParticipantes,
+              builder: (context, snapshot) {
+                // Si aún no se ha llamado al servicio
+                if (!snapshot.hasData && snapshot.connectionState == ConnectionState.none) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.people_outline, size: 48, color: Colors.grey),
+                        const SizedBox(height: 16),
+                        const Text('Haz clic en "Recargar" para cargar participantes'),
+                        const SizedBox(height: 24),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento);
+                            });
+                          },
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Recargar'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline, color: Colors.orange, size: 40),
+                        const SizedBox(height: 16),
+                        const Text('No se pudo cargar la lista de participantes'),
+                        const SizedBox(height: 8),
+                        Text('Error: ${snapshot.error}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                        const SizedBox(height: 24),
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento);
+                            });
+                          },
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Reintentar'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                final participantes = snapshot.data ?? [];
+
+                if (participantes.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.people_outline, size: 48, color: Colors.grey),
+                        const SizedBox(height: 16),
+                        const Text('No hay participantes asignados'),
+                        const SizedBox(height: 24),
+                        ElevatedButton.icon(
+                          onPressed: () => _mostrarModalAsignar(context),
+                          icon: const Icon(Icons.person_add),
+                          label: const Text('Añadir Participante'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
                 return Container(
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.black12),
+                  ),
                   child: SingleChildScrollView(
                     child: DataTable(
                       columns: const [
                         DataColumn(label: Text('Nombre')),
+                        DataColumn(label: Text('Email')),
                         DataColumn(label: Text('Rol')),
                         DataColumn(label: Text('Eliminar')),
                       ],
-                      rows: participantes.map((p) => DataRow(cells: [
-                        DataCell(Text(p['usuario']['nombre'] ?? 'Invitado')),
-                        // Usamos tu componente de Rol
-                        DataCell(ComponenteRolUsuario(idParticipante: p['id_participante'], rolActual: p['rol'])),
-                        // Busca esta línea dentro de tu DataTable:
-                          DataCell(IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            onPressed: () {
-                              // CAMBIA ESTO:
-                              // _quitarParticipante(p['id_participante']); 
-                              
-                              // POR ESTO:
-                              final nombre = p['usuario']['nombre'] ?? 'este usuario';
-                              _confirmarBorradoUsuario(p['id_participante'], nombre);
-                            },
-                          )),
-                      ])).toList(),
+                      rows: participantes.map((p) {
+                        final nombre = p.nombreUsuario;
+                        final email = p.emailUsuario;
+                        final idParticipante = p.id;
+                        final rol = p.rol;
+                        
+                        return DataRow(cells: [
+                          DataCell(Text(nombre)),
+                          DataCell(Text(email)),
+                          DataCell(Text(rol)),
+                          DataCell(
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () => _confirmarEliminacionParticipante(context, idParticipante, nombre),
+                            ),
+                          ),
+                        ]);
+                      }).toList(),
                     ),
                   ),
                 );
@@ -291,33 +369,25 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   // --- LÓGICA ---
   Future<void> _guardarCambiosGeneral() async {
     try {
-      await _supabase.from('evento').update({
-        'nombre': _nombreController.text,
-        'descripcion': _descripcionController.text,
-        'fecha_inicio_votacion': _fechaInicio?.toIso8601String(),
-        'fecha_fin_votacion': _fechaFin?.toIso8601String(),
-      }).eq('id_evento', widget.idEvento);
+      await _eventoService.editarEvento(
+        widget.idEvento,
+        _nombreController.text,
+        _descripcionController.text,
+        null, // Puedes añadir estado si es necesario
+      );
       
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado correctamente')));
-    } catch (e) {
-      print(e);
-    }
-  }
-
-  Future<void> _quitarParticipante(int id) async {
-    try {
-      await _supabase.from('participante_evento').delete().eq('id_participante', id);
-      
-      // Refrescamos la pantalla para que el usuario desaparezca de la tabla
-      setState(() {}); 
-
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Participante eliminado'), duration: Duration(seconds: 1)),
+          const SnackBar(content: Text('Guardado correctamente')),
         );
       }
     } catch (e) {
-      print('Error al borrar: $e');
+      print('Error al guardar: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
     }
   }
 
@@ -330,36 +400,51 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         padding: MediaQuery.of(context).viewInsets,
         child: ModalAsignarUsuario(idEvento: widget.idEvento),
       ),
-    ).then((_) => setState(() {}));
+    ).then((_) {
+      // Recargar participantes después de asignar uno nuevo
+      setState(() {
+        _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento);
+      });
+    });
   }
 
-  void _confirmarBorradoUsuario(int idParticipante, String nombreUsuario) {
+  void _confirmarEliminacionParticipante(BuildContext context, int idParticipante, String nombre) {
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('¿Eliminar participante?'),
-          content: Text('Estás a punto de quitar a $nombreUsuario del evento. ¿Estás seguro?'),
-          actions: [
-            // Botón de Cancelar
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
-            ),
-            // Botón de Eliminar (Rojo)
-            TextButton(
-              onPressed: () async {
-                Navigator.pop(context); // Cierra el mensaje
-                await _quitarParticipante(idParticipante); // Llama a la función de borrar
-              },
-              child: const Text(
-                'Eliminar',
-                style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        );
-      },
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Eliminar participante?'),
+        content: Text('¿Estás seguro de que quieres quitar a $nombre del evento?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await _eventoService.eliminarParticipante(idParticipante);
+                if (mounted) {
+                  // Recargar la lista de participantes después de eliminar
+                  setState(() {
+                    _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento);
+                  });
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Participante eliminado')),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                  );
+                }
+              }
+            },
+            child: const Text('Eliminar', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
     );
   }
 }
