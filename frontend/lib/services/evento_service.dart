@@ -35,7 +35,7 @@ class EventoService {
           'nombre': nombre,
           'descripcion': descripcion ?? '',
           'estado': 'CREADO',
-          'fechaInicioVotacion': inicio?.toIso8601String(), // Enviamos como texto ISO
+          'fechaInicioVotacion': inicio?.toIso8601String(),
           'fechaFinVotacion': fin?.toIso8601String(),
         }),
       );

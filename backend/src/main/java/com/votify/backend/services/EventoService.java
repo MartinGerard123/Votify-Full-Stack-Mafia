@@ -42,6 +42,8 @@ public class EventoService {
     // REGLA DE CREACIÓN
     public Evento crearEvento(Evento evento) {
         Evento eventoEnsamblado = eventoFactory.fabricarEventoNuevo(evento);
+        eventoEnsamblado.setFechaInicioVotacion(evento.getFechaInicioVotacion());
+        eventoEnsamblado.setFechaFinVotacion(evento.getFechaFinVotacion());
         return eventoRepository.save(eventoEnsamblado);
     }
 

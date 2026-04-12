@@ -163,11 +163,12 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                   }
                   
                   try {
+                    // 🔥 PASAMOS LAS FECHAS DEL ESTADO AL SERVICIO
                     await _eventoService.crearEvento(
                       _nombreController.text, 
                       _descripcionController.text,
-                      _fechaInicio, // Ahora pasamos las fechas
-                      _fechaFin,
+                      _fechaInicio, // Fecha de inicio seleccionada
+                      _fechaFin,    // Fecha de fin seleccionada
                     );
                     
                     if (mounted) {
@@ -177,11 +178,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       );
                     }
                   } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Error al crear evento: $e')),
-                      );
-                    }
+                    // ... manejo de errores
                   }
                 },
                 style: ElevatedButton.styleFrom(
