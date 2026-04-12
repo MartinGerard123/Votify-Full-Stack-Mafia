@@ -165,7 +165,9 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                   try {
                     await _eventoService.crearEvento(
                       _nombreController.text, 
-                      _descripcionController.text
+                      _descripcionController.text,
+                      _fechaInicio, // Ahora pasamos las fechas
+                      _fechaFin,
                     );
                     
                     if (mounted) {

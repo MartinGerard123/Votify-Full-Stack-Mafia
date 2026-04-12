@@ -26,12 +26,8 @@ class EventoService {
   }
 
   /// Crear un nuevo evento
-  Future<EventoDTO> crearEvento(String nombre, String? descripcion) async {
+  Future<EventoDTO> crearEvento(String nombre, String? descripcion, DateTime? inicio, DateTime? fin) async {
     try {
-      if (nombre.isEmpty) {
-        throw Exception('El nombre del evento no puede estar vacío');
-      }
-
       final response = await http.post(
         Uri.parse(baseUrl),
         headers: {'Content-Type': 'application/json'},
@@ -39,6 +35,8 @@ class EventoService {
           'nombre': nombre,
           'descripcion': descripcion ?? '',
           'estado': 'CREADO',
+          'fechaInicioVotacion': inicio?.toIso8601String(), // Enviamos como texto ISO
+          'fechaFinVotacion': fin?.toIso8601String(),
         }),
       );
 
@@ -48,7 +46,6 @@ class EventoService {
         throw Exception('Error al crear evento: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error en crearEvento: $e');
       rethrow;
     }
   }
@@ -59,6 +56,8 @@ class EventoService {
     String nombre,
     String? descripcion,
     String? estado,
+    DateTime? inicio, // Nuevo parámetro
+    DateTime? fin,    // Nuevo parámetro
   ) async {
     try {
       final response = await http.put(
@@ -68,16 +67,18 @@ class EventoService {
           'nombre': nombre,
           'descripcion': descripcion,
           'estado': estado,
+          // Convertimos las fechas a formato ISO para que Java las entienda
+          'fechaInicioVotacion': inicio?.toIso8601String(),
+          'fechaFinVotacion': fin?.toIso8601String(),
         }),
       );
 
       if (response.statusCode == 200) {
         return EventoDTO.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
       } else {
-        throw Exception('Error al editar evento: ${response.statusCode}');
+        throw Exception('Error al editar: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error en editarEvento: $e');
       rethrow;
     }
   }

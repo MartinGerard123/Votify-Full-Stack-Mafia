@@ -3,31 +3,45 @@ class EventoDTO {
   final String nombre;
   final String? descripcion;
   final String? estado;
+  // 🔥 AÑADE ESTAS LÍNEAS:
+  final DateTime? fechaInicioVotacion;
+  final DateTime? fechaFinVotacion;
 
   EventoDTO({
     required this.id,
     required this.nombre,
     this.descripcion,
     this.estado,
+    this.fechaInicioVotacion,
+    this.fechaFinVotacion,
   });
 
-  /// Factory para crear desde JSON (compatible con Spring Boot)
   factory EventoDTO.fromJson(Map<String, dynamic> json) {
+    // Función para parsear fechas de forma segura
+    DateTime? parseFecha(dynamic fecha) {
+      if (fecha == null || fecha == "") return null;
+      if (fecha is String) return DateTime.tryParse(fecha);
+      return null;
+    }
+
     return EventoDTO(
-      id: (json['id'] ?? json['idEvento'] ?? json['id_evento'] ?? 0) as int,
-      nombre: (json['nombre'] ?? json['name'] ?? 'Sin nombre').toString(),
-      descripcion: json['descripcion'] ?? json['description'],
-      estado: json['estado'] ?? json['status'],
+      id: (json['id'] ?? json['idEvento'] ?? 0) as int,
+      nombre: (json['nombre'] ?? 'Sin nombre').toString(),
+      descripcion: json['descripcion'],
+      estado: json['estado'],
+      fechaInicioVotacion: parseFecha(json['fechaInicioVotacion']),
+      fechaFinVotacion: parseFecha(json['fechaFinVotacion']),
     );
   }
 
-  /// Convertir a JSON para enviar al backend
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'nombre': nombre,
       'descripcion': descripcion,
       'estado': estado,
+      'fechaInicioVotacion': fechaInicioVotacion?.toIso8601String(),
+      'fechaFinVotacion': fechaFinVotacion?.toIso8601String(),
     };
   }
 }
