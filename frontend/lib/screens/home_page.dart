@@ -9,6 +9,9 @@ import '../models/EventoDTO.dart';
 // El import mágico para tu pantalla de Ranking
 import 'package:frontend/screens/RankingScreen.dart'; 
 
+import 'package:frontend/screens/RegistrarProyectoScreen.dart';
+import 'package:frontend/screens/VerComentariosScreen.dart';
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -251,6 +254,36 @@ class _HomePageState extends State<HomePage> {
                       IconButton(
                         icon: const Icon(Icons.delete, color: Colors.red),
                         onPressed: () => _confirmarBorrado(context, evento.id),
+                      ),
+                    ],
+                    // BOTONES PARA PARTICIPANTE
+                      if (SessionManager.rol == 'Participante') ...[ 
+                        IconButton(
+                        icon: const Icon(Icons.add_box, color: Colors.blue),
+                        tooltip: 'Registrar Proyecto',
+                       onPressed: () {
+                        Navigator.push(
+                         context,
+                         MaterialPageRoute(
+                          builder: (context) => const RegistrarProyectoScreen(),
+                          ),
+                            );
+                          },
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.comment, color: Colors.purple),
+                          tooltip: 'Ver Comentarios',
+                          onPressed: () {
+                            Navigator.push(
+                            context,
+                             MaterialPageRoute(
+                              builder: (context) => VerComentariosScreen(
+                              idProyecto: evento.id,
+                              tituloProyecto: evento.nombre,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ],
