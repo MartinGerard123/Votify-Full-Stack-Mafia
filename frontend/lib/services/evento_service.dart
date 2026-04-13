@@ -1,117 +1,180 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:frontend/models/EventoDTO.dart';
+import 'package:frontend/models/ParticipanteDTO.dart';
 
 class EventoService {
-  // Accedemos al cliente de Supabase ya inicializado en el main.dart
-  final _supabase = Supabase.instance.client;
+  static const String baseUrl = 'http://localhost:8080/api/eventos';
 
-  /// --- 1. OBTENER LISTA DE EVENTOS ---
-  /// Trae todos los eventos ordenados por el más reciente
-  Future<List<dynamic>> obtenerEventos() async {
+  /// Obtener todos los eventos
+  Future<List<EventoDTO>> obtenerTodos() async {
     try {
-      final data = await _supabase
-          .from('evento')
-          .select()
-          .order('id_evento', ascending: false);
-      return data as List<dynamic>;
+      final response = await http.get(Uri.parse(baseUrl));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> jsonData = jsonDecode(response.body);
+        return jsonData
+            .map((json) => EventoDTO.fromJson(json as Map<String, dynamic>))
+            .toList();
+      } else {
+        throw Exception('Error al obtener eventos: ${response.statusCode}');
+      }
     } catch (e) {
-      print('Error en obtenerEventos: $e');
-      return [];
+      print('Error en obtenerTodos: $e');
+      rethrow;
     }
   }
 
-  /// --- 2. ELIMINAR UN EVENTO ---
-  /// Borra el evento de la tabla usando su ID único
+  /// Crear un nuevo evento
+  Future<EventoDTO> crearEvento(String nombre, String? descripcion, DateTime? inicio, DateTime? fin) async {
+    try {
+      final response = await http.post(
+        Uri.parse(baseUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'nombre': nombre,
+          'descripcion': descripcion ?? '',
+          'estado': 'CREADO',
+          'fechaInicioVotacion': inicio?.toIso8601String(),
+          'fechaFinVotacion': fin?.toIso8601String(),
+        }),
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return EventoDTO.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+      } else {
+        throw Exception('Error al crear evento: ${response.statusCode}');
+      }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Editar un evento existente
+  Future<EventoDTO> editarEvento(
+    int idEvento,
+    String nombre,
+    String? descripcion,
+    String? estado,
+    DateTime? inicio, // Nuevo parámetro
+    DateTime? fin,    // Nuevo parámetro
+  ) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/$idEvento'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'nombre': nombre,
+          'descripcion': descripcion,
+          'estado': estado,
+          // Convertimos las fechas a formato ISO para que Java las entienda
+          'fechaInicioVotacion': inicio?.toIso8601String(),
+          'fechaFinVotacion': fin?.toIso8601String(),
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return EventoDTO.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+      } else {
+        throw Exception('Error al editar: ${response.statusCode}');
+      }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  /// Eliminar un evento
   Future<void> eliminarEvento(int idEvento) async {
     try {
-      await _supabase
-          .from('evento')
-          .delete()
-          .match({'id_evento': idEvento});
-    } catch (e) {
-      print('Error al eliminar evento: $e');
-      throw Exception('No se pudo eliminar el evento.');
-    }
-  }
+      final response = await http.delete(
+        Uri.parse('$baseUrl/$idEvento'),
+      );
 
-  /// --- 3. ASIGNAR PARTICIPANTE POR EMAIL ---
-  /// Busca al usuario por email y lo vincula al evento con un rol específico
-  Future<void> asignarParticipante(int idEvento, String email, String rol) async {
-    try {
-      final emailLimpio = email.trim().toLowerCase();
-      
-      // 1. Buscamos al usuario
-      final res = await _supabase
-          .from('usuario')
-          .select('id_usuario')
-          .eq('email', emailLimpio)
-          .maybeSingle(); // Usamos maybeSingle para que no explote si no hay nada
-
-      if (res == null) {
-        throw Exception('Usuario no encontrado');
+      if (response.statusCode != 204 && response.statusCode != 200) {
+        throw Exception('Error al eliminar evento: ${response.statusCode}');
       }
-
-      // 2. Extraemos el ID como int (esto arregla el TypeError)
-      final int idUsuario = res['id_usuario']; 
-
-      // 3. Insertamos con el ROL EXACTO que pide tu DB
-      // Importante: No aplicamos toUpperCase() aquí
-      await _supabase.from('participante_evento').insert({
-        'id_evento': idEvento,
-        'id_usuario': idUsuario,
-        'rol': rol, 
-      });
-      
     } catch (e) {
-      print('ERROR EN ASIGNAR: $e');
-      rethrow; 
+      print('Error en eliminarEvento: $e');
+      rethrow;
     }
   }
 
-  /// --- 4. ACTUALIZAR ESTADO DEL EVENTO ---
-  /// Cambia el estado (ej: 'CREADO', 'ACTIVO', 'FINALIZADO')
-  Future<void> actualizarEstado(int idEvento, String nuevoEstado) async {
+  /// Asignar un participante a un evento
+  Future<ParticipanteDTO> asignarParticipante(int idEvento, String email, String rol) async {
     try {
-      await _supabase
-          .from('evento')
-          .update({'estado': nuevoEstado})
-          .match({'id_evento': idEvento});
+      final response = await http.post(
+        Uri.parse('$baseUrl/$idEvento/participantes'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': email, 'rol': rol}),
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return ParticipanteDTO.fromJson(jsonDecode(response.body));
+      } else {
+        // En lugar de inventar un mensaje, mostramos lo que dice el servidor
+        final serverMessage = response.body.isNotEmpty ? response.body : 'Error desconocido';
+        throw Exception(serverMessage);
+      }
     } catch (e) {
-      print('Error al actualizar estado: $e');
-      throw Exception('Error al cambiar el estado del evento.');
+      rethrow;
     }
   }
 
-  /// --- 5. CREAR NUEVO EVENTO ---
-  /// Inserta un evento básico y devuelve el objeto creado
-  Future<void> crearEvento(String nombre, String descripcion) async {
-  try {
-    if (nombre.isEmpty) throw "El nombre no puede estar vacío";
-
-    await _supabase.from('evento').insert({
-      'nombre': nombre,
-      'descripcion': descripcion,
-      'estado': 'CREADO',
-    });
-    print("¡Evento creado con éxito!");
-  } catch (e) {
-    // Esto evita que la app colapse y te dice el error en la consola
-    print("ERROR AL CREAR EVENTO: $e");
-    rethrow; 
-  }
-}
-
-  Future<void> actualizarRolParticipante(int idParticipante, String nuevoRol) async {
+  /// Obtener todos los participantes de un evento
+  Future<List<ParticipanteDTO>> obtenerParticipantes(int idEvento) async {
     try {
-      // IMPORTANTE: nuevoRol debe ir TAL CUAL (ej: "Jurado")
-      // Tu base de datos fallará si envías "JURADO" o "jurado"
-      await _supabase
-          .from('participante_evento')
-          .update({'rol': nuevoRol}) 
-          .match({'id_participante': idParticipante});
-          
-      print('Rol actualizado en la DB a: $nuevoRol');
+      final response = await http.get(
+        Uri.parse('$baseUrl/$idEvento/participantes'),
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> jsonData = jsonDecode(response.body);
+        return jsonData
+            .map((json) => ParticipanteDTO.fromJson(json))
+            .toList();
+      } else {
+        throw Exception('Error al obtener participantes: ${response.statusCode}');
+      }
     } catch (e) {
-      print('ERROR AL ACTUALIZAR ROL EN SERVICE: $e');
+      print('Error en obtenerParticipantes: $e');
+      rethrow;
+    }
+  }
+
+  /// Actualizar rol de un participante
+  Future<ParticipanteDTO> actualizarRolParticipante(int idParticipante, String nuevoRol) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/participantes/$idParticipante'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'rol': nuevoRol,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        return ParticipanteDTO.fromJson(jsonDecode(response.body));
+      } else {
+        throw Exception('Error al actualizar rol: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error en actualizarRolParticipante: $e');
+      rethrow;
+    }
+  }
+
+  /// Eliminar un participante del evento
+  Future<void> eliminarParticipante(int idParticipante) async {
+    try {
+      final response = await http.delete(
+        Uri.parse('$baseUrl/participantes/$idParticipante'),
+      );
+
+      if (response.statusCode != 204 && response.statusCode != 200) {
+        throw Exception('Error al eliminar participante: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error en eliminarParticipante: $e');
       rethrow;
     }
   }

@@ -4,5 +4,6 @@ public enum Rol {
     ORGANIZADOR,
     JURADO,
     PARTICIPANTE,
-    PUBLICO
+    PUBLICO,
+    ADMINISTRADOR
 }
