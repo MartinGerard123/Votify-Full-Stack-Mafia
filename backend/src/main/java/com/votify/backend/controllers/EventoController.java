@@ -45,12 +45,17 @@ public class EventoController {
         return ResponseEntity.noContent().build();
     }
 
-    // EDITAR UN EVENTO (Llega por PUT)
-    @PutMapping("/{id}")
-    public ResponseEntity<Evento> editarEvento(@PathVariable Long id, @RequestBody Evento eventoNuevosDatos) {
-        Evento eventoEditado = eventoService.editarEvento(id, eventoNuevosDatos);
-        return ResponseEntity.ok(eventoEditado);
+    // Reemplaza tu método editarEvento en EventoController.java por este:
+       @PutMapping("/{id}")
+        public ResponseEntity<?> editarEvento(@PathVariable Long id, @RequestBody Evento eventoNuevosDatos) {
+             try {
+                  Evento eventoEditado = eventoService.editarEvento(id, eventoNuevosDatos);
+                  return ResponseEntity.ok(eventoEditado);
+             } catch (RuntimeException e) {
+        // Si el servicio lanza el error, devolvemos un 400
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
     }
+}
 
     // ASIGNAR ROL (Llega por POST)
     @PostMapping("/{idEvento}/asignar-rol")
