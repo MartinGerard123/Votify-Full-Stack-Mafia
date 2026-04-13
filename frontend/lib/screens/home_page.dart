@@ -12,6 +12,7 @@ import 'package:frontend/screens/RankingScreen.dart';
 import 'package:frontend/screens/RegistrarProyectoScreen.dart';
 import 'package:frontend/screens/VerComentariosScreen.dart';
 import 'package:frontend/screens/RegistrarCompetidorScreen.dart';
+import 'package:frontend/screens/AsociarEventoScreen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -298,6 +299,18 @@ class _HomePageState extends State<HomePage> {
                         );
                       },
                     ),
+                      IconButton(
+                        icon: const Icon(Icons.event_available, color: Colors.orange),
+                        tooltip: 'Unirse a Evento',
+                        onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const AsociarEventoScreen(),
+                              ),
+                            );
+                          },
+                      ),
                     ],
                   ],
                 )),
