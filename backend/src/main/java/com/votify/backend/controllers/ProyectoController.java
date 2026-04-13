@@ -1,11 +1,13 @@
 package com.votify.backend.controllers;
 
 import com.votify.backend.models.Proyecto;
+import com.votify.backend.models.Usuario;
 import com.votify.backend.services.ProyectoService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/proyectos")
@@ -22,6 +24,22 @@ public class ProyectoController {
     public ResponseEntity<Proyecto> crearProyecto(@RequestBody Proyecto proyecto) {
         Proyecto creado = proyectoService.crearProyecto(proyecto);
         return ResponseEntity.ok(creado);
+    }
+
+    // AÑADIR PARTICIPANTE A UN PROYECTO (POST)
+    @PostMapping("/{id}/participantes")
+    public ResponseEntity<Proyecto> anyadirParticipante(
+            @PathVariable Long id,
+            @RequestBody Map<String, Long> body) {
+        Long idUsuario = body.get("idUsuario");
+        Proyecto proyecto = proyectoService.anyadirParticipante(id, idUsuario);
+        return ResponseEntity.ok(proyecto);
+    }
+
+    // OBTENER PARTICIPANTES DE UN PROYECTO (GET)
+    @GetMapping("/{id}/participantes")
+    public ResponseEntity<List<Usuario>> obtenerParticipantes(@PathVariable Long id) {
+        return ResponseEntity.ok(proyectoService.obtenerParticipantes(id));
     }
 
     // OBTENER TODOS LOS PROYECTOS (GET)
@@ -55,5 +73,4 @@ public class ProyectoController {
         proyectoService.eliminarProyecto(id);
         return ResponseEntity.noContent().build();
     }
-
 }
