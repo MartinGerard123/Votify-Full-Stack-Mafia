@@ -18,7 +18,7 @@ class MyApp extends StatelessWidget {
       title: 'Votify',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.blue),
-      home: const LoginScreen(), 
+      home: const RegistrarProyectoScreen(), 
       routes: {
         '/registrar-proyecto': (context) => const RegistrarProyectoScreen(),
         '/ver-comentarios': (context) => VerComentariosScreen(
