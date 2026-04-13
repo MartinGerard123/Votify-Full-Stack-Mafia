@@ -20,6 +20,9 @@ public class Voto {
     @Column(name = "id_proyecto")
     private Long idProyecto; // Qué proyecto está evaluando
 
+    @Column(name = "id_participante")
+    private Long idParticipante; // Necesario para la query de tus compañeros
+
     private String comentario; // El cuadro de texto de la interfaz
 
     @Column(name = "fecha_hora")
@@ -52,6 +55,9 @@ public class Voto {
 
     public Long getIdProyecto() { return idProyecto; }
     public void setIdProyecto(Long idProyecto) { this.idProyecto = idProyecto; }
+
+    public Long getIdParticipante() { return idParticipante; }
+    public void setIdParticipante(Long idParticipante) { this.idParticipante = idParticipante; }
 
     public String getComentario() { return comentario; }
     public void setComentario(String comentario) { this.comentario = comentario; }
