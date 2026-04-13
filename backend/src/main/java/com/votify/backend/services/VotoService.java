@@ -25,6 +25,10 @@ public class VotoService {
     @Transactional
     public Voto emitirVoto(Long idUsuario, Long idVotacion, Long idProyecto, Long idParticipante, Double puntuacion, String comentario) {
         
+        // 🔥 AÑADE ESTO: Validación de rango 1 a 10
+        if (puntuacion < 1.0 || puntuacion > 10.0) {
+            throw new RuntimeException("Error: La puntuación debe estar entre 1 y 10"); }
+
         // REGLA DE NEGOCIO: Un jurado no puede evaluar dos veces el mismo proyecto
         votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(idUsuario, idProyecto, idVotacion)
             .ifPresent(v -> { throw new RuntimeException("Ya has enviado una evaluación para este proyecto"); });
