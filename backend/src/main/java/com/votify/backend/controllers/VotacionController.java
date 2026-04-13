@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@CrossOrigin(origins = "*") // 🔥 Súper importante para Flutter
+@CrossOrigin(origins = "*")
 @RestController
 @RequestMapping("/api/votaciones")
 public class VotacionController {
