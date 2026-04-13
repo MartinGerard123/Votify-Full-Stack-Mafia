@@ -1,9 +1,10 @@
 package com.votify.backend.models;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "votacion") // Apunta exactamente a tu tabla en Supabase
+@Table(name = "votacion")
 public class Votacion {
 
     @Id
@@ -13,47 +14,45 @@ public class Votacion {
     @Column(name = "id_evento")
     private Long idEvento;
 
-    @Column(name = "tipo")
-    private String tipo;
+    private String tipo; // Por ejemplo: "NUMERICA", "ESTRELLAS"
+
+    private LocalDateTime inicio;
+    private LocalDateTime fin;
 
     @Column(name = "permite_autovoto")
-    private Boolean permiteAutovoto;
+    private boolean permiteAutovoto;
 
-    // Constructor vacío obligatorio para Spring
+    private String estado; // "ACTIVA", "CERRADA"
+
+
+
+    // --- CONSTRUCTORES ---
+
     public Votacion() {}
 
+
+
     // --- GETTERS Y SETTERS ---
-    // (Imprescindibles para que Flutter pueda leer el JSON)
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+    public Long getIdEvento() { return idEvento; }
+    public void setIdEvento(Long idEvento) { this.idEvento = idEvento; }
 
-    public Long getIdEvento() {
-        return idEvento;
-    }
+    public String getTipo() { return tipo; }
+    public void setTipo(String tipo) { this.tipo = tipo; }
 
-    public void setIdEvento(Long idEvento) {
-        this.idEvento = idEvento;
-    }
+    public LocalDateTime getInicio() { return inicio; }
+    public void setInicio(LocalDateTime inicio) { this.inicio = inicio; }
 
-    public String getTipo() {
-        return tipo;
-    }
+    public LocalDateTime getFin() { return fin; }
+    public void setFin(LocalDateTime fin) { this.fin = fin; }
 
-    public void setTipo(String tipo) {
-        this.tipo = tipo;
-    }
+    public boolean getPermiteAutovoto() { return permiteAutovoto; }
+    public void setPermiteAutovoto(boolean permiteAutovoto) { this.permiteAutovoto = permiteAutovoto; }
 
-    public Boolean getPermiteAutovoto() {
-        return permiteAutovoto;
-    }
-
-    public void setPermiteAutovoto(Boolean permiteAutovoto) {
-        this.permiteAutovoto = permiteAutovoto;
-    }
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
+    
 }
