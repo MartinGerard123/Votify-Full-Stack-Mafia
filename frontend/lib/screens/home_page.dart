@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/edit_event_screen.dart';
+import 'package:frontend/screens/proyectos_evento_screen.dart';
 import 'package:frontend/services/session_manager.dart';
 import 'package:frontend/widgets/modal_crear_evento.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -218,8 +219,15 @@ class _HomePageState extends State<HomePage> {
                       IconButton(
                         icon: const Icon(Icons.rate_review, color: Colors.green),
                         onPressed: () {
-                          // Aquí navegaremos a la lista de proyectos de ese evento
-                          print('Yendo a evaluar proyectos del evento ${evento.id}');
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ProyectosEventoScreen(
+                                idEvento: evento.id, 
+                                nombreEvento: evento.nombre,
+                              ),
+                            ),
+                          );
                         },
                       ),
 
