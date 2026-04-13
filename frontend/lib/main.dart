@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/home_page.dart';
+import 'package:frontend/screens/login_screen.dart';
 import 'package:frontend/screens/RegistrarProyectoScreen.dart';
 import 'package:frontend/screens/VerComentariosScreen.dart';
 
@@ -17,7 +18,7 @@ class MyApp extends StatelessWidget {
       title: 'Votify',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.blue),
-      home: const HomePage(),
+      home: const LoginScreen(), 
       routes: {
         '/registrar-proyecto': (context) => const RegistrarProyectoScreen(),
         '/ver-comentarios': (context) => VerComentariosScreen(

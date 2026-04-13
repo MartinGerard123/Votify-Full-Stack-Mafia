@@ -27,8 +27,6 @@ public class EventoController {
     // OBTENER TODOS LOS EVENTOS (Llega por GET)
     @GetMapping
     public ResponseEntity<List<Evento>> obtenerEventos() {
-        // Asumo que tu servicio tiene un método llamado listarEventos, obtenerTodos, o findAll. 
-        // Cámbialo si se llama diferente en tu EventoService.
         List<Evento> lista = eventoService.obtenerTodosLosEventos(); 
         return ResponseEntity.ok(lista);
     }
@@ -65,6 +63,7 @@ public class EventoController {
         }
     }
 
+    // ASIGNAR ROL POR EMAIL (Llega por POST)
     @PostMapping("/{idEvento}/participantes")
     public ResponseEntity<?> asignarParticipantePorEmail(@PathVariable Long idEvento, @RequestBody AsignarParticipanteRequest request) {
         try {
@@ -85,7 +84,7 @@ public class EventoController {
         }
     }
 
-    // LISTAR PARTICIPANTES DE UN EVENTO
+    // LISTAR PARTICIPANTES DE UN EVENTO (Llega por GET)
     @GetMapping("/{idEvento}/participantes")
     public ResponseEntity<List<ParticipanteResponseDTO>> obtenerParticipantes(@PathVariable Long idEvento) {
         List<ParticipanteEvento> participantes = eventoService.obtenerParticipantesPorEvento(idEvento);
@@ -95,7 +94,7 @@ public class EventoController {
         return ResponseEntity.ok(response);
     }
 
-    // ACTUALIZAR ROL
+    // ACTUALIZAR ROL DE UN PARTICIPANTE (Llega por PUT)
     @PutMapping("/participantes/{idParticipante}")
     public ResponseEntity<ParticipanteEvento> actualizarRol(
             @PathVariable Long idParticipante, 
@@ -104,13 +103,14 @@ public class EventoController {
         return ResponseEntity.ok(actualizado);
     }
 
-    // ELIMINAR PARTICIPANTE
+    // ELIMINAR PARTICIPANTE DE UN EVENTO (Llega por DELETE)
     @DeleteMapping("/participantes/{idParticipante}")
     public ResponseEntity<Void> eliminarParticipante(@PathVariable Long idParticipante) {
         eventoService.eliminarParticipante(idParticipante);
         return ResponseEntity.noContent().build();
     }
 
+    // MÉTODO AUXILIAR PARA PARSEAR EL ROL DESDE STRING
     private Rol parseRol(String rolRaw) {
         if (rolRaw == null || rolRaw.isBlank()) {
             throw new IllegalArgumentException("El rol no puede estar vacío");
@@ -126,6 +126,7 @@ public class EventoController {
         };
     }
 
+    // CLASE INTERNA PARA RECIBIR LA PETICIÓN DE ASIGNAR PARTICIPANTE POR EMAIL
     public static class AsignarParticipanteRequest {
         private String email;
         private String rol;

@@ -12,15 +12,11 @@ public class ParticipanteEvento {
     @Column(name = "id_participante")
     private Long id;
 
-    // 🔥 1. LAZY: No vayas a la base de datos a por el usuario a menos que te lo pida
-    // 🔥 2. JsonIgnore: No metas todo el objeto Usuario en el JSON
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_usuario", nullable = false)
     @JsonIgnore
     private Usuario usuario;
 
-    // 🔥 1. LAZY: No vayas a la base de datos a por el evento automáticamente
-    // 🔥 2. JsonIgnore: Evita bucles infinitos en el JSON
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_evento")
     @JsonIgnore

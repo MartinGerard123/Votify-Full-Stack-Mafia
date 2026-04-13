@@ -34,7 +34,7 @@ public class EventoService {
         this.participanteEventoFactory = participanteEventoFactory;
     }
     
-    // 🔥 AÑADIDO: REGLA DE LECTURA (Obtener todos los eventos)
+    // OBTENER TODOS LOS EVENTOS
     public List<Evento> obtenerTodosLosEventos() {
         return eventoRepository.findAll();
     }
@@ -105,6 +105,7 @@ public class EventoService {
         return participanteEventoRepository.save(nuevoParticipante);
     }
 
+    // ASIGNAR ROL POR EMAIL
     public ParticipanteEvento asignarRolParticipante(Long idEvento, String emailUsuario, Rol rol) {
         Evento evento = eventoRepository.findById(idEvento)
             .orElseThrow(() -> new RuntimeException("Error: el evento no existe"));

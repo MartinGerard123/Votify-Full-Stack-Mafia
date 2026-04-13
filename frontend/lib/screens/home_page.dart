@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/screens/edit_event_screen.dart';
+import 'package:frontend/screens/proyectos_evento_screen.dart';
+import 'package:frontend/services/session_manager.dart';
 import 'package:frontend/widgets/modal_crear_evento.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/evento_service.dart';
@@ -212,25 +214,45 @@ class _HomePageState extends State<HomePage> {
                 DataCell(_buildBadgeEstado(evento.estado)),
                 DataCell(Row(
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.edit, color: Colors.blue),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => EditEventScreen(idEvento: evento.id),
-                          ),
-                        ).then((_) {
-                          setState(() {
-                            _futureEventos = _eventoService.obtenerTodos();
-                          });
-                        });
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete, color: Colors.red),
-                      onPressed: () => _confirmarBorrado(context, evento.id),
-                    ),
+                    // BOTÓN PARA JURADO: Ir a evaluar
+                    if (SessionManager.rol == 'Jurado')
+                      IconButton(
+                        icon: const Icon(Icons.rate_review, color: Colors.green),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ProyectosEventoScreen(
+                                idEvento: evento.id, 
+                                nombreEvento: evento.nombre,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+
+                    // BOTONES PARA ADMIN: Editar y Borrar
+                    if (SessionManager.rol == 'Administrador') ...[
+                      IconButton(
+                        icon: const Icon(Icons.edit, color: Colors.blue),
+                          onPressed: () { 
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => EditEventScreen(idEvento: evento.id),
+                            ),
+                          ).then((_) {
+                            setState(() {
+                              _futureEventos = _eventoService.obtenerTodos();
+                            });
+                          }); 
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () => _confirmarBorrado(context, evento.id),
+                      ),
+                    ],
                   ],
                 )),
               ])).toList(),
