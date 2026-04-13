@@ -39,23 +39,23 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _cargarDatosEvento() async {
-  try {
-    final eventos = await _eventoService.obtenerTodos();
-    final evento = eventos.firstWhere(
-      (e) => e.id == widget.idEvento, 
-      orElse: () => EventoDTO(id: 0, nombre: 'No encontrado')
-    );
-    
-    setState(() {
-      _nombreController.text = evento.nombre;
-      _descripcionController.text = evento.descripcion ?? '';
-      _fechaInicio = evento.fechaInicioVotacion;
-      _fechaFin = evento.fechaFinVotacion;
-    });
-  } catch (e) {
-    print('Error cargando evento: $e');
+    try {
+      final eventos = await _eventoService.obtenerTodos();
+      final evento = eventos.firstWhere(
+        (e) => e.id == widget.idEvento, 
+        orElse: () => EventoDTO(id: 0, nombre: 'No encontrado')
+      );
+      
+      setState(() {
+        _nombreController.text = evento.nombre;
+        _descripcionController.text = evento.descripcion ?? '';
+        _fechaInicio = evento.fechaInicioVotacion;
+        _fechaFin = evento.fechaFinVotacion;
+      });
+    } catch (e) {
+      print('Error cargando evento: $e');
+    }
   }
-}
 
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
     final DateTime? picked = await showDatePicker(
