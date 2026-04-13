@@ -16,7 +16,7 @@ class LoginScreen extends StatelessWidget {
             const SizedBox(height: 30),
             _botonLogin(context, 'Entrar como Administrador', 1, 100, 'Administrador'),
             _botonLogin(context, 'Entrar como Jurado (Juez Principal)', 2, 200, 'Jurado'),
-            _botonLogin(context, 'Entrar como Participante', 3, 300, 'Participante'),
+            _botonLogin(context, 'Entrar como Participante', 1, 100, 'Participante'),
           ],
         ),
       ),

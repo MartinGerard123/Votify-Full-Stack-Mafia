@@ -11,6 +11,7 @@ import 'package:frontend/screens/RankingScreen.dart';
 
 import 'package:frontend/screens/RegistrarProyectoScreen.dart';
 import 'package:frontend/screens/VerComentariosScreen.dart';
+import 'package:frontend/screens/RegistrarCompetidorScreen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -285,6 +286,18 @@ class _HomePageState extends State<HomePage> {
                           );
                         },
                       ),
+                      IconButton(
+                        icon: const Icon(Icons.group_add, color: Colors.green),
+                        tooltip: 'Unirse a Proyecto',
+                        onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const RegistrarCompetidorScreen(),
+                          ),
+                        );
+                      },
+                    ),
                     ],
                   ],
                 )),
