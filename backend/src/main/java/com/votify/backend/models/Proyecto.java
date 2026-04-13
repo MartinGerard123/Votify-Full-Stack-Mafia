@@ -2,6 +2,8 @@ package com.votify.backend.models;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "proyecto")
@@ -20,20 +22,21 @@ public class Proyecto {
     @Column(name = "id_evento")
     private Long idEvento;
 
-    @Column(name = "id_participante")
-    private Long idParticipante;
-
     @Column(name = "url_archivo")
     private String urlArchivo;
 
     @Column(name = "creado_en")
     private LocalDateTime creadoEn;
 
-    // --- CONSTRUCTORES ---
+    @ManyToMany
+    @JoinTable(
+    name = "proyecto_usuario",
+    joinColumns = @JoinColumn(name = "id_proyecto"),
+    inverseJoinColumns = @JoinColumn(name = "id_usuario", referencedColumnName = "id_usuario")
+    )
+    private List<Usuario> participantes = new ArrayList<>();
 
     public Proyecto() {}
-
-    // --- GETTERS Y SETTERS ---
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -47,13 +50,12 @@ public class Proyecto {
     public Long getIdEvento() { return idEvento; }
     public void setIdEvento(Long idEvento) { this.idEvento = idEvento; }
 
-    public Long getIdParticipante() { return idParticipante; }
-    public void setIdParticipante(Long idParticipante) { this.idParticipante = idParticipante; }
-
     public String getUrlArchivo() { return urlArchivo; }
     public void setUrlArchivo(String urlArchivo) { this.urlArchivo = urlArchivo; }
 
     public LocalDateTime getCreadoEn() { return creadoEn; }
     public void setCreadoEn(LocalDateTime creadoEn) { this.creadoEn = creadoEn; }
 
+    public List<Usuario> getParticipantes() { return participantes; }
+    public void setParticipantes(List<Usuario> participantes) { this.participantes = participantes; }
 }

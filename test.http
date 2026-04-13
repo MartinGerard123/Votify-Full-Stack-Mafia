@@ -1,0 +1,10 @@
+### 添加参与者
+POST http://localhost:8080/api/proyectos/21/participantes
+Content-Type: application/json
+
+{
+  "idUsuario": 1
+}
+
+### 查看参与者
+GET http://localhost:8080/api/proyectos/21/participantes

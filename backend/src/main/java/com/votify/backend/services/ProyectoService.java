@@ -1,7 +1,10 @@
 package com.votify.backend.services;
 
 import com.votify.backend.models.Proyecto;
+import com.votify.backend.models.Usuario;
+import com.votify.backend.repositories.EventoRepository;
 import com.votify.backend.repositories.ProyectoRepository;
+import com.votify.backend.repositories.UsuarioRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -12,9 +15,15 @@ import java.util.Optional;
 public class ProyectoService {
 
     private final ProyectoRepository proyectoRepository;
+    private final EventoRepository eventoRepository;
+    private final UsuarioRepository usuarioRepository;
 
-    public ProyectoService(ProyectoRepository proyectoRepository) {
+    public ProyectoService(ProyectoRepository proyectoRepository,
+                           EventoRepository eventoRepository,
+                           UsuarioRepository usuarioRepository) {
         this.proyectoRepository = proyectoRepository;
+        this.eventoRepository = eventoRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     // REGISTRAR UN PROYECTO Y ASOCIARLO A UN EVENTO
@@ -25,8 +34,32 @@ public class ProyectoService {
         if (proyecto.getIdEvento() == null) {
             throw new RuntimeException("El proyecto debe estar asociado a un evento");
         }
+        // Validar que el evento existe
+        if (!eventoRepository.existsById(proyecto.getIdEvento())) {
+            throw new RuntimeException("El evento no existe");
+        }
         proyecto.setCreadoEn(LocalDateTime.now());
         return proyectoRepository.save(proyecto);
+    }
+
+    // AÑADIR PARTICIPANTE A UN PROYECTO
+    public Proyecto anyadirParticipante(Long idProyecto, Long idUsuario) {
+        Proyecto proyecto = proyectoRepository.findById(idProyecto)
+                .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        if (!proyecto.getParticipantes().contains(usuario)) {
+            proyecto.getParticipantes().add(usuario);
+        }
+        return proyectoRepository.save(proyecto);
+    }
+
+    // OBTENER PARTICIPANTES DE UN PROYECTO
+    public List<Usuario> obtenerParticipantes(Long idProyecto) {
+        Proyecto proyecto = proyectoRepository.findById(idProyecto)
+                .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
+        return proyecto.getParticipantes();
     }
 
     // OBTENER TODOS LOS PROYECTOS
@@ -45,10 +78,9 @@ public class ProyectoService {
         return proyectoRepository.findByIdEvento(idEvento);
     }
 
-    // EDITAR INFORMACIÓN DEL PROYECTO (antes/durante/después)
+    // EDITAR INFORMACIÓN DEL PROYECTO
     public Proyecto editarProyecto(Long id, Proyecto proyectoActualizado) {
         Optional<Proyecto> encontrado = proyectoRepository.findById(id);
-
         if (encontrado.isPresent()) {
             Proyecto proyecto = encontrado.get();
             proyecto.setTitulo(proyectoActualizado.getTitulo());
@@ -56,7 +88,6 @@ public class ProyectoService {
             proyecto.setUrlArchivo(proyectoActualizado.getUrlArchivo());
             return proyectoRepository.save(proyecto);
         }
-
         throw new RuntimeException("Proyecto no encontrado");
     }
 
@@ -67,5 +98,4 @@ public class ProyectoService {
         }
         proyectoRepository.deleteById(id);
     }
-
 }
