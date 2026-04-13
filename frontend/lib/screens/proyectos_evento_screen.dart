@@ -22,6 +22,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     _proyectosFuture = _proyectoService.obtenerProyectosPorEvento(widget.idEvento);
   }
 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
