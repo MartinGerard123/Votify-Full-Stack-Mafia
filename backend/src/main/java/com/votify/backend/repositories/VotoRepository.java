@@ -36,12 +36,12 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
         List<RankingDTO> obtenerRankingSimplificado(@Param("idVotacion") Long idVotacion);
 
         @Query(value = """
-                SELECT id_participante, comentario
-                FROM voto
-                WHERE id_proyecto = :idProyecto
-                AND comentario IS NOT NULL
-                AND comentario <> ''
-                """, nativeQuery = true)
+            SELECT id_usuario, comentario
+            FROM voto
+            WHERE id_proyecto = :idProyecto
+            AND comentario IS NOT NULL
+            AND TRIM(comentario) <> ''
+            """, nativeQuery = true)
         List<Object[]> findComentariosByIdProyecto(@Param("idProyecto") Long idProyecto);
 }
 
