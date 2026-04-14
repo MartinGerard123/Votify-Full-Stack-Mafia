@@ -26,13 +26,13 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
         List<Object[]> obtenerRankingSimplificadoRaw(@Param("idVotacion") Long idVotacion);
         // Esta consulta hace el JOIN entre Voto, Proyecto y DetalleVoto,
         // suma los valores numéricos y los ordena de mayor a menor.
-        @Query("SELECT new com.votify.backend.models.dto.RankingDTO(p.id, p.titulo, SUM(dv.valorNumerico)) " +
-                "FROM Voto v " +
-                "JOIN Proyecto p ON v.idProyecto = p.id " +
-                "JOIN DetalleVoto dv ON dv.idVoto = v.id " +
-                "WHERE v.idVotacion = :idVotacion " +
-                "GROUP BY p.id, p.titulo " +
-                "ORDER BY SUM(dv.valorNumerico) DESC")
+        @Query("SELECT new com.votify.backend.models.dto.RankingDTO(p.id, p.titulo, COALESCE(SUM(dv.valorNumerico), 0.0)) " +
+            "FROM Voto v " +
+            "JOIN Proyecto p ON v.idProyecto = p.id " +
+            "LEFT JOIN DetalleVoto dv ON dv.idVoto = v.id " +
+            "WHERE v.idVotacion = :idVotacion " +
+            "GROUP BY p.id, p.titulo " +
+            "ORDER BY COALESCE(SUM(dv.valorNumerico), 0.0) DESC")
         List<RankingDTO> obtenerRankingSimplificado(@Param("idVotacion") Long idVotacion);
 
         @Query(value = """
