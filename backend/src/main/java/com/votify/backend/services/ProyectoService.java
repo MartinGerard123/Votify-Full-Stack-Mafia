@@ -6,6 +6,7 @@ import com.votify.backend.repositories.EventoRepository;
 import com.votify.backend.repositories.ProyectoRepository;
 import com.votify.backend.repositories.UsuarioRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,6 +25,33 @@ public class ProyectoService {
         this.proyectoRepository = proyectoRepository;
         this.eventoRepository = eventoRepository;
         this.usuarioRepository = usuarioRepository;
+    }
+
+    // REGISTRAR UN PROYECTO CON SUS PARTICIPANTES DE GOLPE
+    @Transactional
+    public Proyecto registrarProyectoConParticipantes(Proyecto proyecto) {
+        // 1. Validar los emails de los participantes usando una Expresión Regular (Regex)
+        if (proyecto.getParticipantes() != null) {
+            String regexEmail = "^[A-Za-z0-9+_.-]+@(.+)$";
+            
+            for (Usuario participante : proyecto.getParticipantes()) {
+                if (participante.getEmail() == null || !participante.getEmail().matches(regexEmail)) {
+                    throw new IllegalArgumentException("Email inválido: " + participante.getEmail());
+                }
+                
+                // Como la base de datos exige una contraseña para 'Usuario', generamos una temporal
+                if (participante.getPassword() == null) {
+                    participante.setPassword("PasswordTemporal123!");
+                }
+                
+                // Guardamos cada participante en la base de datos
+                usuarioRepository.save(participante);
+            }
+        }
+
+        // 2. Guardar el proyecto
+        proyecto.setCreadoEn(LocalDateTime.now());
+        return proyectoRepository.save(proyecto);
     }
 
     // REGISTRAR UN PROYECTO Y ASOCIARLO A UN EVENTO
