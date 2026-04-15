@@ -5,8 +5,14 @@ import '../services/proyecto_service.dart';
 class ProyectosEventoScreen extends StatefulWidget {
   final int idEvento;
   final String nombreEvento;
+  final String estadoEvento;
 
-  const ProyectosEventoScreen({super.key, required this.idEvento, required this.nombreEvento});
+  const ProyectosEventoScreen({
+    super.key, 
+    required this.idEvento, 
+    required this.nombreEvento,
+    required this.estadoEvento,
+  });
 
   @override
   State<ProyectosEventoScreen> createState() => _ProyectosEventoScreenState();
@@ -48,19 +54,22 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                 title: Text(p['titulo'] ?? 'Sin título'),
                 subtitle: Text(p['descripcion'] ?? 'Sin descripción'),
                 trailing: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => PanelEvaluacionScreen(
-                          idProyecto: p['id'] as int,
-                          idEvento: widget.idEvento,
-                          tituloProyecto: p['titulo'] ?? 'Sin título',
-                          descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
-                        ),
-                      ),
-                    );
-                  },
+                  // Si el evento no está ACTIVO, el botón se deshabilita poniéndolo a null
+                  onPressed: widget.estadoEvento == 'ACTIVO'
+                      ? () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => PanelEvaluacionScreen(
+                                idProyecto: p['id'] as int,
+                                idEvento: widget.idEvento,
+                                tituloProyecto: p['titulo'] ?? 'Sin título',
+                                descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                              ),
+                            ),
+                          );
+                        }
+                      : null,
                   child: const Text('Evaluar'),
                 ),
               );
