@@ -14,10 +14,8 @@ public class Votacion {
     @Column(name = "id_evento")
     private Long idEvento;
 
-    // CAMBIO: De "tipo" a "nombre" (Ej: "Mejor Coche")
     private String nombre; 
 
-    // NUEVO: Variables para controlar quién vota
     @Column(name = "votacion_popular")
     private boolean votacionPopular;
 
@@ -31,6 +29,13 @@ public class Votacion {
     private boolean permiteAutovoto;
 
     private String estado; // "ACTIVA", "CERRADA"
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_mecanica", nullable = false)
+    private TipoMecanica tipoMecanica = TipoMecanica.ESTANDAR; // Por defecto
+
+    @Column(name = "puntos_maximos")
+    private Integer puntosMaximos; // Solo se usará si tipoMecanica es REPARTO
 
     // --- CONSTRUCTORES ---
     public Votacion() {}
@@ -62,4 +67,10 @@ public class Votacion {
 
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
+
+    public TipoMecanica getTipoMecanica() { return tipoMecanica; }
+    public void setTipoMecanica(TipoMecanica tipoMecanica) { this.tipoMecanica = tipoMecanica; }
+
+    public Integer getPuntosMaximos() { return puntosMaximos; }
+    public void setPuntosMaximos(Integer puntosMaximos) { this.puntosMaximos = puntosMaximos; }
 }

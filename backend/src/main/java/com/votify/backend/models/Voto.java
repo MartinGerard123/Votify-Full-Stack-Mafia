@@ -34,6 +34,9 @@ public class Voto {
     @Column(name = "es_auditable")
     private boolean esAuditable = true;
 
+    @Column(name = "puntuacion")
+    private Double puntuacion;
+
 
 
     // --- CONSTRUCTORES ---
@@ -70,4 +73,8 @@ public class Voto {
 
     public boolean getEsAuditable() { return esAuditable; }
     public void setEsAuditable(boolean esAuditable) { this.esAuditable = esAuditable; }
+
+    public Double getPuntuacion() { return puntuacion; }
+    public void setPuntuacion(Double puntuacion) { this.puntuacion = puntuacion; }
+    
 }
