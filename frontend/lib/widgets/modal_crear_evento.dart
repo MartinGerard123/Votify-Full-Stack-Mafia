@@ -185,16 +185,15 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                         backgroundColor: Colors.red,
                       ),
                     );
-                    return; // Detenemos la creación
+                    return;
                   }
 
                   try {
-                    // 🔥 PASAMOS LAS FECHAS DEL ESTADO AL SERVICIO
                     await _eventoService.crearEvento(
                       _nombreController.text, 
                       _descripcionController.text,
-                      _fechaInicio, // Fecha de inicio seleccionada
-                      _fechaFin,    // Fecha de fin seleccionada
+                      _fechaInicio, 
+                      _fechaFin,  
                     );
                     
                     if (mounted) {
@@ -204,7 +203,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       );
                     }
                   } catch (e) {
-                    // ... manejo de errores
                   }
                 },
                 style: ElevatedButton.styleFrom(
