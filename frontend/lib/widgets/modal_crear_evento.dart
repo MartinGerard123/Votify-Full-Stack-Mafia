@@ -31,18 +31,26 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: (esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime(2050),
     );
-    if (picked != null) {
-      setState(() {
-        if (esInicio) {
-          _fechaInicio = picked;
-        } else {
-          _fechaFin = picked;
-        }
-      });
+    
+    if (picked != null && mounted) {
+      final TimeOfDay? pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now()),
+      );
+      
+      if (pickedTime != null) {
+        final dateTimeCompleto = DateTime(
+          picked.year, picked.month, picked.day,
+          pickedTime.hour, pickedTime.minute,
+        );
+        setState(() {
+          if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
+        });
+      }
     }
   }
 
@@ -118,7 +126,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       icon: const Icon(Icons.calendar_today, size: 16),
                       label: Text(_fechaInicio == null 
                         ? 'Elegir' 
-                        : '${_fechaInicio!.day}/${_fechaInicio!.month}/${_fechaInicio!.year}'),
+                        : '${_fechaInicio!.day.toString().padLeft(2, '0')}/${_fechaInicio!.month.toString().padLeft(2, '0')}/${_fechaInicio!.year} ${_fechaInicio!.hour.toString().padLeft(2, '0')}:${_fechaInicio!.minute.toString().padLeft(2, '0')}'),
                     ),
                   ],
                 ),
@@ -134,7 +142,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       icon: const Icon(Icons.calendar_today, size: 16),
                       label: Text(_fechaFin == null 
                         ? 'Elegir' 
-                        : '${_fechaFin!.day}/${_fechaFin!.month}/${_fechaFin!.year}'),
+                        : '${_fechaFin!.day.toString().padLeft(2, '0')}/${_fechaFin!.month.toString().padLeft(2, '0')}/${_fechaFin!.year} ${_fechaFin!.hour.toString().padLeft(2, '0')}:${_fechaFin!.minute.toString().padLeft(2, '0')}'),
                     ),
                   ],
                 ),
