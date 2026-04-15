@@ -1,6 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/evento_service.dart';
+import '../services/votacion_service.dart';
+
+// Clase auxiliar para manejar los datos de cada nueva categoría
+class CategoriaItem {
+  TextEditingController controller;
+  bool popularHabilitada;
+  bool expertaHabilitada;
+
+  CategoriaItem({
+    required this.controller,
+    this.popularHabilitada = true, 
+    this.expertaHabilitada = false,
+  });
+}
 
 class ModalCrearEvento extends StatefulWidget {
   const ModalCrearEvento({super.key});
@@ -11,54 +25,52 @@ class ModalCrearEvento extends StatefulWidget {
 
 class _ModalCrearEventoState extends State<ModalCrearEvento> {
   final _eventoService = EventoService();
+  final _votacionService = VotacionService();
   
-  // Controladores para los campos de texto
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _descripcionController = TextEditingController();
 
-  // Variables para las fechas
   DateTime? _fechaInicio;
   DateTime? _fechaFin;
+
+  // Lista dinámica de categorías
+  final List<CategoriaItem> _categorias = [];
 
   @override
   void dispose() {
     _nombreController.dispose();
     _descripcionController.dispose();
+    for (var cat in _categorias) {
+      cat.controller.dispose();
+    }
     super.dispose();
   }
 
-  // Función para abrir el selector de fecha de Flutter
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: (esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now(),
+      initialDate: DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime(2050),
     );
-    
-    if (picked != null && mounted) {
-      final TimeOfDay? pickedTime = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now()),
-        // Forzar formato 24 horas
-        builder: (BuildContext context, Widget? child) {
-          return MediaQuery(
-            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-            child: child!,
-          );
-        },
-      );
-      
-      if (pickedTime != null) {
-        final dateTimeCompleto = DateTime(
-          picked.year, picked.month, picked.day,
-          pickedTime.hour, pickedTime.minute,
-        );
-        setState(() {
-          if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
-        });
-      }
+    if (picked != null) {
+      setState(() {
+        if (esInicio) _fechaInicio = picked; else _fechaFin = picked;
+      });
     }
+  }
+
+  void _addCategoriaField() {
+    setState(() {
+      _categorias.add(CategoriaItem(controller: TextEditingController()));
+    });
+  }
+
+  void _removeCategoriaField(int index) {
+    setState(() {
+      _categorias[index].controller.dispose();
+      _categorias.removeAt(index);
+    });
   }
 
   @override
@@ -70,150 +82,162 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min, // Se ajusta al contenido
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // CABECERA
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Crear Nuevo Evento',
-                style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-          const Divider(),
-          
-          // NOMBRE
-          const Padding(
-            padding: EdgeInsets.only(top: 15, bottom: 5),
-            child: Text('Nombre del Evento', style: TextStyle(fontWeight: FontWeight.w600)),
-          ),
-          TextField(
-            controller: _nombreController,
-            decoration: const InputDecoration(
-              hintText: 'ej. Votación Hackatón 2024',
-              border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: SingleChildScrollView( 
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Crear Nuevo Evento', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600)),
+                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+              ],
             ),
-          ),
-
-          // DESCRIPCIÓN
-          const Padding(
-            padding: EdgeInsets.only(top: 15, bottom: 5),
-            child: Text('Descripción', style: TextStyle(fontWeight: FontWeight.w600)),
-          ),
-          TextField(
-            controller: _descripcionController,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              hintText: 'Describe el propósito del evento...',
-              border: OutlineInputBorder(),
+            const Divider(),
+            
+            const Padding(
+              padding: EdgeInsets.only(top: 15, bottom: 5),
+              child: Text('Nombre del Evento', style: TextStyle(fontWeight: FontWeight.w600)),
             ),
-          ),
+            TextField(controller: _nombreController, decoration: const InputDecoration(hintText: 'ej. Votación Hackatón 2024', border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8))),
 
-          const SizedBox(height: 20),
+            const Padding(
+              padding: EdgeInsets.only(top: 15, bottom: 5),
+              child: Text('Descripción', style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+            TextField(controller: _descripcionController, maxLines: 3, decoration: const InputDecoration(hintText: 'Describe el propósito del evento...', border: OutlineInputBorder())),
 
-          // FECHAS
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Inicio', style: TextStyle(fontWeight: FontWeight.w600)),
-                    OutlinedButton.icon(
-                      onPressed: () => _seleccionarFecha(context, true),
-                      icon: const Icon(Icons.calendar_today, size: 16),
-                      label: Text(_fechaInicio == null 
-                        ? 'Elegir' 
-                        : '${_fechaInicio!.day.toString().padLeft(2, '0')}/${_fechaInicio!.month.toString().padLeft(2, '0')}/${_fechaInicio!.year} ${_fechaInicio!.hour.toString().padLeft(2, '0')}:${_fechaInicio!.minute.toString().padLeft(2, '0')}'),
+            const SizedBox(height: 20),
+
+            Row(
+              children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Inicio', style: TextStyle(fontWeight: FontWeight.w600)), OutlinedButton.icon(onPressed: () => _seleccionarFecha(context, true), icon: const Icon(Icons.calendar_today, size: 16), label: Text(_fechaInicio == null ? 'Elegir' : '${_fechaInicio!.day}/${_fechaInicio!.month}/${_fechaInicio!.year}'))])),
+                const SizedBox(width: 15),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Fin', style: TextStyle(fontWeight: FontWeight.w600)), OutlinedButton.icon(onPressed: () => _seleccionarFecha(context, false), icon: const Icon(Icons.calendar_today, size: 16), label: Text(_fechaFin == null ? 'Elegir' : '${_fechaFin!.day}/${_fechaFin!.month}/${_fechaFin!.year}'))])),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 10),
+
+            // SECCIÓN: VOTACIONES / CATEGORÍAS
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Votaciones / Categorías', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                TextButton.icon(
+                  onPressed: _addCategoriaField,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Añadir'),
+                )
+              ],
+            ),
+            const Text('Configura quién puede votar en cada categoría', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            const SizedBox(height: 10),
+
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _categorias.length,
+              itemBuilder: (context, index) {
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _categorias[index].controller,
+                                decoration: const InputDecoration(
+                                  hintText: 'Nombre (ej. Mejor Diseño)',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () => _removeCategoriaField(index),
+                            )
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: CheckboxListTile(
+                                title: const Text('Popular', style: TextStyle(fontSize: 13)),
+                                value: _categorias[index].popularHabilitada,
+                                dense: true,
+                                controlAffinity: ListTileControlAffinity.leading,
+                                onChanged: (val) => setState(() => _categorias[index].popularHabilitada = val!),
+                              ),
+                            ),
+                            Expanded(
+                              child: CheckboxListTile(
+                                title: const Text('Experta (Jurado)', style: TextStyle(fontSize: 13)),
+                                value: _categorias[index].expertaHabilitada,
+                                dense: true,
+                                controlAffinity: ListTileControlAffinity.leading,
+                                onChanged: (val) => setState(() => _categorias[index].expertaHabilitada = val!),
+                              ),
+                            ),
+                          ],
+                        )
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Fin', style: TextStyle(fontWeight: FontWeight.w600)),
-                    OutlinedButton.icon(
-                      onPressed: () => _seleccionarFecha(context, false),
-                      icon: const Icon(Icons.calendar_today, size: 16),
-                      label: Text(_fechaFin == null 
-                        ? 'Elegir' 
-                        : '${_fechaFin!.day.toString().padLeft(2, '0')}/${_fechaFin!.month.toString().padLeft(2, '0')}/${_fechaFin!.year} ${_fechaFin!.hour.toString().padLeft(2, '0')}:${_fechaFin!.minute.toString().padLeft(2, '0')}'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+                  ),
+                );
+              },
+            ),
 
-          const SizedBox(height: 30),
+            const SizedBox(height: 30),
 
-          // BOTONES ACCIÓN
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancelar', style: TextStyle(color: Colors.grey)),
-              ),
-              const SizedBox(width: 10),
-              ElevatedButton(
-                onPressed: () async {
-                  if (_nombreController.text.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('El nombre del evento es requerido')),
-                    );
-                    return;
-                  }
-                  
-                  // Validación: La fecha de inicio no puede ser posterior a la de fin
-                  if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('La fecha de inicio no puede ser posterior al fin'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                    return;
-                  }
-
-                  try {
-                    await _eventoService.crearEvento(
-                      _nombreController.text, 
-                      _descripcionController.text,
-                      _fechaInicio, 
-                      _fechaFin,  
-                    );
-                    
-                    if (mounted) {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('¡Evento creado exitosamente!')),
-                      );
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar', style: TextStyle(color: Colors.grey))),
+                const SizedBox(width: 10),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (_nombreController.text.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('El nombre del evento es requerido')));
+                      return;
                     }
-                  } catch (e) {
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
+                    try {
+                      final nuevoEvento = await _eventoService.crearEvento(_nombreController.text, _descripcionController.text, _fechaInicio, _fechaFin);
+                      
+                      if (nuevoEvento != null) {
+                        for (var cat in _categorias) {
+                          if (cat.controller.text.trim().isNotEmpty) {
+                            await _votacionService.crearVotacion(
+                              nuevoEvento.id, 
+                              cat.controller.text.trim(),
+                              cat.popularHabilitada,
+                              cat.expertaHabilitada
+                            );
+                          }
+                        }
+                      }
+                      if (mounted) {
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('¡Evento guardado!')));
+                      }
+                    } catch (e) {
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+                  child: const Text('Guardar Evento'),
                 ),
-                child: const Text('Guardar Evento'),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

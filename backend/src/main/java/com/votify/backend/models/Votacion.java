@@ -14,7 +14,15 @@ public class Votacion {
     @Column(name = "id_evento")
     private Long idEvento;
 
-    private String tipo; // Por ejemplo: "NUMERICA", "ESTRELLAS"
+    // CAMBIO: De "tipo" a "nombre" (Ej: "Mejor Coche")
+    private String nombre; 
+
+    // NUEVO: Variables para controlar quién vota
+    @Column(name = "votacion_popular")
+    private boolean votacionPopular;
+
+    @Column(name = "votacion_experta")
+    private boolean votacionExperta;
 
     private LocalDateTime inicio;
     private LocalDateTime fin;
@@ -24,24 +32,24 @@ public class Votacion {
 
     private String estado; // "ACTIVA", "CERRADA"
 
-
-
     // --- CONSTRUCTORES ---
-
     public Votacion() {}
 
-
-
     // --- GETTERS Y SETTERS ---
-
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
     public Long getIdEvento() { return idEvento; }
     public void setIdEvento(Long idEvento) { this.idEvento = idEvento; }
 
-    public String getTipo() { return tipo; }
-    public void setTipo(String tipo) { this.tipo = tipo; }
+    public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
+
+    public boolean isVotacionPopular() { return votacionPopular; }
+    public void setVotacionPopular(boolean votacionPopular) { this.votacionPopular = votacionPopular; }
+
+    public boolean isVotacionExperta() { return votacionExperta; }
+    public void setVotacionExperta(boolean votacionExperta) { this.votacionExperta = votacionExperta; }
 
     public LocalDateTime getInicio() { return inicio; }
     public void setInicio(LocalDateTime inicio) { this.inicio = inicio; }
@@ -54,5 +62,4 @@ public class Votacion {
 
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
-    
 }
