@@ -125,11 +125,14 @@ class _RankingScreenState extends State<RankingScreen> {
                             // Obtenemos la votación activa para pasarla a cada tarjeta
                             final votacionActiva = _votaciones.firstWhere((v) => v.id == _votacionSeleccionada, orElse: () => VotacionDTO(id: 0, nombre: '', votacionPopular: false, votacionExperta: false, tipoMecanica: ''));
 
+                            // Calculamos el total de puntos para la mecánica de REPARTO
+                            final double totalPuntos = ranking.fold(0.0, (sum, item) => sum + item.puntuacionTotal);
+
                             return ListView.builder(
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                               itemCount: ranking.length,
                               // Pasamos la votación para que la tarjeta sepa qué mecánica mostrar
-                              itemBuilder: (context, index) => _buildGlassCard(ranking[index], index, votacionActiva),
+                              itemBuilder: (context, index) => _buildGlassCard(ranking[index], index, votacionActiva, totalPuntos),
                             );
                           },
                         ),
@@ -201,7 +204,37 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  Widget _buildGlassCard(RankingDTO proyecto, int index, VotacionDTO votacion) {
+  Widget _buildGlassCard(RankingDTO proyecto, int index, VotacionDTO votacion, double totalPuntos) {
+    Widget trailingWidget;
+    
+    if (votacion.tipoMecanica.toUpperCase() == 'RANKING') {
+      trailingWidget = Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text('${index + 1}º', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
+          const Text('Puesto', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        ],
+      );
+    } else if (votacion.tipoMecanica.toUpperCase() == 'REPARTO') {
+      trailingWidget = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(proyecto.puntuacionTotal.toStringAsFixed(0), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(' / ${totalPuntos.toStringAsFixed(0)} pts', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        ],
+      );
+    } else {
+      trailingWidget = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(proyecto.puntuacionTotal.toStringAsFixed(1).replaceAll('.0', ''), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(' pts', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        ],
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ClipRRect(
@@ -238,8 +271,7 @@ class _RankingScreenState extends State<RankingScreen> {
                       ),
                     ],
                   )),
-                Text(proyecto.puntuacionTotal.toStringAsFixed(0), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const Text(' pts', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                trailingWidget,
               ],
             ),
           ),
