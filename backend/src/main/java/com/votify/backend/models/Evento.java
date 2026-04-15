@@ -1,7 +1,13 @@
 package com.votify.backend.models;
 
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "evento")
@@ -23,9 +29,6 @@ public class Evento {
 
     private LocalDateTime fechaInicioVotacion;
     private LocalDateTime fechaFinVotacion;
-
-    @Column(length = 2000)
-    private String reglasVotacion;
 
 
  
@@ -54,8 +57,5 @@ public class Evento {
 
     public LocalDateTime getFechaFinVotacion() { return fechaFinVotacion; }
     public void setFechaFinVotacion(LocalDateTime fechaFinVotacion) { this.fechaFinVotacion = fechaFinVotacion; }
-
-    public String getReglasVotacion() { return reglasVotacion; }
-    public void setReglasVotacion(String reglasVotacion) { this.reglasVotacion = reglasVotacion; }
 
 }

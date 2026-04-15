@@ -134,36 +134,40 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                 final proyectos = snapshot.data!;
                 final puedeVotar = _usuarioPuedeVotar();
 
-          return ListView.builder(
-            itemCount: proyectos.length,
-            itemBuilder: (context, index) {
-              final p = proyectos[index];
-              return ListTile(
-                title: Text(p['titulo'] ?? 'Sin título'),
-                subtitle: Text(p['descripcion'] ?? 'Sin descripción'),
-                trailing: ElevatedButton(
-                  // Si el evento no está ACTIVO, el botón se deshabilita poniéndolo a null
-                  onPressed: widget.estadoEvento == 'ACTIVO'
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => PanelEvaluacionScreen(
-                                idProyecto: p['id'] as int,
-                                idEvento: widget.idEvento,
-                                tituloProyecto: p['titulo'] ?? 'Sin título',
-                                descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
-                              ),
-                            ),
-                          );
-                        }
-                      : null,
-                  child: const Text('Evaluar'),
-                ),
-              );
-            },
-          );
-        },
+                return ListView.builder(
+                  itemCount: proyectos.length,
+                  itemBuilder: (context, index) {
+                    final p = proyectos[index];
+                    return ListTile(
+                      title: Text(p['titulo'] ?? 'Sin título'),
+                      subtitle: Text(p['descripcion'] ?? 'Sin descripción'),
+                      trailing: ElevatedButton(
+                        // Si el evento no está ACTIVO, el botón se deshabilita poniéndolo a null
+                        onPressed: widget.estadoEvento == 'ACTIVO'
+                            ? () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => PanelEvaluacionScreen(
+                                      idProyecto: p['id'] as int,
+                                      idEvento: widget.idEvento,
+                                      tituloProyecto: p['titulo'] ?? 'Sin título',
+                                      descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                                      idVotacion: p['idVotacion'] as int,
+                                    ),
+                                  ),
+                                );
+                              }
+                            : null,
+                        child: const Text('Evaluar'),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

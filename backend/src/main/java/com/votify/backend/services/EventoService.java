@@ -2,16 +2,18 @@ package com.votify.backend.services;
 
 import java.util.List; 
 import java.util.Optional;
+
 import org.springframework.stereotype.Service;
-import com.votify.backend.models.Evento;
+
 import com.votify.backend.factories.EventoFactory;
-import com.votify.backend.repositories.EventoRepository;
+import com.votify.backend.factories.ParticipanteEventoFactory;
+import com.votify.backend.models.Evento;
+import com.votify.backend.models.ParticipanteEvento;
 import com.votify.backend.models.Rol;
 import com.votify.backend.models.Usuario;
-import com.votify.backend.models.ParticipanteEvento;
-import com.votify.backend.repositories.UsuarioRepository;
+import com.votify.backend.repositories.EventoRepository;
 import com.votify.backend.repositories.ParticipanteEventoRepository;
-import com.votify.backend.factories.ParticipanteEventoFactory;
+import com.votify.backend.repositories.UsuarioRepository;
 
 @Service
 public class EventoService {
@@ -77,10 +79,6 @@ public class EventoService {
             evento.setDescripcion(eventoActualizado.getDescripcion());
             evento.setFechaInicioVotacion(eventoActualizado.getFechaInicioVotacion());
             evento.setFechaFinVotacion(eventoActualizado.getFechaFinVotacion());
-
-            if (evento.getEstado().equals("CREADO")) {
-                evento.setReglasVotacion(eventoActualizado.getReglasVotacion());
-            }
 
             return eventoRepository.save(evento);
         }

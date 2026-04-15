@@ -1,14 +1,5 @@
 package com.votify.backend.controllers;
 
-import com.votify.backend.models.Evento;
-import com.votify.backend.models.Rol;
-import com.votify.backend.models.Usuario;
-import com.votify.backend.repositories.ParticipanteEventoRepository;
-import com.votify.backend.repositories.UsuarioRepository;
-import com.votify.backend.services.EventoService;
-
-import jakarta.persistence.EntityManager;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -16,11 +7,20 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.votify.backend.models.Evento;
+import com.votify.backend.models.Usuario;
+import com.votify.backend.repositories.ParticipanteEventoRepository;
+import com.votify.backend.repositories.UsuarioRepository;
+import com.votify.backend.services.EventoService;
+
+import jakarta.persistence.EntityManager;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -90,13 +90,11 @@ public class EventoControllerTest {
         Evento e = new Evento();
         e.setNombre("Evento en Proceso");
         e.setEstado("EN_PROCESO");
-        e.setReglasVotacion("Regla Antigua");
         e = eventoService.crearEvento(e);
 
         String jsonIntentoCambio = """
                 {
-                    "nombre": "Nombre Nuevo",
-                    "reglasVotacion": "REGLA NUEVA PROHIBIDA"
+                    "nombre": "Nombre Nuevo"
                 }
                 """;
 
@@ -133,8 +131,7 @@ public class EventoControllerTest {
     // ======================================================================================
 
     /**
-     * UT20: "definir las fechas y horas de apertura/cierre de la votación 
-     * y establecer las reglas básicas del evento"
+     * UT20: "definir las fechas y horas de apertura/cierre de la votación"
      */
     @Test
     public void ut20_deberiaConfigurarParametrosYReglasDelEvento() throws Exception {
@@ -145,8 +142,7 @@ public class EventoControllerTest {
         String jsonConfig = """
                 {
                     "fechaInicioVotacion": "2026-06-01T10:00:00",
-                    "fechaFinVotacion": "2026-06-15T20:00:00",
-                    "reglasVotacion": "Normativa oficial: 1 persona = 1 voto."
+                    "fechaFinVotacion": "2026-06-15T20:00:00"
                 }
                 """;
 

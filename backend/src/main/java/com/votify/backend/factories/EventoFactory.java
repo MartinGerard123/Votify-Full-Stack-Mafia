@@ -1,7 +1,8 @@
 package com.votify.backend.factories;
 
-import com.votify.backend.models.Evento;
 import org.springframework.stereotype.Component;
+
+import com.votify.backend.models.Evento;
 
 @Component
 public class EventoFactory {
@@ -11,7 +12,6 @@ public class EventoFactory {
         
         eventoNuevo.setNombre(datosCrudos.getNombre());
         eventoNuevo.setDescripcion(datosCrudos.getDescripcion());
-        eventoNuevo.setReglasVotacion(datosCrudos.getReglasVotacion());
         
         eventoNuevo.setEstado("CREADO"); 
         
