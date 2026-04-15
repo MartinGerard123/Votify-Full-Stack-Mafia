@@ -33,7 +33,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
 
   Future<List<ParticipanteDTO>>? _futureParticipantes;
   
-  // Variables Pestaña Votaciones
   Future<List<dynamic>>? _futureVotaciones;
   final TextEditingController _nuevaVotacionController = TextEditingController();
   bool _nuevaEsPopular = true;
@@ -102,14 +101,14 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         setState(() {
           if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
         });
-        _guardarCambiosGeneral(); // Autoguardado de fecha y hora
+      _guardarCambiosGeneral();
       }
     }
   }
 
   void _onTextoCambiado(String _) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    // Espera 1 segundo tras dejar de escribir antes de guardar
+    // Retrasa la ejecución para guardar automáticamente tras modificar el texto.
     _debounce = Timer(const Duration(milliseconds: 1000), () {
       _guardarCambiosGeneral();
     });
@@ -163,7 +162,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 1: GENERAL ---
   Widget _buildTabGeneral() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
@@ -216,7 +214,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 2: VOTACIONES ---
   Widget _buildTabVotaciones() {
     return Padding(
       padding: const EdgeInsets.all(24.0),
@@ -323,7 +320,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                                 _nuevaMecanica = 'ESTANDAR';
                                 _nuevosPuntosController.clear();
                               });
-                              _cargarVotaciones(); // Recargar la lista visualmente
+                          _cargarVotaciones();
                             } catch (e) {
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
                             }
@@ -394,7 +391,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 3: REGLAS ---
   Widget _buildTabReglas() {
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -406,7 +402,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 4: USUARIOS ---
   Widget _buildTabUsuarios() {
     return Padding(
       padding: const EdgeInsets.all(24.0),
@@ -478,9 +473,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- LÓGICAS DE GUARDADO Y ELIMINACIÓN ---
   void _guardarReglas() {
-    // Simula el guardado hasta que tengas un endpoint para las reglas en la BD
     print("Guardando reglas automáticamente...");
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reglas actualizadas'), duration: Duration(seconds: 1)));
   }

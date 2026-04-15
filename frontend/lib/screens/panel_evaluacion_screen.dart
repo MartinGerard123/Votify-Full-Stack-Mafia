@@ -27,9 +27,8 @@ const PanelEvaluacionScreen({
 class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   final _votoService = VotoService();
   final _comentarioController = TextEditingController();
-  final _repartoController = TextEditingController(); // Controlador para evitar bugs al escribir
+  final _repartoController = TextEditingController();
   
-  // Variables de estado (Corregidas)
   int _puntuacionSeleccionada = 0;
   double _puntosReparto = 0;
   int? _posicionRanking;
@@ -51,7 +50,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     super.dispose();
   }
 
-  // Cargamos las sesiones (Votaciones) desde el Backend
+  // Obtiene las sesiones de votación del evento.
   Future<void> _cargarSesiones() async {
     try {
       final sesiones = await _votoService.obtenerSesionesVotacion(widget.idEvento);
@@ -69,12 +68,11 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     final s = _sesionesVotacion.firstWhere((v) => v['id'] == idVotacion, orElse: () => null);
     if (s != null && s['tipoMecanica'] == 'REPARTO') {
       try {
-        // 🔥 FIX: Evitar crash si idUsuario es nulo (ej. Participante invitado)
+      // Previene errores de sesión con invitados.
         final int idUsr = SessionManager.idUsuario ?? SessionManager.idParticipante ?? 0;
         final gastados = await _votoService.obtenerPuntosGastados(idVotacion, idUsr);
         if (mounted) setState(() => _puntosGastadosAnteriormente = gastados);
       } catch (e) {
-        // Ignorar
       }
     }
   }

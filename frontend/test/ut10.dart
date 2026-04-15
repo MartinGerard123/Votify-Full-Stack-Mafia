@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // --- TEST 1: ALTA DE EVENTO ---
   testWidgets('UT: Creación - El botón debe existir para dar de alta', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -13,13 +12,12 @@ void main() {
     expect(find.text('Crear Evento'), findsOneWidget);
   });
 
-  // --- TEST 2: REGLA DE EDICIÓN (ESTADO EN PROCESO) ---
   testWidgets('UT: Edición - Campo reglas deshabilitado si el evento empezó', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: TextFormField(
           initialValue: 'Reglas actuales',
-          enabled: false, // Simulamos que el estado es EN_PROCESO
+        enabled: false,
           decoration: const InputDecoration(labelText: 'Reglas de Votación'),
         ),
       ),
@@ -29,7 +27,6 @@ void main() {
     expect(textField.enabled, isFalse);
   });
 
-  // --- TEST 3: REGLA DE ELIMINACIÓN (ALERTA) ---
   testWidgets('UT: Eliminación - Debe mostrar alerta de confirmación', (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -50,11 +47,11 @@ void main() {
       ),
     ));
 
-    // 1. Pulsamos borrar
+    // Llama al suceso y procesa los componentes dibujados.
     await tester.tap(find.byIcon(Icons.delete));
-    await tester.pump(); // Refrescar para ver el diálogo
+    await tester.pump();
 
-    // 2. Verificamos que sale el texto exacto de tu regla de la UT
+    // Analiza si el componente advierte apropiadamente.
     expect(find.textContaining('competidores inscritos'), findsOneWidget);
   });
 }

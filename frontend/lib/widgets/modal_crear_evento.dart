@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/evento_service.dart';
 import '../services/votacion_service.dart';
 
-// Clase auxiliar para manejar los datos de cada nueva categoría
+// Almacena y controla el estado de cada categoría a crear.
 class CategoriaItem {
   TextEditingController controller;
   bool popularHabilitada;
@@ -37,7 +37,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
   DateTime? _fechaInicio;
   DateTime? _fechaFin;
 
-  // Lista dinámica de categorías
   final List<CategoriaItem> _categorias = [];
 
   @override
@@ -169,7 +168,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
             const Divider(),
             const SizedBox(height: 10),
 
-            // SECCIÓN: VOTACIONES / CATEGORÍAS
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

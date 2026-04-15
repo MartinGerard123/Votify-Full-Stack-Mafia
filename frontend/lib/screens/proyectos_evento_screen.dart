@@ -56,7 +56,6 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     }
   }
 
-  // Lógica de Permisos
   bool _usuarioPuedeVotar() {
     if (_votacionSeleccionada == null) return false;
 
@@ -83,7 +82,6 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
       ),
       body: Column(
         children: [
-          // SELECTOR DE CATEGORÍA
           Container(
             padding: const EdgeInsets.all(20),
             color: Colors.white,
@@ -118,7 +116,6 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
           
           const SizedBox(height: 10),
 
-          // LISTA DE PROYECTOS
           Expanded(
             child: FutureBuilder<List<dynamic>>(
               future: _proyectosFuture,

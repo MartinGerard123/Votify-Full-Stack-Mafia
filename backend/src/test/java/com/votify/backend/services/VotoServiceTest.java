@@ -31,7 +31,6 @@ public class VotoServiceTest {
     @Mock
     private VotoFactory votoFactory;
 
-    // 🔥 NUEVOS MOCKS NECESARIOS PARA EL "MURO DE SEGURIDAD"
     @Mock
     private VotacionRepository votacionRepository;
 

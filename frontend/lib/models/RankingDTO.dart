@@ -3,16 +3,14 @@ class RankingDTO {
   final String tituloProyecto;
   final double puntuacionTotal;
 
-  // Constructor
   RankingDTO({
     required this.idProyecto,
     required this.tituloProyecto,
     required this.puntuacionTotal,
   });
 
-  // Fábrica para convertir el JSON que llega de Spring Boot a este objeto
   factory RankingDTO.fromJson(Map<String, dynamic> json) {
-    // Buscamos la puntuación en todos los posibles nombres que Spring Boot le haya dado
+    // Normaliza el campo de puntuación en base a las distintas respuestas del servidor.
     dynamic punt = json['puntuacionTotal'] ?? json['puntuacion_total'] ?? json['puntuacion'] ?? json['totalPuntos'] ?? json['total'] ?? 0;
     
     double parsedPunt = 0.0;

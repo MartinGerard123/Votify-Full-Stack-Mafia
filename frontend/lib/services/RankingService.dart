@@ -7,9 +7,7 @@ import 'package:frontend/models/RankingDTO.dart';
 class RankingService {
   final String baseUrl = 'http://127.0.0.1:8080/api';
 
-  // 🔥 CAMBIO: Ahora recibe el tipo de ranking (POPULAR o EXPERTA)
   Future<List<RankingDTO>> obtenerRanking(int idVotacion, String tipoRanking) async {
-    // Lo enviamos como parámetro de consulta (Query Parameter)
     final url = Uri.parse('$baseUrl/votaciones/$idVotacion/ranking?filtro=$tipoRanking');
     
     try {

@@ -47,7 +47,7 @@ class _RankingScreenState extends State<RankingScreen> {
     setState(() {
       _eventoSeleccionado = idEvento;
       _votacionSeleccionada = null; 
-      _tipoRankingSeleccionado = null; // Limpiamos el tercer selector
+      _tipoRankingSeleccionado = null;
       _votaciones = [];             
       _rankingFuture = null;        
     });
@@ -69,7 +69,7 @@ class _RankingScreenState extends State<RankingScreen> {
   void _alSeleccionarVotacion(int? idVotacion) {
     setState(() {
       _votacionSeleccionada = idVotacion;
-      _tipoRankingSeleccionado = null; // Si cambia la categoría, forzamos a reelegir el tipo
+      _tipoRankingSeleccionado = null;
       _rankingFuture = null;
     });
   }
@@ -122,16 +122,15 @@ class _RankingScreenState extends State<RankingScreen> {
                             if (!snapshot.hasData || snapshot.data!.isEmpty) return const Center(child: Text('No hay datos disponibles para esta votación'));
 
                             final ranking = snapshot.data!;
-                            // Obtenemos la votación activa para pasarla a cada tarjeta
+                        // Establece el contexto de la votación actual.
                             final votacionActiva = _votaciones.firstWhere((v) => v.id == _votacionSeleccionada, orElse: () => VotacionDTO(id: 0, nombre: '', votacionPopular: false, votacionExperta: false, tipoMecanica: ''));
 
-                            // Calculamos el total de puntos para la mecánica de REPARTO
+                        // Calcula los puntos totales para mostrar en mecánicas de reparto.
                             final double totalPuntos = ranking.fold(0.0, (sum, item) => sum + item.puntuacionTotal);
 
                             return ListView.builder(
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                               itemCount: ranking.length,
-                              // Pasamos la votación para que la tarjeta sepa qué mecánica mostrar
                               itemBuilder: (context, index) => _buildGlassCard(ranking[index], index, votacionActiva, totalPuntos),
                             );
                           },
@@ -146,7 +145,6 @@ class _RankingScreenState extends State<RankingScreen> {
   }
 
   Widget _buildFiltersCard() {
-    // Buscamos la votación seleccionada para saber qué opciones mostrar
     VotacionDTO? votacionActiva;
     if (_votacionSeleccionada != null) {
       votacionActiva = _votaciones.firstWhere((v) => v.id == _votacionSeleccionada);
@@ -176,13 +174,11 @@ class _RankingScreenState extends State<RankingScreen> {
             decoration: const InputDecoration(labelText: 'Categoría', border: InputBorder.none),
             value: _votaciones.any((v) => v.id == _votacionSeleccionada) ? _votacionSeleccionada : null,
             hint: const Text("Elige la votación"),
-            // 🔥 CAMBIO: Usamos v.nombre en lugar de v.tipo
             items: _votaciones.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nombre))).toList(),
             onChanged: _alSeleccionarVotacion,
             disabledHint: const Text('Selecciona un evento primero'),
           ),
 
-          // 🔥 NUEVO: Tercer desplegable (Aparece solo si hay una categoría seleccionada)
           if (votacionActiva != null) ...[
             const Divider(),
             DropdownButtonFormField<String>(
@@ -190,7 +186,7 @@ class _RankingScreenState extends State<RankingScreen> {
               value: _tipoRankingSeleccionado,
               hint: const Text("Público o Jurado"),
               items: [
-                // Solo mostramos la opción si el administrador habilitó esa votación
+                // Oculta opciones de ranking si no fueron habilitadas previamente.
                 if (votacionActiva.votacionPopular)
                   const DropdownMenuItem(value: 'POPULAR', child: Text('Voto Popular (Público)')),
                 if (votacionActiva.votacionExperta)

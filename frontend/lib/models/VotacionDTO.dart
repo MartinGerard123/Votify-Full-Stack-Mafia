@@ -20,10 +20,10 @@ class VotacionDTO {
 
     return VotacionDTO(
       id: json['id'] as int,
-      // Leemos 'nombre' (y por si acaso quedó algún registro viejo con 'tipo', hacemos un respaldo)
+      // Asigna un valor de respaldo si existe la clave antigua.
       nombre: json['nombre'] ?? json['tipo'] ?? 'Sin categoría', 
       
-      // Leemos los booleanos que nos manda Java (si llegan nulos por algún error, ponemos false por defecto)
+      // Asigna valores booleanos por defecto si no existen.
       votacionPopular: json['votacionPopular'] ?? false,
       votacionExperta: json['votacionExperta'] ?? false,
       tipoMecanica: json['tipoMecanica'] ?? 'ESTANDAR',

@@ -37,7 +37,7 @@ class _VotacionRankingWidgetState extends State<VotacionRankingWidget> {
         if (usedRanks.contains(rank)) hasDuplicates = true;
         usedRanks.add(rank);
         
-        // El backend espera 10, 5 o 3 puntos según el puesto
+        // Determina el puntaje según la posición seleccionada.
         double puntos = 0;
         if (rank == 1) puntos = 10.0;
         if (rank == 2) puntos = 5.0;
@@ -47,7 +47,7 @@ class _VotacionRankingWidgetState extends State<VotacionRankingWidget> {
       }
     });
 
-    // Es válido si no hay duplicados y el usuario al menos ha empezado a votar
+    // Verifica que no haya elementos duplicados antes de confirmar las opciones.
     bool isValid = !hasDuplicates && usedRanks.isNotEmpty;
     widget.onVotosChanged(votos, isValid);
   }

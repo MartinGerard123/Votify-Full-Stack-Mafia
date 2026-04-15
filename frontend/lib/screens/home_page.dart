@@ -134,7 +134,7 @@ class _HomePageState extends State<HomePage> {
             child: TextField(
               controller: _searchController,
               onChanged: (value) {
-                setState(() {}); // Actualiza la pantalla al escribir
+            setState(() {});
               },
               decoration: InputDecoration(
                 hintText: 'Buscar eventos...',

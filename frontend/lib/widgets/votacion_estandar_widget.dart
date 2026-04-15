@@ -23,7 +23,7 @@ class _VotacionEstandarWidgetState extends State<VotacionEstandarWidget> {
   void initState() {
     super.initState();
     for (var p in widget.proyectos) {
-      _puntuaciones[p['id']] = 5.0; // Valor inicial estándar
+      _puntuaciones[p['id']] = 5.0;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _notificarCambios());
   }
@@ -36,8 +36,8 @@ class _VotacionEstandarWidgetState extends State<VotacionEstandarWidget> {
         comentario: _comentarios[e.key],
       );
     }).toList();
-    
-    widget.onVotosChanged(votos, true); // En el modo estándar siempre es válido
+
+    widget.onVotosChanged(votos, true);
   }
 
   @override

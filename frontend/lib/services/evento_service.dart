@@ -6,7 +6,6 @@ import 'package:frontend/models/ParticipanteDTO.dart';
 class EventoService {
   static const String baseUrl = 'http://localhost:8080/api/eventos';
 
-  /// Obtener todos los eventos
   Future<List<EventoDTO>> obtenerTodos() async {
     try {
       final response = await http.get(Uri.parse(baseUrl));
@@ -25,7 +24,6 @@ class EventoService {
     }
   }
 
-  /// Crear un nuevo evento
   Future<EventoDTO> crearEvento(String nombre, String? descripcion, DateTime? inicio, DateTime? fin) async {
     try {
       final response = await http.post(
@@ -50,14 +48,13 @@ class EventoService {
     }
   }
 
-  /// Editar un evento existente
   Future<EventoDTO> editarEvento(
     int idEvento,
     String nombre,
     String? descripcion,
     String? estado,
-    DateTime? inicio, // Nuevo parámetro
-    DateTime? fin,    // Nuevo parámetro
+    DateTime? inicio,
+    DateTime? fin,
   ) async {
     try {
       final response = await http.put(
@@ -67,7 +64,7 @@ class EventoService {
           'nombre': nombre,
           'descripcion': descripcion,
           'estado': estado,
-          // Convertimos las fechas a formato ISO para que Java las entienda
+        // Formatea la fecha para la lectura en el servidor.
           'fechaInicioVotacion': inicio?.toIso8601String(),
           'fechaFinVotacion': fin?.toIso8601String(),
         }),
@@ -83,7 +80,6 @@ class EventoService {
     }
   }
 
-  /// Eliminar un evento
   Future<void> eliminarEvento(int idEvento) async {
     try {
       final response = await http.delete(
@@ -99,7 +95,6 @@ class EventoService {
     }
   }
 
-  /// Asignar un participante a un evento
   Future<ParticipanteDTO> asignarParticipante(int idEvento, String email, String rol) async {
     try {
       final response = await http.post(
@@ -111,7 +106,7 @@ class EventoService {
       if (response.statusCode == 201 || response.statusCode == 200) {
         return ParticipanteDTO.fromJson(jsonDecode(response.body));
       } else {
-        // En lugar de inventar un mensaje, mostramos lo que dice el servidor
+        // Muestra el error propagado por el servidor.
         final serverMessage = response.body.isNotEmpty ? response.body : 'Error desconocido';
         throw Exception(serverMessage);
       }
@@ -120,7 +115,6 @@ class EventoService {
     }
   }
 
-  /// Obtener todos los participantes de un evento
   Future<List<ParticipanteDTO>> obtenerParticipantes(int idEvento) async {
     try {
       final response = await http.get(
@@ -141,17 +135,15 @@ class EventoService {
     }
   }
 
-  /// Actualizar rol de un participante
   Future<void> actualizarRolParticipante(int idParticipante, String nuevoRol) async {
     try {
       final response = await http.put(
-        // El controlador Java espera @RequestParam Rol nuevoRol, por lo que 
-        // el nombre en la URL debe ser "nuevoRol" y el valor en MAYÚSCULAS.
+        // Estandariza la URL y el rol a mayúsculas para procesarse correctamente.
         Uri.parse('$baseUrl/participantes/$idParticipante?nuevoRol=${nuevoRol.toUpperCase()}'),
       );
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        return; // Éxito. No necesitamos procesar el body de respuesta
+        return;
       } else {
         throw Exception(response.body.isNotEmpty ? response.body : 'Error HTTP ${response.statusCode}');
       }
@@ -161,7 +153,6 @@ class EventoService {
     }
   }
 
-  /// Eliminar un participante del evento
   Future<void> eliminarParticipante(int idParticipante) async {
     try {
       final response = await http.delete(

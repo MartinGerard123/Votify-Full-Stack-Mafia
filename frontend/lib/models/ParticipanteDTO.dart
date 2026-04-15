@@ -15,20 +15,18 @@ class ParticipanteDTO {
     required this.rol,
   });
 
-  /// Factory para crear desde JSON
   factory ParticipanteDTO.fromJson(Map<String, dynamic> json) {
     return ParticipanteDTO(
       id: (json['id'] ?? 0).toInt(),
       idEvento: (json['idEvento'] ?? 0).toInt(),
       idUsuario: (json['idUsuario'] ?? 0).toInt(),
-      // Coincidir con los campos de ParticipanteResponseDTO.java
+      // Mapea los campos del objeto de respuesta.
       nombreUsuario: (json['nombreUsuario'] ?? 'Sin nombre').toString(),
       emailUsuario: (json['emailUsuario'] ?? 'Sin email').toString(),
       rol: (json['rol'] ?? 'Participante').toString(),
     );
   }
 
-  /// Convertir a JSON
   Map<String, dynamic> toJson() {
     return {
       'id': id,

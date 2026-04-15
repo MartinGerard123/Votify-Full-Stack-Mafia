@@ -2,18 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // ===========================================================================
-  // UT40: DESARROLLAR LA INTERFAZ PRINCIPAL DE VOTACIÓN
-  // "El sistema debe mostrar al juez la interfaz para evaluar un proyecto"
-  // ===========================================================================
-  
   testWidgets('UT40: Interfaz - Debe mostrar el nombre del proyecto, campos de nota y comentario', (WidgetTester tester) async {
-    // 1. Montamos una versión simulada de tu pantalla de Votación
+    // Renderiza una versión simulada de la interfaz de evaluación.
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Column(
           children: [
-            const Text('Evaluando: Proyecto Alpha'), // Nombre del proyecto
+            const Text('Evaluando: Proyecto Alpha'),
             TextFormField(
               decoration: const InputDecoration(labelText: 'Puntuación (1-10)'),
             ),
@@ -30,25 +25,20 @@ void main() {
       ),
     ));
 
-    // 2. Verificamos que el juez ve a quién está evaluando
+    // Verifica la aparición del nombre del elemento evaluado.
     expect(find.textContaining('Proyecto Alpha'), findsOneWidget);
-    
-    // 3. Verificamos que existen los dos campos de texto (Nota y Comentarios)
+
+    // Revisa que existan los apartados correspondientes de calificación.
     expect(find.byType(TextFormField), findsNWidgets(2)); 
-    
-    // 4. Verificamos que existe el botón para enviar
+
+    // Comprueba la existencia de un botón de envío.
     expect(find.text('Enviar Evaluación'), findsOneWidget);
   });
-
-  // ===========================================================================
-  // UT40: LÓGICA PRINCIPAL DEL FORMULARIO
-  // "Permitir introducir una puntuación dentro de un rango permitido"
-  // ===========================================================================
 
   testWidgets('UT40: Lógica - Debe mostrar error en pantalla si la nota está fuera de rango (1-10)', (WidgetTester tester) async {
     final formKey = GlobalKey<FormState>();
 
-    // 1. Montamos solo el formulario con la lógica de validación
+    // Renderiza y prepara la validación del componente.
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Form(
@@ -56,7 +46,7 @@ void main() {
           child: Column(
             children: [
               TextFormField(
-                // 🔥 Lógica de validación del Frontend (Ahorra llamadas al backend)
+                // Establece reglas de valor en los campos a validar.
                 validator: (value) {
                   final nota = double.tryParse(value ?? '');
                   if (nota == null || nota < 1 || nota > 10) {
@@ -67,7 +57,7 @@ void main() {
               ),
               ElevatedButton(
                 onPressed: () {
-                  formKey.currentState!.validate(); // Dispara la validación
+                formKey.currentState!.validate();
                 },
                 child: const Text('Enviar'),
               ),
@@ -77,14 +67,14 @@ void main() {
       ),
     ));
 
-    // 2. Simulamos que el juez introduce un "15" (fuera de rango)
+    // Simula una introducción errónea en un campo.
     await tester.enterText(find.byType(TextFormField), '15');
-    
-    // 3. Pulsamos el botón de enviar
-    await tester.tap(find.text('Enviar'));
-    await tester.pump(); // Refrescamos la pantalla para que aparezcan los errores
 
-    // 4. Verificamos que el formulario frena al usuario y le muestra el mensaje en rojo
+    // Dispara el envío y refresca su estado.
+    await tester.tap(find.text('Enviar'));
+    await tester.pump();
+
+    // Corrobora la lectura del mensaje limitador tras el error.
     expect(find.text('La nota debe estar entre 1 y 10'), findsOneWidget);
   });
 }

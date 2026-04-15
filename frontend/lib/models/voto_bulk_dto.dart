@@ -10,8 +10,7 @@ class VotoSimple {
   });
 
   Map<String, dynamic> toJson(int idVotacion, int idParticipante, int? idUsuario) {
-    // 🔥 EL FIX DEFINITIVO: Si Java espera un Integer, enviarle "10.0" hace que guarde 0.
-    // Al usar toInt() enviamos "10", que Java acepta perfectamente tanto si es Integer como Double.
+    // Asegura el envío de enteros si el valor carece de decimales.
     dynamic puntSegura = puntuacion % 1 == 0 ? puntuacion.toInt() : puntuacion;
 
     return {
@@ -19,7 +18,7 @@ class VotoSimple {
       'id_proyecto': idProyecto,
       'proyectoId': idProyecto,
       
-      // Inyectamos el contexto padre por si Java espera una lista plana de Votos
+      // Incluye referencias del padre para aplanar la estructura.
       'idVotacion': idVotacion,
       'id_votacion': idVotacion,
       'idParticipante': idParticipante,
@@ -37,7 +36,7 @@ class VotoSimple {
 class VotoBulkDTO {
   final int idVotacion;
   final int idParticipante;
-  final int? idUsuario; // Lo añadimos por si el Backend lo requiere
+  final int? idUsuario;
   final List<VotoSimple> votos;
 
   VotoBulkDTO({
@@ -58,7 +57,7 @@ class VotoBulkDTO {
       if (idUsuario != null) 'idUsuario': idUsuario,
       if (idUsuario != null) 'id_usuario': idUsuario,
       
-      // Probamos los nombres de lista más comunes en Spring Boot
+      // Duplica listas con claves comunes para maximizar compatibilidad.
       'votos': votos.map((v) => v.toJson(idVotacion, idParticipante, idUsuario)).toList(),
       'votosList': votos.map((v) => v.toJson(idVotacion, idParticipante, idUsuario)).toList(),
     };
