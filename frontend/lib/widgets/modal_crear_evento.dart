@@ -40,6 +40,13 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
         initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now()),
+        // Forzar formato 24 horas
+        builder: (BuildContext context, Widget? child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!,
+          );
+        },
       );
       
       if (pickedTime != null) {
@@ -170,6 +177,17 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                     return;
                   }
                   
+                  // Validación: La fecha de inicio no puede ser posterior a la de fin
+                  if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('La fecha de inicio no puede ser posterior al fin'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return; // Detenemos la creación
+                  }
+
                   try {
                     // 🔥 PASAMOS LAS FECHAS DEL ESTADO AL SERVICIO
                     await _eventoService.crearEvento(
