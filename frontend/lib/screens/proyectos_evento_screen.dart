@@ -8,8 +8,14 @@ import '../services/proyecto_service.dart';
 class ProyectosEventoScreen extends StatefulWidget {
   final int idEvento;
   final String nombreEvento;
+  final String estadoEvento;
 
-  const ProyectosEventoScreen({super.key, required this.idEvento, required this.nombreEvento, required String estadoEvento});
+  const ProyectosEventoScreen({
+    super.key, 
+    required this.idEvento, 
+    required this.nombreEvento, 
+    required this.estadoEvento,
+  });
 
   @override
   State<ProyectosEventoScreen> createState() => _ProyectosEventoScreenState();
@@ -159,29 +165,49 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                             const SizedBox(width: 15),
                             
                             if (puedeVotar)
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.blue,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
-                                ),
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => PanelEvaluacionScreen(
-                                        idProyecto: p['id'] as int,
-                                        idEvento: widget.idEvento,
-                                        idVotacion: _votacionSeleccionada!.id, // Pasamos el ID de la categoría!
-                                        tituloProyecto: p['titulo'] ?? 'Sin título',
-                                        descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                              if (widget.estadoEvento == 'ACTIVO')
+                                ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.blue,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
+                                  ),
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => PanelEvaluacionScreen(
+                                          idProyecto: p['id'] as int,
+                                          idEvento: widget.idEvento,
+                                          idVotacion: _votacionSeleccionada!.id, 
+                                          tituloProyecto: p['titulo'] ?? 'Sin título',
+                                          descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                },
-                                icon: const Icon(Icons.how_to_vote, size: 18),
-                                label: const Text('Votar'),
-                              )
+                                    );
+                                  },
+                                  icon: const Icon(Icons.how_to_vote, size: 18),
+                                  label: const Text('Votar'),
+                                )
+                              else
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade200,
+                                    borderRadius: BorderRadius.circular(8)
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.lock, color: Colors.grey, size: 16),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        widget.estadoEvento == 'CREADO' ? 'No ha empezado' : 'Finalizado',
+                                        style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold),
+                                      )
+                                    ],
+                                  ),
+                                )
                             else
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

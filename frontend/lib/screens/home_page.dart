@@ -133,6 +133,9 @@ class _HomePageState extends State<HomePage> {
             width: 300,
             child: TextField(
               controller: _searchController,
+              onChanged: (value) {
+                setState(() {}); // Actualiza la pantalla al escribir
+              },
               decoration: InputDecoration(
                 hintText: 'Buscar eventos...',
                 prefixIcon: const Icon(Icons.search),
@@ -188,8 +191,13 @@ class _HomePageState extends State<HomePage> {
         
         final List<EventoDTO> eventos = snapshot.data ?? [];
 
-        if (eventos.isEmpty) {
-          return const Center(child: Text("No hay eventos en la base de datos."));
+        final String textoBusqueda = _searchController.text.toLowerCase();
+        final List<EventoDTO> eventosFiltrados = eventos.where((evento) {
+          return evento.nombre.toLowerCase().contains(textoBusqueda);
+        }).toList();
+
+        if (eventosFiltrados.isEmpty) {
+          return Center(child: Text(textoBusqueda.isEmpty ? "No hay eventos en la base de datos." : "No se encontraron eventos con ese nombre."));
         }
 
         return Container(
@@ -205,7 +213,7 @@ class _HomePageState extends State<HomePage> {
                 DataColumn(label: Text('Estado')),
                 DataColumn(label: Text('Acciones')),
               ],
-              rows: eventos.map((evento) => DataRow(cells: [
+              rows: eventosFiltrados.map((evento) => DataRow(cells: [
                 DataCell(Text(evento.nombre)),
                 DataCell(_buildBadgeEstado(evento.estado)),
                 DataCell(Row(

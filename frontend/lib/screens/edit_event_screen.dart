@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import '../services/evento_service.dart';
 import '../services/votacion_service.dart'; 
 import '../models/EventoDTO.dart';
@@ -27,6 +28,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   bool _permitirAutovoto = false;
   bool _votacionAnonima = false;
   bool _comentariosObligatorios = false;
+
+  Timer? _debounce;
 
   Future<List<ParticipanteDTO>>? _futureParticipantes;
   
@@ -70,17 +73,44 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
-    final DateTime? picked = await showDatePicker(
+    final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: (esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime(2101),
     );
-    if (picked != null) {
-      setState(() {
-        if (esInicio) _fechaInicio = picked; else _fechaFin = picked;
-      });
+    
+    if (pickedDate != null && mounted) {
+      final TimeOfDay? pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now()),
+        builder: (BuildContext context, Widget? child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!,
+          );
+        },
+      );
+      
+      if (pickedTime != null) {
+        final dateTimeCompleto = DateTime(
+          pickedDate.year, pickedDate.month, pickedDate.day,
+          pickedTime.hour, pickedTime.minute,
+        );
+        setState(() {
+          if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
+        });
+        _guardarCambiosGeneral(); // Autoguardado de fecha y hora
+      }
     }
+  }
+
+  void _onTextoCambiado(String _) {
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+    // Espera 1 segundo tras dejar de escribir antes de guardar
+    _debounce = Timer(const Duration(milliseconds: 1000), () {
+      _guardarCambiosGeneral();
+    });
   }
 
   @override
@@ -89,6 +119,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     _nombreController.dispose();
     _descripcionController.dispose();
     _nuevaVotacionController.dispose(); 
+    _debounce?.cancel();
     super.dispose();
   }
 
@@ -144,25 +175,39 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 children: [
                   const Text('Datos Principales', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 20),
-                  TextField(controller: _nombreController, decoration: const InputDecoration(labelText: 'Nombre del Evento', border: OutlineInputBorder())),
+                  TextField(controller: _nombreController, onChanged: _onTextoCambiado, decoration: const InputDecoration(labelText: 'Nombre del Evento', border: OutlineInputBorder())),
                   const SizedBox(height: 20),
-                  TextField(controller: _descripcionController, maxLines: 4, decoration: const InputDecoration(labelText: 'Descripción del Evento', border: OutlineInputBorder())),
+                  TextField(controller: _descripcionController, onChanged: _onTextoCambiado, maxLines: 4, decoration: const InputDecoration(labelText: 'Descripción del Evento', border: OutlineInputBorder())),
                   const SizedBox(height: 20),
                   const Text("Fechas de votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Expanded(child: OutlinedButton.icon(onPressed: () => _seleccionarFecha(context, true), icon: const Icon(Icons.calendar_today, size: 16), label: Text(_fechaInicio == null ? 'Inicio' : '${_fechaInicio!.day}/${_fechaInicio!.month}/${_fechaInicio!.year}'))),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _seleccionarFecha(context, true), 
+                          icon: const Icon(Icons.calendar_today, size: 16), 
+                          label: Text(_fechaInicio == null 
+                            ? 'Inicio' 
+                            : '${_fechaInicio!.day.toString().padLeft(2, '0')}/${_fechaInicio!.month.toString().padLeft(2, '0')}/${_fechaInicio!.year} ${_fechaInicio!.hour.toString().padLeft(2, '0')}:${_fechaInicio!.minute.toString().padLeft(2, '0')}'),
+                        ),
+                      ),
                       const SizedBox(width: 10),
-                      Expanded(child: OutlinedButton.icon(onPressed: () => _seleccionarFecha(context, false), icon: const Icon(Icons.calendar_today, size: 16), label: Text(_fechaFin == null ? 'Fin' : '${_fechaFin!.day}/${_fechaFin!.month}/${_fechaFin!.year}'))),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _seleccionarFecha(context, false), 
+                          icon: const Icon(Icons.calendar_today, size: 16), 
+                          label: Text(_fechaFin == null 
+                            ? 'Fin' 
+                            : '${_fechaFin!.day.toString().padLeft(2, '0')}/${_fechaFin!.month.toString().padLeft(2, '0')}/${_fechaFin!.year} ${_fechaFin!.hour.toString().padLeft(2, '0')}:${_fechaFin!.minute.toString().padLeft(2, '0')}'),
+                        ),
+                      ),
                     ],
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          _buildBotonesAccion(_guardarCambiosGeneral),
         ],
       ),
     );
@@ -310,19 +355,12 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
 
   // --- TAB 3: REGLAS ---
   Widget _buildTabReglas() {
-    return Column(
+    return ListView(
+      padding: const EdgeInsets.all(24),
       children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              SwitchListTile(title: const Text('Permitir autovotación'), subtitle: const Text('Los participantes pueden votar por su propio proyecto.'), value: _permitirAutovoto, onChanged: (val) => setState(() => _permitirAutovoto = val)),
-              SwitchListTile(title: const Text('Votación anónima'), subtitle: const Text('Oculta el nombre de los votantes.'), value: _votacionAnonima, onChanged: (val) => setState(() => _votacionAnonima = val)),
-              SwitchListTile(title: const Text('Comentarios obligatorios'), value: _comentariosObligatorios, onChanged: (val) => setState(() => _comentariosObligatorios = val)),
-            ],
-          ),
-        ),
-        Padding(padding: const EdgeInsets.all(24.0), child: _buildBotonesAccion(() => print("Guardando reglas..."))),
+        SwitchListTile(title: const Text('Permitir autovotación'), subtitle: const Text('Los participantes pueden votar por su propio proyecto.'), value: _permitirAutovoto, onChanged: (val) { setState(() => _permitirAutovoto = val); _guardarReglas(); }),
+        SwitchListTile(title: const Text('Votación anónima'), subtitle: const Text('Oculta el nombre de los votantes.'), value: _votacionAnonima, onChanged: (val) { setState(() => _votacionAnonima = val); _guardarReglas(); }),
+        SwitchListTile(title: const Text('Comentarios obligatorios'), value: _comentariosObligatorios, onChanged: (val) { setState(() => _comentariosObligatorios = val); _guardarReglas(); }),
       ],
     );
   }
@@ -399,22 +437,24 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  Widget _buildBotonesAccion(VoidCallback onGuardar) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        OutlinedButton(onPressed: () => Navigator.pop(context), child: const Text('Descartar Cambios')),
-        const SizedBox(width: 15),
-        ElevatedButton(onPressed: onGuardar, style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white), child: const Text('Guardar Cambios')),
-      ],
-    );
+  // --- LÓGICAS DE GUARDADO Y ELIMINACIÓN ---
+  void _guardarReglas() {
+    // Simula el guardado hasta que tengas un endpoint para las reglas en la BD
+    print("Guardando reglas automáticamente...");
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reglas actualizadas'), duration: Duration(seconds: 1)));
   }
 
-  // --- LÓGICAS DE GUARDADO Y ELIMINACIÓN ---
   Future<void> _guardarCambiosGeneral() async {
+    if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+      }
+      return;
+    }
+
     try {
       await _eventoService.editarEvento(widget.idEvento, _nombreController.text, _descripcionController.text, null, _fechaInicio, _fechaFin);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado correctamente')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 1)));
     } catch (e) {
       print('Error al guardar: $e');
     }
