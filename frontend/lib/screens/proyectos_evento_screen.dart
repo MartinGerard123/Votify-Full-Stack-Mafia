@@ -8,8 +8,14 @@ import '../services/proyecto_service.dart';
 class ProyectosEventoScreen extends StatefulWidget {
   final int idEvento;
   final String nombreEvento;
+  final String estadoEvento;
 
-  const ProyectosEventoScreen({super.key, required this.idEvento, required this.nombreEvento, required String estadoEvento});
+  const ProyectosEventoScreen({
+    super.key, 
+    required this.idEvento, 
+    required this.nombreEvento, 
+    required this.estadoEvento,
+  });
 
   @override
   State<ProyectosEventoScreen> createState() => _ProyectosEventoScreenState();
@@ -165,20 +171,21 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
                                 ),
-                                onPressed: () {
+                                // El botón se desactiva pasándole 'null' si no está ACTIVO
+                                onPressed: widget.estadoEvento == 'ACTIVO' ? () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                       builder: (context) => PanelEvaluacionScreen(
                                         idProyecto: p['id'] as int,
                                         idEvento: widget.idEvento,
-                                        idVotacion: _votacionSeleccionada!.id, // Pasamos el ID de la categoría!
+                                        idVotacion: _votacionSeleccionada!.id, 
                                         tituloProyecto: p['titulo'] ?? 'Sin título',
                                         descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
                                       ),
                                     ),
                                   );
-                                },
+                                } : null,
                                 icon: const Icon(Icons.how_to_vote, size: 18),
                                 label: const Text('Votar'),
                               )
