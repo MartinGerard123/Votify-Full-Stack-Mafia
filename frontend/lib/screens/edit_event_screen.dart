@@ -22,6 +22,10 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _descripcionController = TextEditingController();
   
+  // FocusNodes para detectar cuándo el usuario deja de escribir y autoguardar
+  final FocusNode _nombreFocus = FocusNode();
+  final FocusNode _descripcionFocus = FocusNode();
+  
   // Variables de Estado
   DateTime? _fechaInicio;
   DateTime? _fechaFin;
@@ -37,6 +41,14 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _cargarDatosEvento();
+    
+    // Listeners para autoguardar cuando el campo de texto pierde el foco
+    _nombreFocus.addListener(() {
+      if (!_nombreFocus.hasFocus) _guardarCambiosGeneral();
+    });
+    _descripcionFocus.addListener(() {
+      if (!_descripcionFocus.hasFocus) _guardarCambiosGeneral();
+    });
   }
 
   Future<void> _cargarDatosEvento() async {
@@ -69,6 +81,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
       setState(() {
         if (esInicio) _fechaInicio = picked; else _fechaFin = picked;
       });
+      _guardarCambiosGeneral(); // Autoguardar al cambiar fecha
     }
   }
 
@@ -77,6 +90,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     _tabController.dispose();
     _nombreController.dispose();
     _descripcionController.dispose();
+    _nombreFocus.dispose();
+    _descripcionFocus.dispose();
     super.dispose();
   }
 
@@ -132,11 +147,13 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                   const SizedBox(height: 20),
                   TextField(
                     controller: _nombreController,
+                    focusNode: _nombreFocus,
                     decoration: const InputDecoration(labelText: 'Nombre del Evento', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 20),
                   TextField(
                     controller: _descripcionController,
+                    focusNode: _descripcionFocus,
                     maxLines: 4,
                     decoration: const InputDecoration(labelText: 'Descripción del Evento', border: OutlineInputBorder()),
                   ),
@@ -166,8 +183,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          _buildBotonesAccion(_guardarCambiosGeneral),
         ],
       ),
     );
@@ -185,25 +200,30 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 title: const Text('Permitir autovotación'),
                 subtitle: const Text('Los participantes pueden votar por su propio proyecto.'),
                 value: _permitirAutovoto,
-                onChanged: (val) => setState(() => _permitirAutovoto = val),
+                onChanged: (val) {
+                  setState(() => _permitirAutovoto = val);
+                  _guardarCambiosReglas();
+                },
               ),
               SwitchListTile(
                 title: const Text('Votación anónima'),
                 subtitle: const Text('Oculta el nombre de los votantes.'),
                 value: _votacionAnonima,
-                onChanged: (val) => setState(() => _votacionAnonima = val),
+                onChanged: (val) {
+                  setState(() => _votacionAnonima = val);
+                  _guardarCambiosReglas();
+                },
               ),
               SwitchListTile(
                 title: const Text('Comentarios obligatorios'),
                 value: _comentariosObligatorios,
-                onChanged: (val) => setState(() => _comentariosObligatorios = val),
+                onChanged: (val) {
+                  setState(() => _comentariosObligatorios = val);
+                  _guardarCambiosReglas();
+                },
               ),
             ],
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: _buildBotonesAccion(() => print("Guardando reglas...")),
         ),
       ],
     );
@@ -351,25 +371,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- WIDGET REUTILIZABLE: BOTONES GUARDAR/DESCARTAR ---
-  Widget _buildBotonesAccion(VoidCallback onGuardar) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        OutlinedButton(
-          onPressed: () => Navigator.pop(context), 
-          child: const Text('Descartar Cambios')
-        ),
-        const SizedBox(width: 15),
-        ElevatedButton(
-          onPressed: onGuardar,
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
-          child: const Text('Guardar Cambios'),
-        ),
-      ],
-    );
-  }
-
   // --- LÓGICA ---
   Future<void> _guardarCambiosGeneral() async {
     try {
@@ -383,12 +384,26 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
       );
       
       if (mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars(); // Evita que se acumulen mensajes
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Guardado correctamente')),
+          const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 2)),
         );
       }
     } catch (e) {
       print('Error al guardar: $e');
+    }
+  }
+
+  Future<void> _guardarCambiosReglas() async {
+    // TODO: Enviar al backend cuando EventoDTO y EventoService soporten estas reglas
+    if (mounted) {
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Reglas actualizadas (Pendiente de conectar al backend)'), 
+          duration: Duration(seconds: 2)
+        ),
+      );
     }
   }
 
