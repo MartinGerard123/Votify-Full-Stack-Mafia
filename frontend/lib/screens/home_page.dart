@@ -232,6 +232,7 @@ class _HomePageState extends State<HomePage> {
                               builder: (context) => ProyectosEventoScreen(
                                 idEvento: evento.id, 
                                 nombreEvento: evento.nombre,
+                                estadoEvento: evento.estado,
                               ),
                             ),
                           );
