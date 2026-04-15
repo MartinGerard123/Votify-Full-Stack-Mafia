@@ -250,6 +250,10 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('El nombre del evento es requerido')));
                       return;
                     }
+                    if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+                      return;
+                    }
                     try {
                       final nuevoEvento = await _eventoService.crearEvento(_nombreController.text, _descripcionController.text, _fechaInicio, _fechaFin);
                       
