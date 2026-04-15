@@ -122,10 +122,14 @@ class _RankingScreenState extends State<RankingScreen> {
                             if (!snapshot.hasData || snapshot.data!.isEmpty) return const Center(child: Text('No hay datos disponibles para esta votación'));
 
                             final ranking = snapshot.data!;
+                            // Obtenemos la votación activa para pasarla a cada tarjeta
+                            final votacionActiva = _votaciones.firstWhere((v) => v.id == _votacionSeleccionada, orElse: () => VotacionDTO(id: 0, nombre: '', votacionPopular: false, votacionExperta: false, tipoMecanica: ''));
+
                             return ListView.builder(
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                               itemCount: ranking.length,
-                              itemBuilder: (context, index) => _buildGlassCard(ranking[index], index),
+                              // Pasamos la votación para que la tarjeta sepa qué mecánica mostrar
+                              itemBuilder: (context, index) => _buildGlassCard(ranking[index], index, votacionActiva),
                             );
                           },
                         ),
@@ -197,7 +201,7 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  Widget _buildGlassCard(RankingDTO proyecto, int index) {
+  Widget _buildGlassCard(RankingDTO proyecto, int index, VotacionDTO votacion) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ClipRRect(
@@ -215,9 +219,27 @@ class _RankingScreenState extends State<RankingScreen> {
               children: [
                 Text('${index + 1}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w300)),
                 const SizedBox(width: 20),
-                Expanded(child: Text(proyecto.tituloProyecto, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
-                Text('${proyecto.puntuacionTotal}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const Text(' pts', style: TextStyle(fontSize: 12, color: Colors.black45)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(proyecto.tituloProyecto, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          votacion.tipoMecanica.toUpperCase(),
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54),
+                        ),
+                      ),
+                    ],
+                  )),
+                Text(proyecto.puntuacionTotal.toStringAsFixed(0), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const Text(' pts', style: TextStyle(fontSize: 12, color: Colors.black54)),
               ],
             ),
           ),
