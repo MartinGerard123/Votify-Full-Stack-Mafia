@@ -96,13 +96,16 @@ public class VotoService {
     private void validarReglasDeNegocio(VotoBulkDTO dto, Votacion votacion) {
         switch (votacion.getTipoMecanica()) {
             case REPARTO:
-                double sumaTotal = dto.getVotos().stream()
+                double sumaEnEstaPeticion = dto.getVotos().stream()
                         .mapToDouble(VotoSimpleDTO::getPuntuacion)
                         .sum();
+
+                // Sumamos los puntos que el usuario ya haya gastado en la base de datos para esta votación
+                double puntosYaGastados = votoRepository.sumarPuntosRepartoPorUsuarioYVotacion(dto.getIdUsuario(), votacion.getId());
                 
-                if (sumaTotal > votacion.getPuntosMaximos()) {
+                if ((sumaEnEstaPeticion + puntosYaGastados) > votacion.getPuntosMaximos()) {
                     throw new RuntimeException("Has superado el límite de puntos. Máximo: " 
-                        + votacion.getPuntosMaximos() + ", Tu suma: " + sumaTotal);
+                        + votacion.getPuntosMaximos() + ", Intentas asignar: " + sumaEnEstaPeticion + " y ya habías gastado: " + puntosYaGastados);
                 }
                 break;
 

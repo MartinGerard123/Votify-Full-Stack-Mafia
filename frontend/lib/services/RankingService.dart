@@ -13,9 +13,7 @@ class RankingService {
     final url = Uri.parse('$baseUrl/votaciones/$idVotacion/ranking?filtro=$tipoRanking');
     
     try {
-      print('🟢 PIDIENDO RANKING A: $url');
       final response = await http.get(url);
-      print('🔵 RESPUESTA RANKING (${response.statusCode}): ${response.body}');
       
       if (response.statusCode == 200) {
         List<dynamic> jsonList = json.decode(response.body);

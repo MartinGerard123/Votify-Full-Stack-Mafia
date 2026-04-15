@@ -20,6 +20,19 @@ class VotoService {
     }
   }
 
+  // Obtener puntos ya gastados en una categoría de reparto
+  Future<double> obtenerPuntosGastados(int idVotacion, int idUsuario) async {
+    try {
+      final response = await http.get(Uri.parse('$baseUrl/votaciones/$idVotacion/puntos-gastados/usuario/$idUsuario'));
+      if (response.statusCode == 200) {
+        return double.tryParse(response.body) ?? 0.0;
+      }
+      return 0.0;
+    } catch (e) {
+      return 0.0;
+    }
+  }
+
   // Enviar la evaluación del jurado al Backend
   Future<void> enviarVoto(VotoRequestDTO voto) async {
     try {
@@ -42,7 +55,6 @@ class VotoService {
   Future<void> enviarVotacionBulk(VotoBulkDTO votoBulk) async {
     try {
       final bodyJson = jsonEncode(votoBulk.toJson());
-      print('🟢 JSON ENVIADO AL BACKEND: $bodyJson');
 
       final response = await http.post(
         Uri.parse('$baseUrl/votos/bulk'),
@@ -50,13 +62,11 @@ class VotoService {
         body: bodyJson,
       );
       
-      print('🔵 RESPUESTA DEL BACKEND (${response.statusCode}): ${response.body}');
 
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw Exception(response.body); // Atrapamos el error que envíe el Backend
       }
     } catch (e) {
-      print('🔴 ERROR AL ENVIAR VOTO: $e');
       rethrow;
     }
   }

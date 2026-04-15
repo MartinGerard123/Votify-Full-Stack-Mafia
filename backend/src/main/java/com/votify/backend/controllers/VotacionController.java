@@ -2,6 +2,8 @@ package com.votify.backend.controllers;
 
 import com.votify.backend.models.Votacion;
 import com.votify.backend.repositories.VotacionRepository;
+import com.votify.backend.repositories.VotoRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,6 +16,9 @@ public class VotacionController {
 
     private final VotacionRepository votacionRepository;
 
+    @Autowired
+    private VotoRepository votoRepository;
+
     public VotacionController(VotacionRepository votacionRepository) {
         this.votacionRepository = votacionRepository;
     }
@@ -23,6 +28,13 @@ public class VotacionController {
     public ResponseEntity<List<Votacion>> listarPorEvento(@PathVariable Long idEvento) {
         List<Votacion> votaciones = votacionRepository.findByIdEvento(idEvento);
         return ResponseEntity.ok(votaciones);
+    }
+
+    // NUEVO: Obtener los puntos ya gastados por un usuario en una categoría de Reparto
+    @GetMapping("/{idVotacion}/puntos-gastados/usuario/{idUsuario}")
+    public ResponseEntity<Double> obtenerPuntosGastados(@PathVariable Long idVotacion, @PathVariable Long idUsuario) {
+        Double gastados = votoRepository.sumarPuntosRepartoPorUsuarioYVotacion(idUsuario, idVotacion);
+        return ResponseEntity.ok(gastados != null ? gastados : 0.0);
     }
 
     // NUEVO: Crear una nueva votación (Llamado desde Flutter al crear/editar evento)

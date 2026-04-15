@@ -43,6 +43,12 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
             AND TRIM(comentario) <> ''
             """, nativeQuery = true)
         List<Object[]> findComentariosByIdProyecto(@Param("idProyecto") Long idProyecto);
+
+        @Query("SELECT COALESCE(SUM(dv.valorNumerico), 0.0) " +
+               "FROM Voto v " +
+               "JOIN DetalleVoto dv ON dv.idVoto = v.id " +
+               "WHERE v.idUsuario = :idUsuario AND v.idVotacion = :idVotacion")
+        Double sumarPuntosRepartoPorUsuarioYVotacion(@Param("idUsuario") Long idUsuario, @Param("idVotacion") Long idVotacion);
 }
 
 /*La anotación @Query nos permite escribir SQL adaptado a Java (JPQL).

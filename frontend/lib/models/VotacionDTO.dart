@@ -1,15 +1,13 @@
 class VotacionDTO {
   final int id;
-  final int? idEvento;
-  final String nombre;
-  final bool votacionPopular;
-  final bool votacionExperta;
-  final String tipoMecanica; // ESTANDAR, REPARTO, RANKING
-  final int? puntosMaximos; // Se usa en REPARTO
+  final String nombre; 
+  final bool votacionPopular; 
+  final bool votacionExperta; 
+  final String tipoMecanica;
+  final double? puntosMaximos;
 
   VotacionDTO({
     required this.id,
-    this.idEvento,
     required this.nombre,
     required this.votacionPopular,
     required this.votacionExperta,
@@ -18,14 +16,18 @@ class VotacionDTO {
   });
 
   factory VotacionDTO.fromJson(Map<String, dynamic> json) {
+    dynamic pm = json['puntosMaximos'] ?? json['puntos_maximos'];
+
     return VotacionDTO(
-      id: json['id'] ?? 0,
-      idEvento: json['idEvento'],
-      nombre: json['nombre'] ?? '',
+      id: json['id'] as int,
+      // Leemos 'nombre' (y por si acaso quedó algún registro viejo con 'tipo', hacemos un respaldo)
+      nombre: json['nombre'] ?? json['tipo'] ?? 'Sin categoría', 
+      
+      // Leemos los booleanos que nos manda Java (si llegan nulos por algún error, ponemos false por defecto)
       votacionPopular: json['votacionPopular'] ?? false,
       votacionExperta: json['votacionExperta'] ?? false,
-      tipoMecanica: json['tipoMecanica'] ?? json['tipo_mecanica'] ?? 'ESTANDAR',
-      puntosMaximos: json['puntosMaximos'] ?? json['puntos_maximos'],
+      tipoMecanica: json['tipoMecanica'] ?? 'ESTANDAR',
+      puntosMaximos: pm != null ? (pm as num).toDouble() : null,
     );
   }
 }
