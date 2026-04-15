@@ -3,15 +3,26 @@ import 'package:http/http.dart' as http;
 
 class VotacionService {
  
-  final String baseUrl = 'http://127.0.0.1:8080/api/votaciones';
+  final String baseUrl = 'http://localhost:8080/api/votaciones';
 
   // 1. Obtener votaciones de un evento
   Future<List<dynamic>> obtenerVotacionesPorEvento(int idEvento) async {
-    final response = await http.get(Uri.parse('$baseUrl/evento/$idEvento'));
-    if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+    try {
+      final response = await http.get(Uri.parse('$baseUrl/evento/$idEvento'));
+      if (response.statusCode == 200) {
+        if (response.body.isEmpty) return [];
+        final data = jsonDecode(response.body);
+        return data is List ? data : [];
+      }
+      // Si el backend da error (404, 500...), en lugar de lanzar una excepción,
+      // devolvemos una lista vacía. Así la app nunca colapsa.
+      print('Advertencia: El servidor devolvió código ${response.statusCode} al pedir votaciones.');
+      return [];
+    } catch (e) {
+      // Si hay error de CORS o el servidor está apagado, tampoco colapsamos.
+      print('Error de conexión al cargar votaciones: $e');
+      return [];
     }
-    throw Exception('Error al cargar votaciones');
   }
 
   // 2. Crear una nueva votación (con los permisos de Popular y Experta)

@@ -70,16 +70,28 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
-    final DateTime? picked = await showDatePicker(
+    final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: (esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime(2101),
     );
-    if (picked != null) {
-      setState(() {
-        if (esInicio) _fechaInicio = picked; else _fechaFin = picked;
-      });
+    
+    if (pickedDate != null && mounted) {
+      final TimeOfDay? pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now()),
+      );
+      
+      if (pickedTime != null) {
+        final dateTimeCompleto = DateTime(
+          pickedDate.year, pickedDate.month, pickedDate.day,
+          pickedTime.hour, pickedTime.minute,
+        );
+        setState(() {
+          if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
+        });
+      }
     }
   }
 
@@ -152,9 +164,25 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Expanded(child: OutlinedButton.icon(onPressed: () => _seleccionarFecha(context, true), icon: const Icon(Icons.calendar_today, size: 16), label: Text(_fechaInicio == null ? 'Inicio' : '${_fechaInicio!.day}/${_fechaInicio!.month}/${_fechaInicio!.year}'))),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _seleccionarFecha(context, true), 
+                          icon: const Icon(Icons.calendar_today, size: 16), 
+                          label: Text(_fechaInicio == null 
+                            ? 'Inicio' 
+                            : '${_fechaInicio!.day.toString().padLeft(2, '0')}/${_fechaInicio!.month.toString().padLeft(2, '0')}/${_fechaInicio!.year} ${_fechaInicio!.hour.toString().padLeft(2, '0')}:${_fechaInicio!.minute.toString().padLeft(2, '0')}'),
+                        ),
+                      ),
                       const SizedBox(width: 10),
-                      Expanded(child: OutlinedButton.icon(onPressed: () => _seleccionarFecha(context, false), icon: const Icon(Icons.calendar_today, size: 16), label: Text(_fechaFin == null ? 'Fin' : '${_fechaFin!.day}/${_fechaFin!.month}/${_fechaFin!.year}'))),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _seleccionarFecha(context, false), 
+                          icon: const Icon(Icons.calendar_today, size: 16), 
+                          label: Text(_fechaFin == null 
+                            ? 'Fin' 
+                            : '${_fechaFin!.day.toString().padLeft(2, '0')}/${_fechaFin!.month.toString().padLeft(2, '0')}/${_fechaFin!.year} ${_fechaFin!.hour.toString().padLeft(2, '0')}:${_fechaFin!.minute.toString().padLeft(2, '0')}'),
+                        ),
+                      ),
                     ],
                   ),
                 ],
