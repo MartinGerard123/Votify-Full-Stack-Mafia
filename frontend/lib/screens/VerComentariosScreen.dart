@@ -31,20 +31,11 @@ class VerComentariosScreen extends StatefulWidget {
 
 class _VerComentariosScreenState extends State<VerComentariosScreen> {
   late Future<List<ComentarioDTO>> _comentariosFuture;
-  final Map<int, TextEditingController> _notasControllers = {};
 
   @override
   void initState() {
     super.initState();
     _comentariosFuture = _obtenerComentarios();
-  }
-
-  @override
-  void dispose() {
-    for (var c in _notasControllers.values) {
-      c.dispose();
-    }
-    super.dispose();
   }
 
   Future<List<ComentarioDTO>> _obtenerComentarios() async {
@@ -115,9 +106,7 @@ class _VerComentariosScreenState extends State<VerComentariosScreen> {
                   padding: const EdgeInsets.all(20),
                   itemCount: comentarios.length,
                   itemBuilder: (context, index) {
-                    _notasControllers.putIfAbsent(
-                        index, () => TextEditingController());
-                    return _buildComentarioCard(comentarios[index], index);
+                    return _buildComentarioCard(comentarios[index]);
                   },
                 );
               },
@@ -128,7 +117,7 @@ class _VerComentariosScreenState extends State<VerComentariosScreen> {
     );
   }
 
-  Widget _buildComentarioCard(ComentarioDTO comentario, int index) {
+  Widget _buildComentarioCard(ComentarioDTO comentario) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: ClipRRect(
@@ -169,41 +158,6 @@ class _VerComentariosScreenState extends State<VerComentariosScreen> {
                     color: Colors.black87,
                     height: 1.5,
                   ),
-                ),
-                const Divider(height: 28, color: Colors.black12),
-                const Text(
-                  'Mi nota de mejora',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black54,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _notasControllers[index],
-                  decoration: InputDecoration(
-                    hintText: 'Escribe tu nota de mejora aquí...',
-                    hintStyle: const TextStyle(
-                        color: Colors.black26, fontSize: 13),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Colors.black12),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Colors.black12),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Colors.black54),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white.withOpacity(0.8),
-                    contentPadding: const EdgeInsets.all(12),
-                  ),
-                  maxLines: 3,
-                  style: const TextStyle(fontSize: 14),
                 ),
               ],
             ),
