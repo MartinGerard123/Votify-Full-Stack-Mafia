@@ -82,28 +82,30 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                       
-                      const SizedBox(width: 16), // Espacio separador
-                      
-                      // --- BOTÓN CREAR EVENTO ---
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (context) => Padding(
-                              padding: MediaQuery.of(context).viewInsets, 
-                              child: const ModalCrearEvento(),
-                            ),
-                          ).then((_) {
-                            setState(() {
-                              _futureEventos = _eventoService.obtenerTodos();
+                      // --- BOTÓN CREAR EVENTO (Solo para Admin) ---
+                      if (SessionManager.rol == 'Administrador') ...[
+                        const SizedBox(width: 16), // Espacio separador
+                        
+                        ElevatedButton.icon(
+                          onPressed: () {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (context) => Padding(
+                                padding: MediaQuery.of(context).viewInsets,
+                                child: const ModalCrearEvento(),
+                              ),
+                            ).then((_) {
+                              setState(() {
+                                _futureEventos = _eventoService.obtenerTodos();
+                              });
                             });
-                          });
-                        },
-                        icon: const Icon(Icons.add),
-                        label: const Text('Crear Nuevo Evento'),
-                      ),
+                          },
+                          icon: const Icon(Icons.add),
+                          label: const Text('Crear Nuevo Evento'),
+                        ),
+                      ],
                     ],
                   )
                 ],
