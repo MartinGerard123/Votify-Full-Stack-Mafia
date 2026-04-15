@@ -26,15 +26,17 @@ class VotacionService {
   }
 
   // 2. Crear una nueva votación (con los permisos de Popular y Experta)
-  Future<void> crearVotacion(int idEvento, String nombre, bool popular, bool experta) async {
+  Future<void> crearVotacion(int idEvento, String nombre, bool popular, bool experta, String tipoMecanica, int? puntosMaximos) async {
     final response = await http.post(
       Uri.parse(baseUrl),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'idEvento': idEvento,
-        'nombre': nombre, // O 'tipo', según cómo se llame en tu Java VotacionDTO
+        'nombre': nombre,
         'votacionPopular': popular,
         'votacionExperta': experta,
+        'tipoMecanica': tipoMecanica,
+        'puntosMaximos': puntosMaximos,
       }),
     );
     if (response.statusCode != 200 && response.statusCode != 201) {

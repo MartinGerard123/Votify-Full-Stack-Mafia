@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/voto_dto.dart';
+import '../models/voto_bulk_dto.dart';
 
 class VotoService {
   static const String baseUrl = 'http://localhost:8080/api';
@@ -31,6 +32,23 @@ class VotoService {
       if (response.statusCode != 200 && response.statusCode != 201) {
         // Capturamos el error que lanza el Backend (ej: "Ya has votado")
         throw Exception(response.body);
+      }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // Enviar múltiples votos al Backend (Mecánica Dinámica)
+  Future<void> enviarVotacionBulk(VotoBulkDTO votoBulk) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/votos/bulk'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(votoBulk.toJson()),
+      );
+
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception(response.body); // Atrapamos el error que envíe el Backend
       }
     } catch (e) {
       rethrow;

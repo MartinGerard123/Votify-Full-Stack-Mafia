@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import '../services/session_manager.dart';
 import '../services/voto_service.dart';
-import '../models/voto_dto.dart';
+import '../models/VotacionDTO.dart';
+import '../models/voto_bulk_dto.dart';
+import '../widgets/votacion_estandar_widget.dart';
+import '../widgets/votacion_reparto_widget.dart';
+import '../widgets/votacion_ranking_widget.dart';
 
 class PanelEvaluacionScreen extends StatefulWidget {
   final int idProyecto;
@@ -25,18 +29,20 @@ const PanelEvaluacionScreen({
 
 class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   final _votoService = VotoService();
-  final _comentarioController = TextEditingController();
   
-  // Variables de estado (Corregidas)
-  int _puntuacionSeleccionada = 0;
-  int? _idVotacionSeleccionada; // 🔥 DEFINIDA: Para el desplegable
-  List<dynamic> _sesionesVotacion = [];
+  // Variables de estado
+  int? _idVotacionSeleccionada;
+  List<VotacionDTO> _sesionesVotacion = [];
+  List<VotoSimple> _votosActuales = [];
+  bool _esValido = false;
   bool _enviando = false;
   bool _cargandoSesiones = true;
 
   @override
   void initState() {
     super.initState();
+    // Usamos directamente la votación en la que el usuario hizo clic en la pantalla anterior
+    _idVotacionSeleccionada = widget.idVotacion;
     _cargarSesiones();
   }
 
@@ -45,10 +51,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     try {
       final sesiones = await _votoService.obtenerSesionesVotacion(widget.idEvento);
       setState(() {
-        _sesionesVotacion = sesiones;
-        if (sesiones.isNotEmpty) {
-          _idVotacionSeleccionada = sesiones[0]['id'];
-        }
+        _sesionesVotacion = sesiones.map((s) => VotacionDTO.fromJson(s as Map<String, dynamic>)).toList();
         _cargandoSesiones = false;
       });
     } catch (e) {
@@ -56,25 +59,69 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     }
   }
 
+  void _actualizarVotos(List<VotoSimple> votos, bool esValido) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          _votosActuales = votos;
+          _esValido = esValido;
+        });
+      }
+    });
+  }
+
+  Widget _buildWidgetDinamico() {
+    if (_idVotacionSeleccionada == null) return const SizedBox.shrink();
+    if (_sesionesVotacion.isEmpty) return const SizedBox.shrink();
+    
+    VotacionDTO? votacion;
+    try {
+      votacion = _sesionesVotacion.firstWhere((v) => v.id == _idVotacionSeleccionada);
+    } catch (e) {
+      return const Text('No se encontró la configuración de esta votación.', style: TextStyle(color: Colors.red));
+    }
+    
+    // Simulamos una lista con un único proyecto, ya que el panel actual evalúa 1 a 1
+    final proyectos = [{'id': widget.idProyecto, 'nombre': widget.tituloProyecto}];
+
+    switch (votacion.tipoMecanica.toUpperCase()) {
+      case 'REPARTO':
+        return VotacionRepartoWidget(
+          proyectos: proyectos,
+          puntosMaximos: votacion.puntosMaximos ?? 100,
+          onVotosChanged: _actualizarVotos,
+        );
+      case 'RANKING':
+        return VotacionRankingWidget(
+          proyectos: proyectos,
+          onVotosChanged: _actualizarVotos,
+        );
+      case 'ESTANDAR':
+      default:
+        return VotacionEstandarWidget(
+          proyectos: proyectos,
+          onVotosChanged: _actualizarVotos,
+        );
+    }
+  }
+
   Future<void> _enviarVoto() async {
-    if (_puntuacionSeleccionada == 0 || _idVotacionSeleccionada == null) {
+    if (!_esValido || _votosActuales.isEmpty || _idVotacionSeleccionada == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor completa la puntuación y selecciona la sesión'))
+        const SnackBar(content: Text('Por favor completa la evaluación correctamente.'))
       );
       return;
     }
 
     setState(() => _enviando = true);
     try {
-      // 🔥 CORREGIDO: Usamos enviarVoto (nombre correcto en el service)
-      await _votoService.enviarVoto(VotoRequestDTO(
-        idUsuario: SessionManager.idUsuario!,
-        idVotacion: widget.idVotacion,
-        idProyecto: widget.idProyecto,
+      final bulkDTO = VotoBulkDTO(
+        idVotacion: _idVotacionSeleccionada!,
         idParticipante: SessionManager.idParticipante!,
-        puntuacion: _puntuacionSeleccionada.toDouble(),
-        comentario: _comentarioController.text,
-      ));
+        votos: _votosActuales,
+      );
+
+      await _votoService.enviarVotacionBulk(bulkDTO);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -84,7 +131,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red)
+        SnackBar(content: Text('Error: ${e.toString().replaceAll('Exception: ', '')}'), backgroundColor: Colors.red)
       );
     } finally {
       if (mounted) setState(() => _enviando = false);
@@ -108,29 +155,11 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
                 _buildCardContexto(),
                 const SizedBox(height: 20),
 
-                // Selector de Sesión de Votación
-                const Text('Sesión de Votación', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                DropdownButton<int>(
-                  value: _idVotacionSeleccionada,
-                  isExpanded: true,
-                  items: _sesionesVotacion.map((s) => DropdownMenuItem<int>(
-                    value: s['id'],
-                    child: Text('Sesión: ${s['tipo']}'),
-                  )).toList(),
-                  onChanged: (val) => setState(() => _idVotacionSeleccionada = val),
-                ),
-
-                const SizedBox(height: 30),
-                const Text('Calificación Numérica', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                _buildSelectorNumerico(),
-
-                const SizedBox(height: 30),
-                const Text('Comentarios Constructivos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                TextField(
-                  controller: _comentarioController,
-                  maxLines: 5,
-                  decoration: const InputDecoration(filled: true, fillColor: Colors.white, border: OutlineInputBorder()),
-                ),
+                const Text('Evaluación', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                
+                // Aquí inyectamos el Widget dependiendo de si es ESTANDAR, REPARTO o RANKING
+                _buildWidgetDinamico(),
 
                 const SizedBox(height: 30),
                 _buildAvisoAnonimato(),
@@ -164,25 +193,6 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildSelectorNumerico() {
-    return Wrap(
-      spacing: 8,
-      children: List.generate(10, (index) {
-        int nota = index + 1;
-        bool seleccionado = _puntuacionSeleccionada == nota;
-        return ChoiceChip(
-          label: Text('$nota'),
-          selected: seleccionado,
-          onSelected: (bool selected) {
-            setState(() => _puntuacionSeleccionada = selected ? nota : 0);
-          },
-          selectedColor: Colors.blue.withOpacity(0.2),
-          labelStyle: TextStyle(color: seleccionado ? Colors.blue : Colors.black),
-        );
-      }),
     );
   }
 
