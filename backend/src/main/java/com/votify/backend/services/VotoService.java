@@ -83,7 +83,13 @@ public class VotoService {
                 vDto.getPuntuacion(), 
                 vDto.getComentario()
             );
-            votoRepository.save(nuevoVoto);
+            Voto votoGuardado = votoRepository.save(nuevoVoto);
+            
+            // 🔥 GUARDAMOS EL DETALLE PARA QUE EL RANKING LO ENCUENTRE
+            DetalleVoto detalle = new DetalleVoto();
+            detalle.setIdVoto(votoGuardado.getId());
+            detalle.setValorNumerico(vDto.getPuntuacion());
+            detalleVotoRepository.save(detalle);
         }
     }
 

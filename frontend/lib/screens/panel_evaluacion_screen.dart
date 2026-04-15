@@ -118,6 +118,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
       final bulkDTO = VotoBulkDTO(
         idVotacion: _idVotacionSeleccionada!,
         idParticipante: SessionManager.idParticipante!,
+        idUsuario: SessionManager.idUsuario,
         votos: _votosActuales,
       );
 

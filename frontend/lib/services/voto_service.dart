@@ -41,16 +41,22 @@ class VotoService {
   // Enviar múltiples votos al Backend (Mecánica Dinámica)
   Future<void> enviarVotacionBulk(VotoBulkDTO votoBulk) async {
     try {
+      final bodyJson = jsonEncode(votoBulk.toJson());
+      print('🟢 JSON ENVIADO AL BACKEND: $bodyJson');
+
       final response = await http.post(
         Uri.parse('$baseUrl/votos/bulk'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(votoBulk.toJson()),
+        body: bodyJson,
       );
+      
+      print('🔵 RESPUESTA DEL BACKEND (${response.statusCode}): ${response.body}');
 
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw Exception(response.body); // Atrapamos el error que envíe el Backend
       }
     } catch (e) {
+      print('🔴 ERROR AL ENVIAR VOTO: $e');
       rethrow;
     }
   }
