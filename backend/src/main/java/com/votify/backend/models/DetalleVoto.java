@@ -20,7 +20,10 @@ public class DetalleVoto {
     @Column(name = "creado_en")
     private LocalDateTime creadoEn;
 
-    // Constructores
+
+
+    // --- CONSTRUCTORES ---
+
     public DetalleVoto() {}
 
     public DetalleVoto(Long idVoto, Double valorNumerico) {
@@ -29,7 +32,10 @@ public class DetalleVoto {
         this.creadoEn = LocalDateTime.now();
     }
 
-    // Getters y Setters
+
+    
+    // --- GETTERS Y SETTERS ---
+
     public Long getId() {
         return id;
     }

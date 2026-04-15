@@ -14,8 +14,6 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
   final _eventoService = EventoService();
   final _emailController = TextEditingController();
   
-  // Lista de roles (ajustada a tu base de datos)
-  // Dentro de _ModalAsignarUsuarioState, cambia la lista de roles a esta:
   final List<String> _roles = [
     'Administrador', 
     'Organizador', 
@@ -23,7 +21,6 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
     'Participante'
   ];
 
-  // Y asegúrate de que el valor inicial sea uno de esos:
   String _rolSeleccionado = 'Participante';
 
   bool _cargando = false;
@@ -89,7 +86,6 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // CABECERA
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -105,7 +101,6 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
           ),
           const Divider(),
 
-          // CAMPO EMAIL
           const Padding(
             padding: EdgeInsets.only(top: 20, bottom: 8),
             child: Text('Correo electrónico del usuario', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -120,7 +115,6 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
             ),
           ),
 
-          // DESPLEGABLE ROL
           const Padding(
             padding: EdgeInsets.only(top: 20, bottom: 8),
             child: Text('Rol en el evento', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -137,7 +131,6 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
 
           const SizedBox(height: 40),
 
-          // BOTONES
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/session_manager.dart';
 import '../services/voto_service.dart';
 import '../models/voto_dto.dart';
+import '../models/voto_bulk_dto.dart';
 
 class PanelEvaluacionScreen extends StatefulWidget {
   final int idProyecto;
@@ -26,10 +27,12 @@ const PanelEvaluacionScreen({
 class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   final _votoService = VotoService();
   final _comentarioController = TextEditingController();
+  final _repartoController = TextEditingController();
   
-  // Variables de estado (Corregidas)
   int _puntuacionSeleccionada = 0;
-  int? _idVotacionSeleccionada; // 🔥 DEFINIDA: Para el desplegable
+  double _puntosReparto = 0;
+  int? _posicionRanking;
+  double _puntosGastadosAnteriormente = 0.0;
   List<dynamic> _sesionesVotacion = [];
   bool _enviando = false;
   bool _cargandoSesiones = true;
@@ -40,40 +43,100 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     _cargarSesiones();
   }
 
-  // Cargamos las sesiones (Votaciones) desde el Backend
+  @override
+  void dispose() {
+    _comentarioController.dispose();
+    _repartoController.dispose();
+    super.dispose();
+  }
+
+  // Obtiene las sesiones de votación del evento.
   Future<void> _cargarSesiones() async {
     try {
       final sesiones = await _votoService.obtenerSesionesVotacion(widget.idEvento);
       setState(() {
         _sesionesVotacion = sesiones;
-        if (sesiones.isNotEmpty) {
-          _idVotacionSeleccionada = sesiones[0]['id'];
-        }
         _cargandoSesiones = false;
       });
+      _cargarPuntosGastadosSiEsReparto(widget.idVotacion);
     } catch (e) {
       setState(() => _cargandoSesiones = false);
     }
   }
 
+  Future<void> _cargarPuntosGastadosSiEsReparto(int idVotacion) async {
+    final s = _sesionesVotacion.firstWhere((v) => v['id'] == idVotacion, orElse: () => null);
+    if (s != null && s['tipoMecanica'] == 'REPARTO') {
+      try {
+      // Previene errores de sesión con invitados.
+        final int idUsr = SessionManager.idUsuario ?? SessionManager.idParticipante ?? 0;
+        final gastados = await _votoService.obtenerPuntosGastados(idVotacion, idUsr);
+        if (mounted) setState(() => _puntosGastadosAnteriormente = gastados);
+      } catch (e) {
+      }
+    }
+  }
+
+  String _obtenerMecanicaActual() {
+    if (_sesionesVotacion.isEmpty) return 'ESTANDAR';
+    final s = _sesionesVotacion.firstWhere((v) => v['id'] == widget.idVotacion, orElse: () => null);
+    return s != null ? (s['tipoMecanica'] ?? 'ESTANDAR') : 'ESTANDAR';
+  }
+
   Future<void> _enviarVoto() async {
-    if (_puntuacionSeleccionada == 0 || _idVotacionSeleccionada == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor completa la puntuación y selecciona la sesión'))
-      );
-      return;
+    final mecanica = _obtenerMecanicaActual();
+    double puntuacionFinal = 0;
+
+    if (mecanica == 'ESTANDAR') {
+      if (_puntuacionSeleccionada == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona una puntuación del 1 al 10')));
+        return;
+      }
+      puntuacionFinal = _puntuacionSeleccionada.toDouble();
+    } else if (mecanica == 'REPARTO') {
+      if (_puntosReparto <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Asigna una cantidad de puntos válida')));
+        return;
+      }
+      
+      // 🔥 FIX: Validación estricta para que no envíe más puntos de los que le quedan
+      double puntosMaximos = 100.0;
+      final s = _sesionesVotacion.firstWhere((v) => v['id'] == widget.idVotacion, orElse: () => null);
+      if (s != null && s['puntosMaximos'] != null) {
+        puntosMaximos = (s['puntosMaximos'] as num).toDouble();
+      }
+      double restantes = puntosMaximos - _puntosGastadosAnteriormente;
+      if (_puntosReparto > restantes) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No tienes suficientes puntos (Máximo disponible: ${restantes.toInt()})')));
+        return;
+      }
+
+      puntuacionFinal = _puntosReparto;
+    } else if (mecanica == 'RANKING') {
+      if (_posicionRanking == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona una posición del Top 3')));
+        return;
+      }
+      
+      // Convertimos el puesto a los puntos que espera el Backend
+      if (_posicionRanking == 1) puntuacionFinal = 10.0;
+      if (_posicionRanking == 2) puntuacionFinal = 5.0;
+      if (_posicionRanking == 3) puntuacionFinal = 3.0;
     }
 
     setState(() => _enviando = true);
     try {
-      // 🔥 CORREGIDO: Usamos enviarVoto (nombre correcto en el service)
-      await _votoService.enviarVoto(VotoRequestDTO(
-        idUsuario: SessionManager.idUsuario!,
+      await _votoService.enviarVotacionBulk(VotoBulkDTO(
         idVotacion: widget.idVotacion,
-        idProyecto: widget.idProyecto,
         idParticipante: SessionManager.idParticipante!,
-        puntuacion: _puntuacionSeleccionada.toDouble(),
-        comentario: _comentarioController.text,
+        idUsuario: SessionManager.idUsuario,
+        votos: [
+          VotoSimple(
+            idProyecto: widget.idProyecto,
+            puntuacion: puntuacionFinal,
+            comentario: _comentarioController.text.isNotEmpty ? _comentarioController.text : null,
+          )
+        ]
       ));
 
       if (mounted) {
@@ -108,21 +171,10 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
                 _buildCardContexto(),
                 const SizedBox(height: 20),
 
-                // Selector de Sesión de Votación
-                const Text('Sesión de Votación', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                DropdownButton<int>(
-                  value: _idVotacionSeleccionada,
-                  isExpanded: true,
-                  items: _sesionesVotacion.map((s) => DropdownMenuItem<int>(
-                    value: s['id'],
-                    child: Text('Sesión: ${s['tipo']}'),
-                  )).toList(),
-                  onChanged: (val) => setState(() => _idVotacionSeleccionada = val),
-                ),
-
                 const SizedBox(height: 30),
-                const Text('Calificación Numérica', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                _buildSelectorNumerico(),
+                Text(_obtenerMecanicaActual() == 'RANKING' ? 'Selección de Podio' : 'Calificación', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                _buildMecanicaVotacion(_obtenerMecanicaActual()),
 
                 const SizedBox(height: 30),
                 const Text('Comentarios Constructivos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
@@ -167,6 +219,12 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     );
   }
 
+  Widget _buildMecanicaVotacion(String mecanica) {
+    if (mecanica == 'REPARTO') return _buildSelectorReparto();
+    if (mecanica == 'RANKING') return _buildSelectorRanking();
+    return _buildSelectorNumerico();
+  }
+
   Widget _buildSelectorNumerico() {
     return Wrap(
       spacing: 8,
@@ -183,6 +241,73 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
           labelStyle: TextStyle(color: seleccionado ? Colors.blue : Colors.black),
         );
       }),
+    );
+  }
+
+  Widget _buildSelectorReparto() {
+    double puntosMaximos = 100.0;
+    final s = _sesionesVotacion.firstWhere((v) => v['id'] == widget.idVotacion, orElse: () => null);
+    if (s != null && s['puntosMaximos'] != null) {
+      puntosMaximos = (s['puntosMaximos'] as num).toDouble();
+    }
+    
+    double restantes = puntosMaximos - _puntosGastadosAnteriormente - _puntosReparto;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: restantes >= 0 ? Colors.blue.shade50 : Colors.red.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: restantes >= 0 ? Colors.blue.shade200 : Colors.red.shade200),
+          ),
+          child: Text(
+            'Puntos restantes: ${restantes.toInt()} / ${puntosMaximos.toInt()}',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: restantes >= 0 ? Colors.blue.shade700 : Colors.red),
+          ),
+        ),
+        if (_puntosGastadosAnteriormente > 0)
+          Text('Ya has gastado ${_puntosGastadosAnteriormente.toInt()} pts en otros proyectos.', style: const TextStyle(color: Colors.grey, fontSize: 12)),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _repartoController,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Puntos a asignar', border: OutlineInputBorder(), prefixIcon: Icon(Icons.star_border)),
+          onChanged: (val) {
+            setState(() => _puntosReparto = double.tryParse(val) ?? 0.0);
+          },
+        ),
+        Text('Recuerda que tienes un máximo de ${puntosMaximos.toInt()} puntos en total para distribuir entre todos los proyectos en esta categoría.', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+      ],
+    );
+  }
+
+  Widget _buildSelectorRanking() {
+    return Wrap(
+      spacing: 8,
+      children: [
+        ChoiceChip(
+          label: const Text('1º Lugar (10 pts)'),
+          selected: _posicionRanking == 1,
+          onSelected: (val) => setState(() => _posicionRanking = val ? 1 : null),
+          selectedColor: Colors.amber.shade300,
+        ),
+        ChoiceChip(
+          label: const Text('2º Lugar (5 pts)'),
+          selected: _posicionRanking == 2,
+          onSelected: (val) => setState(() => _posicionRanking = val ? 2 : null),
+          selectedColor: Colors.grey.shade400,
+        ),
+        ChoiceChip(
+          label: const Text('3º Lugar (3 pts)'),
+          selected: _posicionRanking == 3,
+          onSelected: (val) => setState(() => _posicionRanking = val ? 3 : null),
+          selectedColor: Colors.brown.shade300,
+        ),
+      ],
     );
   }
 

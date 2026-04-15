@@ -3,17 +3,21 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/evento_service.dart';
 import '../services/votacion_service.dart';
 
-// Clase auxiliar para manejar los datos de cada nueva categoría
+// Almacena y controla el estado de cada categoría a crear.
 class CategoriaItem {
   TextEditingController controller;
   bool popularHabilitada;
   bool expertaHabilitada;
+  String tipoMecanica;
+  TextEditingController puntosController;
 
   CategoriaItem({
     required this.controller,
     this.popularHabilitada = true, 
     this.expertaHabilitada = false,
-  });
+    this.tipoMecanica = 'ESTANDAR',
+    TextEditingController? puntosController,
+  }) : puntosController = puntosController ?? TextEditingController();
 }
 
 class ModalCrearEvento extends StatefulWidget {
@@ -33,7 +37,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
   DateTime? _fechaInicio;
   DateTime? _fechaFin;
 
-  // Lista dinámica de categorías
   final List<CategoriaItem> _categorias = [];
 
   @override
@@ -42,6 +45,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
     _descripcionController.dispose();
     for (var cat in _categorias) {
       cat.controller.dispose();
+      cat.puntosController.dispose();
     }
     super.dispose();
   }
@@ -164,7 +168,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
             const Divider(),
             const SizedBox(height: 10),
 
-            // SECCIÓN: VOTACIONES / CATEGORÍAS
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -229,6 +232,34 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                               ),
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<String>(
+                                value: _categorias[index].tipoMecanica,
+                                decoration: const InputDecoration(labelText: 'Mecánica', border: OutlineInputBorder(), isDense: true),
+                                items: const [
+                                  DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
+                                  DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
+                                  DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
+                                ],
+                                onChanged: (val) => setState(() => _categorias[index].tipoMecanica = val!),
+                              ),
+                            ),
+                            if (_categorias[index].tipoMecanica == 'REPARTO') ...[
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  controller: _categorias[index].puntosController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: const InputDecoration(labelText: 'Puntos Max', border: OutlineInputBorder(), isDense: true),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ),
+                            ]
+                          ],
                         )
                       ],
                     ),
@@ -260,11 +291,20 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       if (nuevoEvento != null) {
                         for (var cat in _categorias) {
                           if (cat.controller.text.trim().isNotEmpty) {
+                            int? puntosMaximos = cat.tipoMecanica == 'REPARTO' ? int.tryParse(cat.puntosController.text) : null;
+                            
+                            if (cat.tipoMecanica == 'REPARTO' && (puntosMaximos == null || puntosMaximos <= 0)) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Debe indicar los puntos para la categoría de Reparto')));
+                              return;
+                            }
+                            
                             await _votacionService.crearVotacion(
                               nuevoEvento.id, 
                               cat.controller.text.trim(),
                               cat.popularHabilitada,
-                              cat.expertaHabilitada
+                              cat.expertaHabilitada,
+                              cat.tipoMecanica,
+                              puntosMaximos
                             );
                           }
                         }

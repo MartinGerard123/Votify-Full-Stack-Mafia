@@ -144,9 +144,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                         const SizedBox(height: 16),
                         TextFormField(
                           initialValue: widget.nombreEvento,
-                          readOnly: true, // Lo hacemos de solo lectura
+                      readOnly: true,
                           decoration: _inputDecoration('Evento', Icons.event).copyWith(
-                            // Le damos un fondo un poco más gris para que se note que no es editable
                             fillColor: Colors.black12, 
                           ),
                         ),

@@ -33,11 +33,12 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
 
   Future<List<ParticipanteDTO>>? _futureParticipantes;
   
-  // Variables Pestaña Votaciones
   Future<List<dynamic>>? _futureVotaciones;
   final TextEditingController _nuevaVotacionController = TextEditingController();
   bool _nuevaEsPopular = true;
   bool _nuevaEsExperta = false;
+  String _nuevaMecanica = 'ESTANDAR';
+  final TextEditingController _nuevosPuntosController = TextEditingController();
 
   @override
   void initState() {
@@ -100,14 +101,14 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         setState(() {
           if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
         });
-        _guardarCambiosGeneral(); // Autoguardado de fecha y hora
+      _guardarCambiosGeneral();
       }
     }
   }
 
   void _onTextoCambiado(String _) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    // Espera 1 segundo tras dejar de escribir antes de guardar
+    // Retrasa la ejecución para guardar automáticamente tras modificar el texto.
     _debounce = Timer(const Duration(milliseconds: 1000), () {
       _guardarCambiosGeneral();
     });
@@ -119,6 +120,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     _nombreController.dispose();
     _descripcionController.dispose();
     _nuevaVotacionController.dispose(); 
+    _nuevosPuntosController.dispose();
     _debounce?.cancel();
     super.dispose();
   }
@@ -160,7 +162,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 1: GENERAL ---
   Widget _buildTabGeneral() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
@@ -213,7 +214,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 2: VOTACIONES ---
   Widget _buildTabVotaciones() {
     return Padding(
       padding: const EdgeInsets.all(24.0),
@@ -250,6 +250,33 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                   Row(
                     children: [
                       Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: _nuevaMecanica,
+                          decoration: const InputDecoration(labelText: 'Mecánica', border: OutlineInputBorder(), isDense: true),
+                          items: const [
+                            DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
+                          ],
+                          onChanged: (val) => setState(() => _nuevaMecanica = val!),
+                        ),
+                      ),
+                      if (_nuevaMecanica == 'REPARTO') ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: _nuevosPuntosController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(labelText: 'Puntos Max', border: OutlineInputBorder(), isDense: true),
+                          ),
+                        ),
+                      ]
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
                         child: CheckboxListTile(
                           title: const Text('Popular', style: TextStyle(fontSize: 13)),
                           value: _nuevaEsPopular,
@@ -271,18 +298,29 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                         onPressed: () async {
                           if (_nuevaVotacionController.text.isNotEmpty) {
                             try {
+                              int? puntos = _nuevaMecanica == 'REPARTO' ? int.tryParse(_nuevosPuntosController.text) : null;
+                              
+                              if (_nuevaMecanica == 'REPARTO' && (puntos == null || puntos <= 0)) {
+                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Debe indicar los puntos a repartir (ej. 100)')));
+                                return;
+                              }
+
                               await _votacionService.crearVotacion(
                                 widget.idEvento, 
                                 _nuevaVotacionController.text,
                                 _nuevaEsPopular,
-                                _nuevaEsExperta
+                                _nuevaEsExperta,
+                                _nuevaMecanica,
+                                puntos
                               );
                               _nuevaVotacionController.clear();
                               setState(() {
                                 _nuevaEsPopular = true;
                                 _nuevaEsExperta = false;
+                                _nuevaMecanica = 'ESTANDAR';
+                                _nuevosPuntosController.clear();
                               });
-                              _cargarVotaciones(); // Recargar la lista visualmente
+                          _cargarVotaciones();
                             } catch (e) {
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
                             }
@@ -318,7 +356,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                     final votacion = votaciones[index];
                     return Card(
                       child: ListTile(
-                        title: Text(votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        title: Text('${votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre'} (${votacion['tipoMecanica'] ?? votacion['tipo_mecanica'] ?? 'ESTANDAR'})', style: const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Row(
                           children: [
                             if (votacion['votacionPopular'] == true) 
@@ -353,7 +391,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 3: REGLAS ---
   Widget _buildTabReglas() {
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -365,7 +402,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- TAB 4: USUARIOS ---
   Widget _buildTabUsuarios() {
     return Padding(
       padding: const EdgeInsets.all(24.0),
@@ -437,9 +473,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  // --- LÓGICAS DE GUARDADO Y ELIMINACIÓN ---
   void _guardarReglas() {
-    // Simula el guardado hasta que tengas un endpoint para las reglas en la BD
     print("Guardando reglas automáticamente...");
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reglas actualizadas'), duration: Duration(seconds: 1)));
   }

@@ -24,7 +24,7 @@ import jakarta.persistence.EntityManager;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Transactional // 🔥 IMPORTANTE: Hace que los tests no ensucien la base de datos real
+@Transactional 
 
 
 public class EventoControllerTest {

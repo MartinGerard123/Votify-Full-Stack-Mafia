@@ -9,4 +9,5 @@ import java.util.List;
 public interface VotacionRepository extends JpaRepository<Votacion, Long> {
    
     List<Votacion> findByIdEvento(Long idEvento);
+    
 }

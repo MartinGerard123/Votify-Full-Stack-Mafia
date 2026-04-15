@@ -20,9 +20,6 @@ class _ComponenteRolUsuarioState extends State<ComponenteRolUsuario> {
   String? _rolSeleccionado;
   bool _estaGuardando = false;
 
-  // 1. ESTA LISTA DEBE SER IDÉNTICA A LA DE TU BASE DE DATOS
-  // Dentro de _ComponenteRolUsuarioState:
-
   final List<String> _roles = [
     'Administrador',
     'Organizador',
@@ -30,22 +27,20 @@ class _ComponenteRolUsuarioState extends State<ComponenteRolUsuario> {
     'Participante'
   ];
 
-  // Esta función es mágica: si la DB devuelve "PARTICIPANTE", 
-  // la convierte en "Participante" para que el desplegable no explote.
+  // Normaliza el nombre del rol para evitar problemas de capitalización.
   String _normalizarRol(String rol) {
     try {
       return _roles.firstWhere(
         (r) => r.toLowerCase() == rol.toLowerCase()
       );
     } catch (e) {
-      return 'Participante'; // Valor por defecto si no hay coincidencia
+      return 'Participante';
     }
   }
 
   @override
   void initState() {
     super.initState();
-    // 2. NORMALIZACIÓN: Si en la DB viene "PARTICIPANTE", lo convertimos a "Participante"
     _rolSeleccionado = _normalizarRol(widget.rolActual);
   }
 
@@ -89,7 +84,7 @@ class _ComponenteRolUsuarioState extends State<ComponenteRolUsuario> {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: _rolSeleccionado,
-          // Si estamos guardando, el icono cambia a un cargador
+        // Establece el icono de carga al realizar una petición.
           icon: _estaGuardando 
             ? const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(Icons.arrow_drop_down),

@@ -1,10 +1,15 @@
 package com.votify.backend.models;
 
 public class ParticipanteResponseDTO {
+    
     private Long id;
     private String nombreUsuario;
     private String emailUsuario;
     private String rol;
+
+
+
+    // --- CONSTRUCTORES ---
 
     public ParticipanteResponseDTO() {}
 
@@ -24,7 +29,10 @@ public class ParticipanteResponseDTO {
         );
     }
 
-    // Getters y setters
+    
+
+    // --- GETTERS Y SETTERS ---    
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

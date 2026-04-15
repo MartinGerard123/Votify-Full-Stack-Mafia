@@ -2,11 +2,11 @@ class EventoDTO {
   final int id;
   final String nombre;
   final String? descripcion;
-  final String? _estadoOriginal; // Guardamos el estado original
+  final String? _estadoOriginal;
   final DateTime? fechaInicioVotacion;
   final DateTime? fechaFinVotacion;
 
-  // Getter dinámico para calcular el estado real según la fecha/hora
+  // Calcula el estado actual basado en las fechas establecidas.
   String get estado {
     final ahora = DateTime.now();
 
@@ -35,7 +35,7 @@ class EventoDTO {
   }) : _estadoOriginal = estado;
 
   factory EventoDTO.fromJson(Map<String, dynamic> json) {
-    // Función para parsear fechas de forma segura
+    // Parsea fechas manejando posibles valores nulos.
     DateTime? parseFecha(dynamic fecha) {
       if (fecha == null || fecha == "") return null;
       if (fecha is String) return DateTime.tryParse(fecha);
@@ -57,7 +57,7 @@ class EventoDTO {
       'id': id,
       'nombre': nombre,
       'descripcion': descripcion,
-      'estado': estado, // Envía el calculado por si el backend lo guarda
+      'estado': estado,
       'fechaInicioVotacion': fechaInicioVotacion?.toIso8601String(),
       'fechaFinVotacion': fechaFinVotacion?.toIso8601String(),
     };

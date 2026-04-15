@@ -47,7 +47,7 @@ class _RankingScreenState extends State<RankingScreen> {
     setState(() {
       _eventoSeleccionado = idEvento;
       _votacionSeleccionada = null; 
-      _tipoRankingSeleccionado = null; // Limpiamos el tercer selector
+      _tipoRankingSeleccionado = null;
       _votaciones = [];             
       _rankingFuture = null;        
     });
@@ -69,7 +69,7 @@ class _RankingScreenState extends State<RankingScreen> {
   void _alSeleccionarVotacion(int? idVotacion) {
     setState(() {
       _votacionSeleccionada = idVotacion;
-      _tipoRankingSeleccionado = null; // Si cambia la categoría, forzamos a reelegir el tipo
+      _tipoRankingSeleccionado = null;
       _rankingFuture = null;
     });
   }
@@ -122,10 +122,16 @@ class _RankingScreenState extends State<RankingScreen> {
                             if (!snapshot.hasData || snapshot.data!.isEmpty) return const Center(child: Text('No hay datos disponibles para esta votación'));
 
                             final ranking = snapshot.data!;
+                        // Establece el contexto de la votación actual.
+                            final votacionActiva = _votaciones.firstWhere((v) => v.id == _votacionSeleccionada, orElse: () => VotacionDTO(id: 0, nombre: '', votacionPopular: false, votacionExperta: false, tipoMecanica: ''));
+
+                        // Calcula los puntos totales para mostrar en mecánicas de reparto.
+                            final double totalPuntos = ranking.fold(0.0, (sum, item) => sum + item.puntuacionTotal);
+
                             return ListView.builder(
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                               itemCount: ranking.length,
-                              itemBuilder: (context, index) => _buildGlassCard(ranking[index], index),
+                              itemBuilder: (context, index) => _buildGlassCard(ranking[index], index, votacionActiva, totalPuntos),
                             );
                           },
                         ),
@@ -139,7 +145,6 @@ class _RankingScreenState extends State<RankingScreen> {
   }
 
   Widget _buildFiltersCard() {
-    // Buscamos la votación seleccionada para saber qué opciones mostrar
     VotacionDTO? votacionActiva;
     if (_votacionSeleccionada != null) {
       votacionActiva = _votaciones.firstWhere((v) => v.id == _votacionSeleccionada);
@@ -169,13 +174,11 @@ class _RankingScreenState extends State<RankingScreen> {
             decoration: const InputDecoration(labelText: 'Categoría', border: InputBorder.none),
             value: _votaciones.any((v) => v.id == _votacionSeleccionada) ? _votacionSeleccionada : null,
             hint: const Text("Elige la votación"),
-            // 🔥 CAMBIO: Usamos v.nombre en lugar de v.tipo
             items: _votaciones.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nombre))).toList(),
             onChanged: _alSeleccionarVotacion,
             disabledHint: const Text('Selecciona un evento primero'),
           ),
 
-          // 🔥 NUEVO: Tercer desplegable (Aparece solo si hay una categoría seleccionada)
           if (votacionActiva != null) ...[
             const Divider(),
             DropdownButtonFormField<String>(
@@ -183,7 +186,7 @@ class _RankingScreenState extends State<RankingScreen> {
               value: _tipoRankingSeleccionado,
               hint: const Text("Público o Jurado"),
               items: [
-                // Solo mostramos la opción si el administrador habilitó esa votación
+                // Oculta opciones de ranking si no fueron habilitadas previamente.
                 if (votacionActiva.votacionPopular)
                   const DropdownMenuItem(value: 'POPULAR', child: Text('Voto Popular (Público)')),
                 if (votacionActiva.votacionExperta)
@@ -197,7 +200,37 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  Widget _buildGlassCard(RankingDTO proyecto, int index) {
+  Widget _buildGlassCard(RankingDTO proyecto, int index, VotacionDTO votacion, double totalPuntos) {
+    Widget trailingWidget;
+    
+    if (votacion.tipoMecanica.toUpperCase() == 'RANKING') {
+      trailingWidget = Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text('${index + 1}º', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
+          const Text('Puesto', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        ],
+      );
+    } else if (votacion.tipoMecanica.toUpperCase() == 'REPARTO') {
+      trailingWidget = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(proyecto.puntuacionTotal.toStringAsFixed(0), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(' / ${totalPuntos.toStringAsFixed(0)} pts', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        ],
+      );
+    } else {
+      trailingWidget = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(proyecto.puntuacionTotal.toStringAsFixed(1).replaceAll('.0', ''), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const Text(' pts', style: TextStyle(fontSize: 12, color: Colors.black54)),
+        ],
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ClipRRect(
@@ -215,9 +248,26 @@ class _RankingScreenState extends State<RankingScreen> {
               children: [
                 Text('${index + 1}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w300)),
                 const SizedBox(width: 20),
-                Expanded(child: Text(proyecto.tituloProyecto, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500))),
-                Text('${proyecto.puntuacionTotal}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const Text(' pts', style: TextStyle(fontSize: 12, color: Colors.black45)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(proyecto.tituloProyecto, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          votacion.tipoMecanica.toUpperCase(),
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54),
+                        ),
+                      ),
+                    ],
+                  )),
+                trailingWidget,
               ],
             ),
           ),

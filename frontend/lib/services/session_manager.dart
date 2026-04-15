@@ -1,6 +1,6 @@
 class SessionManager {
   
-  // Datos simulados del usuario actual
+  // Mantiene los datos del usuario logueado en memoria.
   static int? idUsuario;
   static int? idParticipante;
   static String rol = 'Invitado';

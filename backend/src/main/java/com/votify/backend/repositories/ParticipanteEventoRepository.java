@@ -7,6 +7,7 @@ import com.votify.backend.models.ParticipanteEvento;
 
 @Repository
 public interface ParticipanteEventoRepository extends JpaRepository<ParticipanteEvento, Long>{
+    
     List<ParticipanteEvento> findByEventoId(Long idEvento);
     boolean existsByUsuarioIdAndEventoId(Long idUsuario, Long idEvento);
 

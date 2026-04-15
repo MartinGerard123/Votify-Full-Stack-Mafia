@@ -1,14 +1,13 @@
 package com.votify.backend.models.dto;
 
 public class VotoRequestDTO {
+
     private Long idUsuario;
     private Long idVotacion;
     private Long idProyecto;
     private Long idParticipante;
     private Double puntuacion;
     private String comentario;
-
-    
 
     // --- GETTERS Y SETTERS ---
     

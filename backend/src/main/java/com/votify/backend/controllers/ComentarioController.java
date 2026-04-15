@@ -17,8 +17,7 @@ public class ComentarioController {
         this.comentarioService = comentarioService;
     }
 
-    // OBTENER COMENTARIOS DE UN PROYECTO (GET)
-    // Ejemplo: GET /api/comentarios?idProyecto=1
+    // Obtener comentarios de un proyecto
     @GetMapping
     public ResponseEntity<List<ComentarioDTO>> obtenerComentarios(
             @RequestParam Long idProyecto) {

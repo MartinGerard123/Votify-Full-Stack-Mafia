@@ -2,13 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // ===========================================================================
-  // UT20 - PARTE 1: CONFIGURACIÓN DE PARÁMETROS Y REGLAS
-  // "definir fechas de apertura/cierre y establecer las reglas básicas"
-  // ===========================================================================
-  
   testWidgets('UT20: Interfaz - Debe mostrar el formulario para configurar fechas y reglas', (WidgetTester tester) async {
-    // 1. Montamos una versión simulada de tu pantalla de Configuración de Evento
+    // Modela la interfaz de visualización para configurar parámetros.
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Column(
@@ -33,24 +28,19 @@ void main() {
       ),
     ));
 
-    // 2. Verificamos que existen los campos para las fechas
+    // Localiza y revisa los campos referidos a las fechas.
     expect(find.text('Fecha de Apertura'), findsOneWidget);
     expect(find.text('Fecha de Cierre'), findsOneWidget);
-    
-    // 3. Verificamos que existe el campo para las reglas
+
+    // Corrobora la lectura del campo de reglas establecido.
     expect(find.textContaining('Reglas de Votación'), findsOneWidget);
-    
-    // 4. Verificamos que existe el botón de guardado
+
+    // Identifica el activador para registrar.
     expect(find.text('Guardar Parámetros'), findsOneWidget);
   });
 
-  // ===========================================================================
-  // UT20 - PARTE 2: GESTIÓN DE ROLES
-  // "gestionar los roles de los usuarios que van a participar"
-  // ===========================================================================
-
   testWidgets('UT20: Interfaz - Debe mostrar el panel para asignar roles a usuarios', (WidgetTester tester) async {
-    // 1. Montamos el formulario de asignación de roles
+    // Modela el menú de vinculación de usuarios y sus perfiles.
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Column(
@@ -59,7 +49,6 @@ void main() {
             TextFormField(
               decoration: const InputDecoration(labelText: 'Email del Usuario'),
             ),
-            // Simulamos un Dropdown o Selector de Rol
             DropdownButton<String>(
               value: 'JURADO',
               items: const [
@@ -77,13 +66,13 @@ void main() {
       ),
     ));
 
-    // 2. Verificamos que existe el campo para buscar/introducir al usuario
+    // Comprueba el espacio de la identificación personal.
     expect(find.text('Email del Usuario'), findsOneWidget);
-    
-    // 3. Verificamos que el selector de roles está presente y muestra opciones
+
+    // Identifica el seleccionador correspondiente a los perfiles de cuenta.
     expect(find.text('Rol: JURADO'), findsOneWidget);
-    
-    // 4. Verificamos que existe el botón para enviar la asignación
+
+    // Ubica un disparador de almacenamiento.
     expect(find.text('Asignar Rol'), findsOneWidget);
   });
 }
