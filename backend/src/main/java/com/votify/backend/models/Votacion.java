@@ -28,19 +28,25 @@ public class Votacion {
     @Column(name = "permite_autovoto")
     private boolean permiteAutovoto;
 
-    private String estado; // "ACTIVA", "CERRADA"
+    private String estado; 
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_mecanica", nullable = false)
-    private TipoMecanica tipoMecanica = TipoMecanica.ESTANDAR; // Por defecto
+    private TipoMecanica tipoMecanica = TipoMecanica.ESTANDAR; 
 
     @Column(name = "puntos_maximos")
-    private Integer puntosMaximos; // Solo se usará si tipoMecanica es REPARTO
+    private Integer puntosMaximos; 
+
+
 
     // --- CONSTRUCTORES ---
+
     public Votacion() {}
 
+
+
     // --- GETTERS Y SETTERS ---
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -73,4 +79,5 @@ public class Votacion {
 
     public Integer getPuntosMaximos() { return puntosMaximos; }
     public void setPuntosMaximos(Integer puntosMaximos) { this.puntosMaximos = puntosMaximos; }
+
 }

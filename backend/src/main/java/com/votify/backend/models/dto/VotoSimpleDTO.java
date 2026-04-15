@@ -5,8 +5,6 @@ public class VotoSimpleDTO {
     private Double puntuacion;
     private String comentario;
 
-
-
     // --- CONSTRUCTORES ---
 
     public VotoSimpleDTO() {}
@@ -16,8 +14,6 @@ public class VotoSimpleDTO {
         this.puntuacion = puntuacion;
         this.comentario = comentario;
     }
-
-
     
     // --- GETTERS Y SETTERS ---
 

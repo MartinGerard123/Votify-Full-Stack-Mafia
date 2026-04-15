@@ -12,24 +12,24 @@ public class Voto {
     private Long id;
 
     @Column(name = "id_usuario")
-    private Long idUsuario; // Quién vota (Auditoría)
+    private Long idUsuario;
 
     @Column(name = "id_votacion")
-    private Long idVotacion; // A que sesión pertenece
+    private Long idVotacion;
 
     @Column(name = "id_proyecto")
-    private Long idProyecto; // Qué proyecto está evaluando
+    private Long idProyecto;
 
     @Column(name = "id_participante")
-    private Long idParticipante; // Necesario para la query de tus compañeros
+    private Long idParticipante;
 
-    private String comentario; // El cuadro de texto de la interfaz
+    private String comentario;
 
     @Column(name = "fecha_hora")
     private LocalDateTime fechaHora;
 
     @Column(name = "hash_validacion")
-    private String hashValidacion; // Para asegurar que el voto no se altere
+    private String hashValidacion;
 
     @Column(name = "es_auditable")
     private boolean esAuditable = true;

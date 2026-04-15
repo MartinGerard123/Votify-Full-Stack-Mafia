@@ -8,9 +8,8 @@ public class VotoBulkDTO {
     private Long idVotacion;
     private List<VotoSimpleDTO> votos;
 
-
-
     // --- CONSTRUCTORES ---
+
     public VotoBulkDTO() {}
 
     public VotoBulkDTO(Long idUsuario, Long idVotacion, List<VotoSimpleDTO> votos) {
@@ -18,8 +17,6 @@ public class VotoBulkDTO {
         this.idVotacion = idVotacion;
         this.votos = votos;
     }
-
-
 
     // --- GETTERS Y SETTERS ---
 

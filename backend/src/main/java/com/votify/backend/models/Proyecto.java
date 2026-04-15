@@ -36,7 +36,15 @@ public class Proyecto {
     )
     private List<Usuario> participantes = new ArrayList<>();
 
+
+
+    // --- CONSTRUCTORES ---
+
     public Proyecto() {}
+
+
+
+    // --- GETTERS Y SETTERS ---
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

@@ -45,7 +45,6 @@ public class VotoController {
             votoService.guardarVotosBulk(dto);
             return ResponseEntity.ok(Map.of("message", "Votación procesada correctamente"));
         } catch (RuntimeException e) {
-            // Captura errores de validación (ej: "Has superado el límite de 100 puntos")
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Error inesperado en el servidor"));

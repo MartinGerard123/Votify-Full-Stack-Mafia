@@ -17,11 +17,10 @@ public class VotoFactory {
         voto.setPuntuacion(puntuacion);   // Nota asignada 
         voto.setComentario(comentario);   // Justificación del jurado
         
-        // Datos automáticos de la fábrica
         voto.setFechaHora(LocalDateTime.now());
         voto.setEsAuditable(true);
         
-        // Hash único (UUID) para asegurar que el voto es íntegro y no duplicado
+        // Hash único para asegurar que el voto es íntegro y no duplicado
         voto.setHashValidacion(UUID.randomUUID().toString());
         
         return voto;

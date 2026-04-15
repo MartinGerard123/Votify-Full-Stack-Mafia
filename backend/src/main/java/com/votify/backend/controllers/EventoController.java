@@ -45,14 +45,12 @@ public class EventoController {
         return ResponseEntity.noContent().build();
     }
 
-    // Reemplaza tu método editarEvento en EventoController.java por este:
-       @PutMapping("/{id}")
-        public ResponseEntity<?> editarEvento(@PathVariable Long id, @RequestBody Evento eventoNuevosDatos) {
-             try {
-                  Evento eventoEditado = eventoService.editarEvento(id, eventoNuevosDatos);
-                  return ResponseEntity.ok(eventoEditado);
-             } catch (RuntimeException e) {
-        // Si el servicio lanza el error, devolvemos un 400
+    @PutMapping("/{id}")
+    public ResponseEntity<?> editarEvento(@PathVariable Long id, @RequestBody Evento eventoNuevosDatos) {
+        try {
+            Evento eventoEditado = eventoService.editarEvento(id, eventoNuevosDatos);
+            return ResponseEntity.ok(eventoEditado);
+        } catch (RuntimeException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
     }
 }

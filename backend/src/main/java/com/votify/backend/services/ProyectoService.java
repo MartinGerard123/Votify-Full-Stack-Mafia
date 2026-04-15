@@ -30,7 +30,7 @@ public class ProyectoService {
     // REGISTRAR UN PROYECTO CON SUS PARTICIPANTES DE GOLPE
     @Transactional
     public Proyecto registrarProyectoConParticipantes(Proyecto proyecto) {
-        // 1. Validar los emails de los participantes usando una Expresión Regular (Regex)
+        // Validar emails de los participantes
         if (proyecto.getParticipantes() != null) {
             String regexEmail = "^[A-Za-z0-9+_.-]+@(.+)$";
             
@@ -44,12 +44,11 @@ public class ProyectoService {
                     participante.setPassword("PasswordTemporal123!");
                 }
                 
-                // Guardamos cada participante en la base de datos
                 usuarioRepository.save(participante);
             }
         }
 
-        // 2. Guardar el proyecto
+        // Guardar el proyecto
         proyecto.setCreadoEn(LocalDateTime.now());
         return proyectoRepository.save(proyecto);
     }
@@ -62,7 +61,6 @@ public class ProyectoService {
         if (proyecto.getIdEvento() == null) {
             throw new RuntimeException("El proyecto debe estar asociado a un evento");
         }
-        // Validar que el evento existe
         if (!eventoRepository.existsById(proyecto.getIdEvento())) {
             throw new RuntimeException("El evento no existe");
         }
