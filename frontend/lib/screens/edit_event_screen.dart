@@ -3,6 +3,7 @@ import '../services/evento_service.dart';
 import '../models/EventoDTO.dart';
 import '../models/ParticipanteDTO.dart';
 import '../widgets/modal_asignar_usuario.dart';
+import '../widgets/componente_rol_usuario.dart';
 
 class EditEventScreen extends StatefulWidget {
   final int idEvento;
@@ -327,7 +328,10 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                         return DataRow(cells: [
                           DataCell(Text(nombre)),
                           DataCell(Text(email)),
-                          DataCell(Text(rol)),
+                          DataCell(ComponenteRolUsuario(
+                            idParticipante: idParticipante,
+                            rolActual: rol,
+                          )),
                           DataCell(
                             IconButton(
                               icon: const Icon(Icons.delete, color: Colors.red),

@@ -66,7 +66,10 @@ class _ComponenteRolUsuarioState extends State<ComponenteRolUsuario> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Error al actualizar'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('Error al actualizar: ${e.toString().replaceAll('Exception: ', '')}'), 
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {

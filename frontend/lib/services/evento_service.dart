@@ -142,20 +142,18 @@ class EventoService {
   }
 
   /// Actualizar rol de un participante
-  Future<ParticipanteDTO> actualizarRolParticipante(int idParticipante, String nuevoRol) async {
+  Future<void> actualizarRolParticipante(int idParticipante, String nuevoRol) async {
     try {
       final response = await http.put(
-        Uri.parse('$baseUrl/participantes/$idParticipante'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'rol': nuevoRol,
-        }),
+        // El controlador Java espera @RequestParam Rol nuevoRol, por lo que 
+        // el nombre en la URL debe ser "nuevoRol" y el valor en MAYÚSCULAS.
+        Uri.parse('$baseUrl/participantes/$idParticipante?nuevoRol=${nuevoRol.toUpperCase()}'),
       );
 
-      if (response.statusCode == 200) {
-        return ParticipanteDTO.fromJson(jsonDecode(response.body));
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return; // Éxito. No necesitamos procesar el body de respuesta
       } else {
-        throw Exception('Error al actualizar rol: ${response.statusCode}');
+        throw Exception(response.body.isNotEmpty ? response.body : 'Error HTTP ${response.statusCode}');
       }
     } catch (e) {
       print('Error en actualizarRolParticipante: $e');
