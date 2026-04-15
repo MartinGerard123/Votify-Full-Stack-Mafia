@@ -27,6 +27,7 @@ const PanelEvaluacionScreen({
 class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   final _votoService = VotoService();
   final _comentarioController = TextEditingController();
+  final _repartoController = TextEditingController(); // Controlador para evitar bugs al escribir
   
   // Variables de estado (Corregidas)
   int _puntuacionSeleccionada = 0;
@@ -41,6 +42,13 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   void initState() {
     super.initState();
     _cargarSesiones();
+  }
+
+  @override
+  void dispose() {
+    _comentarioController.dispose();
+    _repartoController.dispose();
+    super.dispose();
   }
 
   // Cargamos las sesiones (Votaciones) desde el Backend
@@ -61,7 +69,9 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     final s = _sesionesVotacion.firstWhere((v) => v['id'] == idVotacion, orElse: () => null);
     if (s != null && s['tipoMecanica'] == 'REPARTO') {
       try {
-        final gastados = await _votoService.obtenerPuntosGastados(idVotacion, SessionManager.idUsuario!);
+        // 🔥 FIX: Evitar crash si idUsuario es nulo (ej. Participante invitado)
+        final int idUsr = SessionManager.idUsuario ?? SessionManager.idParticipante ?? 0;
+        final gastados = await _votoService.obtenerPuntosGastados(idVotacion, idUsr);
         if (mounted) setState(() => _puntosGastadosAnteriormente = gastados);
       } catch (e) {
         // Ignorar
@@ -90,6 +100,19 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Asigna una cantidad de puntos válida')));
         return;
       }
+      
+      // 🔥 FIX: Validación estricta para que no envíe más puntos de los que le quedan
+      double puntosMaximos = 100.0;
+      final s = _sesionesVotacion.firstWhere((v) => v['id'] == widget.idVotacion, orElse: () => null);
+      if (s != null && s['puntosMaximos'] != null) {
+        puntosMaximos = (s['puntosMaximos'] as num).toDouble();
+      }
+      double restantes = puntosMaximos - _puntosGastadosAnteriormente;
+      if (_puntosReparto > restantes) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No tienes suficientes puntos (Máximo disponible: ${restantes.toInt()})')));
+        return;
+      }
+
       puntuacionFinal = _puntosReparto;
     } else if (mecanica == 'RANKING') {
       if (_posicionRanking == null) {
@@ -252,6 +275,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
           Text('Ya has gastado ${_puntosGastadosAnteriormente.toInt()} pts en otros proyectos.', style: const TextStyle(color: Colors.grey, fontSize: 12)),
         const SizedBox(height: 10),
         TextField(
+          controller: _repartoController,
           keyboardType: TextInputType.number,
           decoration: const InputDecoration(labelText: 'Puntos a asignar', border: OutlineInputBorder(), prefixIcon: Icon(Icons.star_border)),
           onChanged: (val) {
