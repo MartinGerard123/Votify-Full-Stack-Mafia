@@ -8,14 +8,8 @@ import '../services/proyecto_service.dart';
 class ProyectosEventoScreen extends StatefulWidget {
   final int idEvento;
   final String nombreEvento;
-  final String estadoEvento;
 
-  const ProyectosEventoScreen({
-    super.key, 
-    required this.idEvento, 
-    required this.nombreEvento,
-    required this.estadoEvento,
-  });
+  const ProyectosEventoScreen({super.key, required this.idEvento, required this.nombreEvento, required String estadoEvento});
 
   @override
   State<ProyectosEventoScreen> createState() => _ProyectosEventoScreenState();
@@ -135,31 +129,80 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                 final puedeVotar = _usuarioPuedeVotar();
 
                 return ListView.builder(
+                  padding: const EdgeInsets.all(10),
                   itemCount: proyectos.length,
                   itemBuilder: (context, index) {
                     final p = proyectos[index];
-                    return ListTile(
-                      title: Text(p['titulo'] ?? 'Sin título'),
-                      subtitle: Text(p['descripcion'] ?? 'Sin descripción'),
-                      trailing: ElevatedButton(
-                        // Si el evento no está ACTIVO, el botón se deshabilita poniéndolo a null
-                        onPressed: widget.estadoEvento == 'ACTIVO'
-                            ? () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => PanelEvaluacionScreen(
-                                      idProyecto: p['id'] as int,
-                                      idEvento: widget.idEvento,
-                                      tituloProyecto: p['titulo'] ?? 'Sin título',
-                                      descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
-                                      idVotacion: p['idVotacion'] as int,
+                    
+                    return Card(
+                      elevation: 2,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(p['titulo'] ?? 'Sin título', 
+                                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                  const SizedBox(height: 4),
+                                  Text(p['descripcion'] ?? 'Sin descripción',
+                                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(color: Colors.grey.shade600)),
+                                ],
+                              ),
+                            ),
+                            
+                            const SizedBox(width: 15),
+                            
+                            if (puedeVotar)
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
+                                ),
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => PanelEvaluacionScreen(
+                                        idProyecto: p['id'] as int,
+                                        idEvento: widget.idEvento,
+                                        idVotacion: _votacionSeleccionada!.id, // Pasamos el ID de la categoría!
+                                        tituloProyecto: p['titulo'] ?? 'Sin título',
+                                        descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                                      ),
                                     ),
-                                  ),
-                                );
-                              }
-                            : null,
-                        child: const Text('Evaluar'),
+                                  );
+                                },
+                                icon: const Icon(Icons.how_to_vote, size: 18),
+                                label: const Text('Votar'),
+                              )
+                            else
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade200,
+                                  borderRadius: BorderRadius.circular(8)
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.lock, color: Colors.grey, size: 16),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      SessionManager.rol == 'Jurado' ? 'Solo Público' : 'Solo Jurado',
+                                      style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold),
+                                    )
+                                  ],
+                                ),
+                              )
+                          ],
+                        ),
                       ),
                     );
                   },
