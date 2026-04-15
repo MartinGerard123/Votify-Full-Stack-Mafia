@@ -328,14 +328,31 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildBadgeEstado(String? estado) {
+    Color bgColor;
+    Color textColor;
+
+    switch (estado) {
+      case 'ACTIVO':
+        bgColor = Colors.green.withOpacity(0.2);
+        textColor = Colors.green;
+        break;
+      case 'FINALIZADO':
+        bgColor = Colors.red.withOpacity(0.2);
+        textColor = Colors.red;
+        break;
+      default: // CREADO
+        bgColor = Colors.grey.withOpacity(0.2);
+        textColor = Colors.black87;
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: estado == 'ACTIVO' ? Colors.green.withOpacity(0.2) : Colors.grey.withOpacity(0.2),
+        color: bgColor,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(estado ?? 'CREADO', 
-        style: TextStyle(color: estado == 'ACTIVO' ? Colors.green : Colors.black87, fontWeight: FontWeight.bold)),
+        style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
     );
   }
 

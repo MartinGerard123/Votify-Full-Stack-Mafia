@@ -31,18 +31,33 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: (esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime(2050),
     );
-    if (picked != null) {
-      setState(() {
-        if (esInicio) {
-          _fechaInicio = picked;
-        } else {
-          _fechaFin = picked;
-        }
-      });
+    
+    if (picked != null && mounted) {
+      final TimeOfDay? pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now()),
+        // Forzar formato 24 horas
+        builder: (BuildContext context, Widget? child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!,
+          );
+        },
+      );
+      
+      if (pickedTime != null) {
+        final dateTimeCompleto = DateTime(
+          picked.year, picked.month, picked.day,
+          pickedTime.hour, pickedTime.minute,
+        );
+        setState(() {
+          if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
+        });
+      }
     }
   }
 
@@ -118,7 +133,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       icon: const Icon(Icons.calendar_today, size: 16),
                       label: Text(_fechaInicio == null 
                         ? 'Elegir' 
-                        : '${_fechaInicio!.day}/${_fechaInicio!.month}/${_fechaInicio!.year}'),
+                        : '${_fechaInicio!.day.toString().padLeft(2, '0')}/${_fechaInicio!.month.toString().padLeft(2, '0')}/${_fechaInicio!.year} ${_fechaInicio!.hour.toString().padLeft(2, '0')}:${_fechaInicio!.minute.toString().padLeft(2, '0')}'),
                     ),
                   ],
                 ),
@@ -134,7 +149,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       icon: const Icon(Icons.calendar_today, size: 16),
                       label: Text(_fechaFin == null 
                         ? 'Elegir' 
-                        : '${_fechaFin!.day}/${_fechaFin!.month}/${_fechaFin!.year}'),
+                        : '${_fechaFin!.day.toString().padLeft(2, '0')}/${_fechaFin!.month.toString().padLeft(2, '0')}/${_fechaFin!.year} ${_fechaFin!.hour.toString().padLeft(2, '0')}:${_fechaFin!.minute.toString().padLeft(2, '0')}'),
                     ),
                   ],
                 ),
@@ -162,13 +177,23 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                     return;
                   }
                   
+                  // Validación: La fecha de inicio no puede ser posterior a la de fin
+                  if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('La fecha de inicio no puede ser posterior al fin'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
+
                   try {
-                    // 🔥 PASAMOS LAS FECHAS DEL ESTADO AL SERVICIO
                     await _eventoService.crearEvento(
                       _nombreController.text, 
                       _descripcionController.text,
-                      _fechaInicio, // Fecha de inicio seleccionada
-                      _fechaFin,    // Fecha de fin seleccionada
+                      _fechaInicio, 
+                      _fechaFin,  
                     );
                     
                     if (mounted) {
@@ -178,7 +203,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       );
                     }
                   } catch (e) {
-                    // ... manejo de errores
                   }
                 },
                 style: ElevatedButton.styleFrom(
