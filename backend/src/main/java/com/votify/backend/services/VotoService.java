@@ -34,31 +34,27 @@ public class VotoService {
     @Transactional
     public Voto emitirVoto(Long idUsuario, Long idVotacion, Long idProyecto, Long idParticipante, Double puntuacion, String comentario) {
         
-        // 1. Validación de rango 1 a 10
+        // Comprueba que la puntuación esté en el rango permitido
         if (puntuacion < 1.0 || puntuacion > 10.0) {
             throw new RuntimeException("Error: La puntuación debe estar entre 1 y 10"); 
         }
 
-        // 2. BUSCAR DATOS
+        // Obtiene los datos de la votación y el usuario
         Votacion votacion = votacionRepository.findById(idVotacion)
             .orElseThrow(() -> new RuntimeException("Error: La votación no existe"));
             
         Usuario usuario = usuarioRepository.findById(idUsuario)
             .orElseThrow(() -> new RuntimeException("Error: El usuario no existe"));
 
-        // NOTA: Aquí tienes un error lógico comparando un Long (getId) con un String ("Participante")
-        // Deberías revisar cómo obtienes el rol del usuario según vuestro sistema de roles.
-
-        // 4. REGLA: Un usuario no puede evaluar dos veces el mismo proyecto en la misma votación
+        // Impide que un usuario vote dos veces el mismo proyecto
         votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(idUsuario, idProyecto, idVotacion)
             .ifPresent(v -> { throw new RuntimeException("Ya has enviado una evaluación para este proyecto"); });
 
-        // 5. GUARDAR EL VOTO 
-        // CORRECCIÓN: Pasamos 'puntuacion' en lugar de 'idParticipante' para que coincida con la Factory
+        // Crea y persiste el voto
         Voto nuevoVoto = votoFactory.fabricarVoto(idUsuario, idVotacion, idProyecto, puntuacion, comentario);
         Voto votoGuardado = votoRepository.save(nuevoVoto);
 
-        // 6. GUARDAR EL DETALLE (Opcional si ya lo guardas en la tabla voto directamente)
+        // Guarda el valor numérico como detalle del voto
         DetalleVoto detalle = new DetalleVoto();
         detalle.setIdVoto(votoGuardado.getId());
         detalle.setValorNumerico(puntuacion);
@@ -75,7 +71,7 @@ public class VotoService {
         validarReglasDeNegocio(dto, votacion);
 
         for (VotoSimpleDTO vDto : dto.getVotos()) {
-            // CORRECCIÓN: Nombre del método cambiado de 'crear' a 'fabricarVoto'
+            // Genera y guarda cada voto del conjunto
             Voto nuevoVoto = votoFactory.fabricarVoto(
                 dto.getIdUsuario(), 
                 votacion.getId(),
@@ -85,7 +81,7 @@ public class VotoService {
             );
             Voto votoGuardado = votoRepository.save(nuevoVoto);
             
-            // 🔥 GUARDAMOS EL DETALLE PARA QUE EL RANKING LO ENCUENTRE
+            // Guarda el detalle asociado para el cálculo del ranking
             DetalleVoto detalle = new DetalleVoto();
             detalle.setIdVoto(votoGuardado.getId());
             detalle.setValorNumerico(vDto.getPuntuacion());
@@ -100,7 +96,7 @@ public class VotoService {
                         .mapToDouble(VotoSimpleDTO::getPuntuacion)
                         .sum();
 
-                // Sumamos los puntos que el usuario ya haya gastado en la base de datos para esta votación
+                // Obtiene los puntos ya consumidos por el usuario
                 double puntosYaGastados = votoRepository.sumarPuntosRepartoPorUsuarioYVotacion(dto.getIdUsuario(), votacion.getId());
                 
                 if ((sumaEnEstaPeticion + puntosYaGastados) > votacion.getPuntosMaximos()) {
