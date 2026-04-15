@@ -269,7 +269,10 @@ class _HomePageState extends State<HomePage> {
                         Navigator.push(
                          context,
                          MaterialPageRoute(
-                          builder: (context) => const RegistrarProyectoScreen(),
+                          builder: (context) => RegistrarProyectoScreen(
+                            idEvento: evento.id,
+                            nombreEvento: evento.nombre,
+                          ),
                           ),
                             );
                           },

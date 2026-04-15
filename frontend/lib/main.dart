@@ -27,7 +27,10 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(primarySwatch: Colors.blue),
       home: const LoginScreen(),
       routes: {
-        '/registrar-proyecto': (context) => const RegistrarProyectoScreen(),
+        '/registrar-proyecto': (context) => const RegistrarProyectoScreen(
+              idEvento: 1,
+              nombreEvento: 'Evento de prueba',
+            ),
         '/ver-comentarios': (context) => VerComentariosScreen(
               idProyecto: 1,
               tituloProyecto: 'Proyecto de prueba',

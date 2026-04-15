@@ -2,11 +2,16 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:frontend/models/EventoDTO.dart';
-import 'package:frontend/services/RankingService.dart';
 
 class RegistrarProyectoScreen extends StatefulWidget {
-  const RegistrarProyectoScreen({super.key});
+  final int idEvento;
+  final String nombreEvento;
+
+  const RegistrarProyectoScreen({
+    super.key,
+    required this.idEvento,
+    required this.nombreEvento,
+  });
 
   @override
   State<RegistrarProyectoScreen> createState() =>
@@ -16,17 +21,8 @@ class RegistrarProyectoScreen extends StatefulWidget {
 class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   final _tituloController = TextEditingController();
   final _descripcionController = TextEditingController();
-  final RankingService _rankingService = RankingService();
 
-  List<EventoDTO> _eventos = [];
-  String? _eventoSeleccionado;
   bool _enviando = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _cargarEventos();
-  }
 
   @override
   void dispose() {
@@ -35,25 +31,10 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
     super.dispose();
   }
 
-  void _cargarEventos() async {
-    try {
-      final eventos = await _rankingService.obtenerEventos();
-      setState(() => _eventos = eventos.cast<EventoDTO>());
-    } catch (e) {
-      debugPrint('Error cargando eventos: $e');
-    }
-  }
-
   void _registrarProyecto() async {
     if (_tituloController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El título no puede estar vacío')),
-      );
-      return;
-    }
-    if (_eventoSeleccionado == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor selecciona un evento')),
       );
       return;
     }
@@ -68,7 +49,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
         body: json.encode({
           'titulo': _tituloController.text.trim(),
           'descripcion': _descripcionController.text.trim(),
-          'idEvento': int.tryParse(_eventoSeleccionado ?? '0') ?? 0,
+          'idEvento': widget.idEvento,
         }),
       );
 
@@ -82,7 +63,6 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
           );
           _tituloController.clear();
           _descripcionController.clear();
-          setState(() => _eventoSeleccionado = null);
         }
       } else {
         if (mounted) {
@@ -162,18 +142,13 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                           maxLines: 4,
                         ),
                         const SizedBox(height: 16),
-                        DropdownButtonFormField<String>(
-                          decoration: _inputDecoration('Evento', Icons.event),
-                          value: _eventoSeleccionado,
-                          hint: const Text('Selecciona un evento'),
-                          items: _eventos
-                              .map((e) => DropdownMenuItem(
-                                    value: e.id.toString(),
-                                    child: Text(e.nombre),
-                                  ))
-                              .toList(),
-                          onChanged: (v) =>
-                              setState(() => _eventoSeleccionado = v),
+                        TextFormField(
+                          initialValue: widget.nombreEvento,
+                          readOnly: true, // Lo hacemos de solo lectura
+                          decoration: _inputDecoration('Evento', Icons.event).copyWith(
+                            // Le damos un fondo un poco más gris para que se note que no es editable
+                            fillColor: Colors.black12, 
+                          ),
                         ),
                       ],
                     ),
