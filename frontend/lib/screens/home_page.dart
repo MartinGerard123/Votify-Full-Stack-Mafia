@@ -6,7 +6,6 @@ import 'package:frontend/widgets/modal_crear_evento.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/evento_service.dart';
 import '../models/EventoDTO.dart';
-// El import mágico para tu pantalla de Ranking
 import 'package:frontend/screens/RankingScreen.dart'; 
 
 import 'package:frontend/screens/RegistrarProyectoScreen.dart';
@@ -45,10 +44,7 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: Column(
           children: [
-            // --- CABECERA / NAVBAR ---
             _buildHeader(),
-            
-            // --- TÍTULO Y BOTONES ---
             Padding(
               padding: const EdgeInsets.all(24.0),
               child: Row(
@@ -62,10 +58,8 @@ class _HomePageState extends State<HomePage> {
                       const Text('Gestiona y monitoriza tus votaciones'),
                     ],
                   ),
-                  // Envolvemos los botones en un Row para ponerlos juntos
                   Row(
                     children: [
-                      // --- BOTÓN VER RANKINGS ---
                       OutlinedButton.icon(
                         onPressed: () {
                           Navigator.push(
@@ -82,10 +76,8 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                       
-                      // --- BOTÓN CREAR EVENTO (Solo para Admin) ---
                       if (SessionManager.rol == 'Administrador') ...[
-                        const SizedBox(width: 16), // Espacio separador
-                        
+                        const SizedBox(width: 16),
                         ElevatedButton.icon(
                           onPressed: () {
                             showModalBottomSheet(
@@ -111,8 +103,6 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
             ),
-
-            // --- TABLA DE EVENTOS ---
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -162,7 +152,6 @@ class _HomePageState extends State<HomePage> {
     return FutureBuilder<List<EventoDTO>>(
       future: _futureEventos,
       builder: (context, AsyncSnapshot<List<EventoDTO>> snapshot) {
-        
         if (snapshot.hasError) {
           return Center(
             child: Column(
@@ -221,10 +210,11 @@ class _HomePageState extends State<HomePage> {
                 DataCell(_buildBadgeEstado(evento.estado)),
                 DataCell(Row(
                   children: [
-                    // BOTÓN PARA JURADO: Ir a evaluar
-                    if (SessionManager.rol == 'Jurado')
+                    // 🔥 CAMBIO PRINCIPAL: Ahora entra Jurado Y Participante
+                    if (SessionManager.rol == 'Jurado' || SessionManager.rol == 'Participante')
                       IconButton(
-                        icon: const Icon(Icons.rate_review, color: Colors.green),
+                        icon: const Icon(Icons.how_to_vote, color: Colors.green),
+                        tooltip: 'Ver Proyectos y Votar',
                         onPressed: () {
                           Navigator.push(
                             context,
@@ -238,7 +228,6 @@ class _HomePageState extends State<HomePage> {
                         },
                       ),
 
-                    // BOTONES PARA ADMIN: Editar y Borrar
                     if (SessionManager.rol == 'Administrador') ...[
                       IconButton(
                         icon: const Icon(Icons.edit, color: Colors.blue),
@@ -260,8 +249,8 @@ class _HomePageState extends State<HomePage> {
                         onPressed: () => _confirmarBorrado(context, evento.id),
                       ),
                     ],
-                    // BOTONES PARA PARTICIPANTE
-                      if (SessionManager.rol == 'Participante') ...[ 
+
+                    if (SessionManager.rol == 'Participante') ...[ 
                         IconButton(
                         icon: const Icon(Icons.add_box, color: Colors.blue),
                         tooltip: 'Registrar Proyecto',
@@ -293,7 +282,7 @@ class _HomePageState extends State<HomePage> {
                         },
                       ),
                       IconButton(
-                        icon: const Icon(Icons.group_add, color: Colors.green),
+                        icon: const Icon(Icons.group_add, color: Colors.teal),
                         tooltip: 'Unirse a Proyecto',
                         onPressed: () {
                         Navigator.push(
@@ -340,7 +329,7 @@ class _HomePageState extends State<HomePage> {
         bgColor = Colors.red.withOpacity(0.2);
         textColor = Colors.red;
         break;
-      default: // CREADO
+      default:
         bgColor = Colors.grey.withOpacity(0.2);
         textColor = Colors.black87;
     }

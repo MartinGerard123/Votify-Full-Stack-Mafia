@@ -7,9 +7,11 @@ import 'package:frontend/models/RankingDTO.dart';
 class RankingService {
   final String baseUrl = 'http://127.0.0.1:8080/api';
 
-  // Obtener el ranking (lo que ya tenías)
-  Future<List<RankingDTO>> obtenerRanking(int idVotacion) async {
-    final url = Uri.parse('$baseUrl/votaciones/$idVotacion/ranking');
+  // 🔥 CAMBIO: Ahora recibe el tipo de ranking (POPULAR o EXPERTA)
+  Future<List<RankingDTO>> obtenerRanking(int idVotacion, String tipoRanking) async {
+    // Lo enviamos como parámetro de consulta (Query Parameter)
+    final url = Uri.parse('$baseUrl/votaciones/$idVotacion/ranking?filtro=$tipoRanking');
+    
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -23,27 +25,21 @@ class RankingService {
     }
   }
 
-Future<List<EventoDTO>> obtenerEventos() async {
-  final url = Uri.parse('$baseUrl/eventos');
-  try {
-    final response = await http.get(url);
-    
-    // 🔥 ESTO ES LO QUE NECESITAMOS VER:
-    print("--- JSON RECIBIDO DESDE JAVA ---");
-    print(response.body); 
-    print("--------------------------------");
-
-    if (response.statusCode == 200) {
-      List<dynamic> jsonList = json.decode(response.body);
-      return jsonList.map((json) => EventoDTO.fromJson(json)).toList();
-    } else {
-      throw Exception('Error al cargar eventos');
+  Future<List<EventoDTO>> obtenerEventos() async {
+    final url = Uri.parse('$baseUrl/eventos');
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        List<dynamic> jsonList = json.decode(response.body);
+        return jsonList.map((json) => EventoDTO.fromJson(json)).toList();
+      } else {
+        throw Exception('Error al cargar eventos');
+      }
+    } catch (e) {
+      throw Exception('Error de conexión: $e');
     }
-  } catch (e) {
-    throw Exception('Error de conexión: $e');
   }
-}
-  // NUEVO: Obtener votaciones de un evento
+
   Future<List<VotacionDTO>> obtenerVotacionesPorEvento(int idEvento) async {
     final url = Uri.parse('$baseUrl/votaciones/evento/$idEvento');
     try {

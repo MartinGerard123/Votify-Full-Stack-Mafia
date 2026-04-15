@@ -5,16 +5,18 @@ import '../models/voto_dto.dart';
 
 class PanelEvaluacionScreen extends StatefulWidget {
   final int idProyecto;
-  final int idEvento; // 🔥 AÑADIDO: Necesario para buscar las votaciones
+  final int idEvento; 
   final String tituloProyecto;
+  final int idVotacion;
   final String descripcionProyecto;
 
-  const PanelEvaluacionScreen({
-    super.key, 
-    required this.idProyecto, 
+const PanelEvaluacionScreen({
+    super.key,
+    required this.idProyecto,
     required this.idEvento,
+    required this.idVotacion, 
     required this.tituloProyecto,
-    required this.descripcionProyecto
+    required this.descripcionProyecto,
   });
 
   @override
@@ -67,7 +69,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
       // 🔥 CORREGIDO: Usamos enviarVoto (nombre correcto en el service)
       await _votoService.enviarVoto(VotoRequestDTO(
         idUsuario: SessionManager.idUsuario!,
-        idVotacion: _idVotacionSeleccionada!,
+        idVotacion: widget.idVotacion,
         idProyecto: widget.idProyecto,
         idParticipante: SessionManager.idParticipante!,
         puntuacion: _puntuacionSeleccionada.toDouble(),

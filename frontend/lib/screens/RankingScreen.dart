@@ -15,22 +15,23 @@ class RankingScreen extends StatefulWidget {
 class _RankingScreenState extends State<RankingScreen> {
   final RankingService _rankingService = RankingService();
 
-  // Variables de estado para los selectores
   List<EventoDTO> _eventos = [];
   int? _eventoSeleccionado;
 
   List<VotacionDTO> _votaciones = [];
   int? _votacionSeleccionada;
+  
+  
+  String? _tipoRankingSeleccionado;
 
   Future<List<RankingDTO>>? _rankingFuture;
 
   @override
   void initState() {
     super.initState();
-    _cargarEventos(); // Carga inicial de eventos desde el backend
+    _cargarEventos();
   }
 
-  // 1. Carga la lista de eventos
   void _cargarEventos() async {
     try {
       final eventos = await _rankingService.obtenerEventos();
@@ -42,25 +43,18 @@ class _RankingScreenState extends State<RankingScreen> {
     }
   }
 
- // 2. Al elegir evento, carga sus votaciones
   void _alSeleccionarEvento(int? idEvento) async {
-    // 1. LIMPIEZA TOTAL INMEDIATA
-    // Hacemos esto primero para que el desplegable de categorías se quede vacío 
-    // y en blanco ANTES de ir al backend.
     setState(() {
       _eventoSeleccionado = idEvento;
-      _votacionSeleccionada = null; // Borramos la selección de la categoría
-      _votaciones = [];             // Vaciamos la lista de categorías
-      _rankingFuture = null;        // Borramos el ranking de la pantalla
+      _votacionSeleccionada = null; 
+      _tipoRankingSeleccionado = null; // Limpiamos el tercer selector
+      _votaciones = [];             
+      _rankingFuture = null;        
     });
 
     if (idEvento != null) {
       try {
-        // 2. PEDIMOS LOS DATOS NUEVOS
         final votaciones = await _rankingService.obtenerVotacionesPorEvento(idEvento);
-        
-        // 3. ACTUALIZAMOS SOLO SI EL EVENTO SIGUE SIENDO EL MISMO
-        // (Por si el usuario hace clic muy rápido en varios eventos)
         if (_eventoSeleccionado == idEvento) {
           setState(() {
             _votaciones = votaciones.cast<VotacionDTO>();
@@ -70,22 +64,22 @@ class _RankingScreenState extends State<RankingScreen> {
         debugPrint("Error cargando votaciones: $e");
       }
     }
-    final votaciones = await _rankingService.obtenerVotacionesPorEvento(idEvento!);
-
-     // 🔥 AÑADE ESTO AQUÍ:
-     for (var v in votaciones) {
-     print("DEBUG: Recibida Votación ID: ${v.id} - Tipo: ${v.tipo} para el Evento: $idEvento");
-     }
   }
 
-  // 3. Al elegir votación, dispara el cálculo del ranking
   void _alSeleccionarVotacion(int? idVotacion) {
     setState(() {
       _votacionSeleccionada = idVotacion;
-      if (idVotacion != null) {
-        _rankingFuture = _rankingService.obtenerRanking(idVotacion) as Future<List<RankingDTO>>?;
-      } else {
-        _rankingFuture = null;
+      _tipoRankingSeleccionado = null; // Si cambia la categoría, forzamos a reelegir el tipo
+      _rankingFuture = null;
+    });
+  }
+
+  
+  void _alSeleccionarTipoRanking(String? tipo) {
+    setState(() {
+      _tipoRankingSeleccionado = tipo;
+      if (_votacionSeleccionada != null && tipo != null) {
+        _rankingFuture = _rankingService.obtenerRanking(_votacionSeleccionada!, tipo);
       }
     });
   }
@@ -96,37 +90,26 @@ class _RankingScreenState extends State<RankingScreen> {
       backgroundColor: const Color(0xFFF5F5F7),
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text(
-          'Votify Analytics',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600),
-        ),
+        title: const Text('Votify Analytics', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
         centerTitle: true,
         backgroundColor: Colors.white.withOpacity(0.5),
         elevation: 0,
         flexibleSpace: ClipRRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(color: Colors.transparent),
-          ),
+          child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), child: Container(color: Colors.transparent)),
         ),
       ),
       body: Stack(
         children: [
-          // Fondo decorativo Apple Style
           _buildBackgroundDecor(),
-          
           SafeArea(
             child: Column(
               children: [
-                // --- ZONA DE FILTROS (Liquid Glass) ---
                 _buildFiltersCard(),
-
-                // --- ZONA DEL RANKING ---
                 Expanded(
                   child: _rankingFuture == null
                       ? const Center(
                           child: Text(
-                            'Selecciona un evento y una categoría\npara visualizar el ranking',
+                            'Selecciona el evento, la categoría\ny el tipo de ranking',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Colors.black45, fontSize: 16),
                           ),
@@ -134,13 +117,9 @@ class _RankingScreenState extends State<RankingScreen> {
                       : FutureBuilder<List<RankingDTO>>(
                           future: _rankingFuture,
                           builder: (context, snapshot) {
-                            if (snapshot.connectionState == ConnectionState.waiting) {
-                              return const Center(child: CircularProgressIndicator(color: Colors.black54));
-                            } else if (snapshot.hasError) {
-                              return const Center(child: Text('Error al conectar con el backend'));
-                            } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                              return const Center(child: Text('No hay datos disponibles para esta votación'));
-                            }
+                            if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: Colors.black54));
+                            if (snapshot.hasError) return const Center(child: Text('Error al conectar con el backend'));
+                            if (!snapshot.hasData || snapshot.data!.isEmpty) return const Center(child: Text('No hay datos disponibles para esta votación'));
 
                             final ranking = snapshot.data!;
                             return ListView.builder(
@@ -159,8 +138,13 @@ class _RankingScreenState extends State<RankingScreen> {
     );
   }
 
-  // Widget para los selectores con estilo minimalista
   Widget _buildFiltersCard() {
+    // Buscamos la votación seleccionada para saber qué opciones mostrar
+    VotacionDTO? votacionActiva;
+    if (_votacionSeleccionada != null) {
+      votacionActiva = _votaciones.firstWhere((v) => v.id == _votacionSeleccionada);
+    }
+
     return Container(
       padding: const EdgeInsets.all(20),
       margin: const EdgeInsets.all(20),
@@ -173,7 +157,6 @@ class _RankingScreenState extends State<RankingScreen> {
         children: [
           DropdownButtonFormField<int>(
             decoration: const InputDecoration(labelText: 'Evento', border: InputBorder.none),
-            // 🔥 CORRECCIÓN 1: Usamos 'value' y comprobamos que el ID exista en la lista
             value: _eventos.any((e) => e.id == _eventoSeleccionado) ? _eventoSeleccionado : null,
             hint: const Text("Elige un evento"),
             items: _eventos.map((e) => DropdownMenuItem(value: e.id, child: Text(e.nombre))).toList(),
@@ -184,19 +167,36 @@ class _RankingScreenState extends State<RankingScreen> {
           
           DropdownButtonFormField<int>(
             decoration: const InputDecoration(labelText: 'Categoría', border: InputBorder.none),
-            // 🔥 CORRECCIÓN 2: Lo mismo para las votaciones
             value: _votaciones.any((v) => v.id == _votacionSeleccionada) ? _votacionSeleccionada : null,
             hint: const Text("Elige la votación"),
-            items: _votaciones.map((v) => DropdownMenuItem(value: v.id, child: Text(v.tipo))).toList(),
+            // 🔥 CAMBIO: Usamos v.nombre en lugar de v.tipo
+            items: _votaciones.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nombre))).toList(),
             onChanged: _alSeleccionarVotacion,
             disabledHint: const Text('Selecciona un evento primero'),
           ),
+
+          // 🔥 NUEVO: Tercer desplegable (Aparece solo si hay una categoría seleccionada)
+          if (votacionActiva != null) ...[
+            const Divider(),
+            DropdownButtonFormField<String>(
+              decoration: const InputDecoration(labelText: 'Tipo de Ranking', border: InputBorder.none),
+              value: _tipoRankingSeleccionado,
+              hint: const Text("Público o Jurado"),
+              items: [
+                // Solo mostramos la opción si el administrador habilitó esa votación
+                if (votacionActiva.votacionPopular)
+                  const DropdownMenuItem(value: 'POPULAR', child: Text('Voto Popular (Público)')),
+                if (votacionActiva.votacionExperta)
+                  const DropdownMenuItem(value: 'EXPERTA', child: Text('Voto Experto (Jurado)')),
+              ],
+              onChanged: _alSeleccionarTipoRanking,
+            ),
+          ]
         ],
       ),
     );
   }
 
-  // Reutilizamos tu tarjeta de cristal para los resultados
   Widget _buildGlassCard(RankingDTO proyecto, int index) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

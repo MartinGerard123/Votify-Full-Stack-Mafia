@@ -1,17 +1,25 @@
 class VotacionDTO {
   final int id;
-  final String tipo;
+  final String nombre; 
+  final bool votacionPopular; 
+  final bool votacionExperta; 
 
   VotacionDTO({
     required this.id,
-    required this.tipo,
+    required this.nombre,
+    required this.votacionPopular,
+    required this.votacionExperta,
   });
 
   factory VotacionDTO.fromJson(Map<String, dynamic> json) {
     return VotacionDTO(
       id: json['id'] as int,
-      // El 'tipo' indicará si es Jurado, Público, etc.
-      tipo: json['tipo'] as String,
+      // Leemos 'nombre' (y por si acaso quedó algún registro viejo con 'tipo', hacemos un respaldo)
+      nombre: json['nombre'] ?? json['tipo'] ?? 'Sin categoría', 
+      
+      // Leemos los booleanos que nos manda Java (si llegan nulos por algún error, ponemos false por defecto)
+      votacionPopular: json['votacionPopular'] ?? false,
+      votacionExperta: json['votacionExperta'] ?? false,
     );
   }
 }
