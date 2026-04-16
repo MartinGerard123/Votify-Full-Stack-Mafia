@@ -98,6 +98,16 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           pickedDate.year, pickedDate.month, pickedDate.day,
           pickedTime.hour, pickedTime.minute,
         );
+
+        // Validar ANTES de actualizar la interfaz
+        DateTime? nuevaInicio = esInicio ? dateTimeCompleto : _fechaInicio;
+        DateTime? nuevaFin = esInicio ? _fechaFin : dateTimeCompleto;
+        
+        if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
         setState(() {
           if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
         });
@@ -459,7 +469,30 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                       rows: participantes.map((p) => DataRow(cells: [
                         DataCell(Text(p.nombreUsuario)),
                         DataCell(Text(p.emailUsuario)),
-                        DataCell(Text(p.rol)),
+                        DataCell(
+                          DropdownButton<String>(
+                            underline: const SizedBox(), // Quita la línea inferior para un diseño más limpio en la tabla
+                            value: ['ORGANIZADOR', 'JURADO', 'PARTICIPANTE'].contains(p.rol) ? p.rol : 'PARTICIPANTE',
+                            items: const [
+                              DropdownMenuItem(value: 'ORGANIZADOR', child: Text('Organizador')),
+                              DropdownMenuItem(value: 'JURADO', child: Text('Jurado')),
+                              DropdownMenuItem(value: 'PARTICIPANTE', child: Text('Participante')),
+                            ],
+                            onChanged: (String? nuevoRol) async {
+                              if (nuevoRol != null && nuevoRol != p.rol) {
+                                try {
+                                  await _eventoService.actualizarRolParticipante(p.id, nuevoRol);
+                                  if (mounted) {
+                                    setState(() { _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento); });
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rol actualizado con éxito')));
+                                  }
+                                } catch (e) {
+                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                                }
+                              }
+                            },
+                          ),
+                        ),
                         DataCell(IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _confirmarEliminacionParticipante(context, p.id, p.nombreUsuario))),
                       ])).toList(),
                     ),
