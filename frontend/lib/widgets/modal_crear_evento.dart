@@ -75,6 +75,16 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
           pickedDate.year, pickedDate.month, pickedDate.day,
           pickedTime.hour, pickedTime.minute,
         );
+
+        // Validar ANTES de actualizar la interfaz
+        DateTime? nuevaInicio = esInicio ? dateTimeCompleto : _fechaInicio;
+        DateTime? nuevaFin = esInicio ? _fechaFin : dateTimeCompleto;
+        
+        if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+          return;
+        }
+
         setState(() {
           if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
         });
