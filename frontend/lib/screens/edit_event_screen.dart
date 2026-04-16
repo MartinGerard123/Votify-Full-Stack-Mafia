@@ -46,6 +46,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     _tabController = TabController(length: 4, vsync: this); 
     _cargarDatosEvento();
     _cargarVotaciones(); 
+    _cargarParticipantes();
   }
 
   Future<void> _cargarDatosEvento() async {
@@ -70,6 +71,12 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   void _cargarVotaciones() {
     setState(() {
       _futureVotaciones = _votacionService.obtenerVotacionesPorEvento(widget.idEvento);
+    });
+  }
+
+  void _cargarParticipantes() {
+    setState(() {
+      _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento);
     });
   }
 
