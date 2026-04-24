@@ -60,23 +60,6 @@ class _HomePageState extends State<HomePage> {
                   ),
                   Row(
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const RankingScreen(), 
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.emoji_events, color: Colors.orange),
-                        label: const Text('Ver Rankings'),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Colors.blue), 
-                        ),
-                      ),
-                      
-                        const SizedBox(width: 16),
                         ElevatedButton.icon(
                           onPressed: () {
                             showModalBottomSheet(
@@ -279,6 +262,25 @@ class _HomePageState extends State<HomePage> {
     final String rol = (evento.rolUsuario ?? 'PUBLICO').toUpperCase(); 
 
     List<Widget> acciones = [];
+
+    // Botón de Rankings para todos los eventos y roles
+    acciones.add(
+      IconButton(
+        icon: const Icon(Icons.emoji_events, color: Colors.orange),
+        tooltip: 'Ver Rankings',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => RankingScreen(
+                idEvento: evento.id,
+                nombreEvento: evento.nombre,
+              ),
+            ),
+          );
+        },
+      ),
+    );
 
     // 1. Acciones de visualización de proyectos según el rol
     if (rol == 'ORGANIZADOR') {

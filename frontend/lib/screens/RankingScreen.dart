@@ -6,7 +6,14 @@ import '../models/VotacionDTO.dart';
 import '../services/RankingService.dart';
 
 class RankingScreen extends StatefulWidget {
-  const RankingScreen({super.key});
+  final int idEvento;
+  final String nombreEvento;
+
+  const RankingScreen({
+    super.key, 
+    required this.idEvento, 
+    required this.nombreEvento,
+  });
 
   @override
   State<RankingScreen> createState() => _RankingScreenState();
@@ -15,12 +22,8 @@ class RankingScreen extends StatefulWidget {
 class _RankingScreenState extends State<RankingScreen> {
   final RankingService _rankingService = RankingService();
 
-  List<EventoDTO> _eventos = [];
-  int? _eventoSeleccionado;
-
   List<VotacionDTO> _votaciones = [];
   int? _votacionSeleccionada;
-  
   
   String? _tipoRankingSeleccionado;
 
@@ -29,40 +32,19 @@ class _RankingScreenState extends State<RankingScreen> {
   @override
   void initState() {
     super.initState();
-    _cargarEventos();
+    _cargarVotaciones();
   }
 
-  void _cargarEventos() async {
+  void _cargarVotaciones() async {
     try {
-      final eventos = await _rankingService.obtenerEventos();
-      setState(() {
-        _eventos = eventos.cast<EventoDTO>();
-      });
-    } catch (e) {
-      debugPrint("Error cargando eventos: $e");
-    }
-  }
-
-  void _alSeleccionarEvento(int? idEvento) async {
-    setState(() {
-      _eventoSeleccionado = idEvento;
-      _votacionSeleccionada = null; 
-      _tipoRankingSeleccionado = null;
-      _votaciones = [];             
-      _rankingFuture = null;        
-    });
-
-    if (idEvento != null) {
-      try {
-        final votaciones = await _rankingService.obtenerVotacionesPorEvento(idEvento);
-        if (_eventoSeleccionado == idEvento) {
-          setState(() {
-            _votaciones = votaciones.cast<VotacionDTO>();
-          });
-        }
-      } catch (e) {
-        debugPrint("Error cargando votaciones: $e");
+      final votaciones = await _rankingService.obtenerVotacionesPorEvento(widget.idEvento);
+      if (mounted) {
+        setState(() {
+          _votaciones = votaciones.cast<VotacionDTO>();
+        });
       }
+    } catch (e) {
+      debugPrint("Error cargando votaciones: $e");
     }
   }
 
@@ -109,7 +91,7 @@ class _RankingScreenState extends State<RankingScreen> {
                   child: _rankingFuture == null
                       ? const Center(
                           child: Text(
-                            'Selecciona el evento, la categoría\ny el tipo de ranking',
+                            'Selecciona la categoría\ny el tipo de ranking',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Colors.black45, fontSize: 16),
                           ),
@@ -160,23 +142,19 @@ class _RankingScreenState extends State<RankingScreen> {
       ),
       child: Column(
         children: [
-          DropdownButtonFormField<int>(
-            decoration: const InputDecoration(labelText: 'Evento', border: InputBorder.none),
-            value: _eventos.any((e) => e.id == _eventoSeleccionado) ? _eventoSeleccionado : null,
-            hint: const Text("Elige un evento"),
-            items: _eventos.map((e) => DropdownMenuItem(value: e.id, child: Text(e.nombre))).toList(),
-            onChanged: _alSeleccionarEvento,
+          Text(
+            'Evento: ${widget.nombreEvento}',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent),
+            textAlign: TextAlign.center,
           ),
-          
           const Divider(),
           
           DropdownButtonFormField<int>(
             decoration: const InputDecoration(labelText: 'Categoría', border: InputBorder.none),
             value: _votaciones.any((v) => v.id == _votacionSeleccionada) ? _votacionSeleccionada : null,
-            hint: const Text("Elige la votación"),
+            hint: _votaciones.isEmpty ? const Text("Cargando categorías...") : const Text("Elige la categoría"),
             items: _votaciones.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nombre))).toList(),
             onChanged: _alSeleccionarVotacion,
-            disabledHint: const Text('Selecciona un evento primero'),
           ),
 
           if (votacionActiva != null) ...[
