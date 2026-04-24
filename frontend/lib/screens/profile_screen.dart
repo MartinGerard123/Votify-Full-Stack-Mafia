@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -21,7 +22,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _authService = AuthService();
   bool _isLoading = false;
   String? _avatarUrl;
-  File? _imageFile;
+  XFile? _imageFile; // Cambiamos File por XFile para compatibilidad multiplataforma
 
   @override
   void initState() {
@@ -38,13 +39,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _pickImage() async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 80);
-    
-    if (image != null) {
-      setState(() {
-        _imageFile = File(image.path);
-      });
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? image = await picker.pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 80);
+      
+      if (image != null) {
+        setState(() {
+          _imageFile = image;
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al abrir la galería: $e')));
     }
   }
 
@@ -54,7 +59,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final fileName = 'avatar_${SessionManager.idUsuario}_${DateTime.now().millisecondsSinceEpoch}.jpg';
       // Asume que tienes un bucket llamado 'avatars' en Supabase configurado como público
-      await Supabase.instance.client.storage.from('avatars').upload(fileName, _imageFile!);
+      final bytes = await _imageFile!.readAsBytes(); // Extraemos los bytes
+      // Usamos uploadBinary en lugar de upload para que funcione en Web y Móvil sin problemas
+      await Supabase.instance.client.storage.from('avatars').uploadBinary(fileName, bytes);
       final publicUrl = Supabase.instance.client.storage.from('avatars').getPublicUrl(fileName);
       return publicUrl;
     } catch (e) {
@@ -128,7 +135,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         radius: 60,
                         backgroundColor: Colors.blue.shade50,
                         backgroundImage: _imageFile != null
-                            ? FileImage(_imageFile!) as ImageProvider
+                            // Si es Web usamos NetworkImage, si es móvil usamos FileImage
+                            ? (kIsWeb ? NetworkImage(_imageFile!.path) : FileImage(File(_imageFile!.path))) as ImageProvider
                             : (_avatarUrl != null && _avatarUrl!.isNotEmpty ? NetworkImage(_avatarUrl!) : const NetworkImage('https://ui-avatars.com/api/?name=User')),
                       ),
                       Container(
