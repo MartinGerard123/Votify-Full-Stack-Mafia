@@ -295,6 +295,7 @@ class _HomePageState extends State<HomePage> {
                   idEvento: evento.id, 
                   nombreEvento: evento.nombre,
                   estadoEvento: evento.estado ?? 'CREADO',
+                  rolUsuario: rol,
                 ),
               ),
             );
@@ -326,6 +327,7 @@ class _HomePageState extends State<HomePage> {
                     idEvento: evento.id, 
                     nombreEvento: evento.nombre,
                     estadoEvento: evento.estado ?? 'CREADO',
+                    rolUsuario: rol,
                   ),
                 ),
               );
@@ -346,6 +348,7 @@ class _HomePageState extends State<HomePage> {
                     idEvento: evento.id, 
                     nombreEvento: evento.nombre,
                     estadoEvento: evento.estado ?? 'CREADO',
+                    rolUsuario: rol,
                   ),
                 ),
               );
