@@ -2,6 +2,8 @@ package com.votify.backend.services;
 
 import java.util.List; 
 import java.util.Optional;
+import java.util.stream.Collectors;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.stereotype.Service;
 
@@ -14,6 +16,7 @@ import com.votify.backend.models.Usuario;
 import com.votify.backend.repositories.EventoRepository;
 import com.votify.backend.repositories.ParticipanteEventoRepository;
 import com.votify.backend.repositories.UsuarioRepository;
+import com.votify.backend.models.dto.EventoDTO;
 
 @Service
 public class EventoService {
@@ -41,12 +44,35 @@ public class EventoService {
         return eventoRepository.findAll();
     }
 
+    // OBTENER TODOS LOS EVENTOS CON EL ROL DEL USUARIO INYECTADO
+    public List<EventoDTO> obtenerTodosLosEventosConRol(Long idUsuario) {
+        List<Evento> eventos = eventoRepository.findAll();
+        
+        return eventos.stream().map(evento -> {
+            String rol = "PUBLICO"; // Por defecto, rol público
+            if (idUsuario != null) {
+                Optional<ParticipanteEvento> participante = participanteEventoRepository.findByUsuarioIdAndEventoId(idUsuario, evento.getId());
+                if (participante.isPresent()) {
+                    rol = participante.get().getRol().name(); // Devuelve ORGANIZADOR, PARTICIPANTE, etc.
+                }
+            }
+            return EventoDTO.fromEntity(evento, rol);
+        }).collect(Collectors.toList());
+    }
+
     // REGLA DE CREACIÓN
-    public Evento crearEvento(Evento evento) {
+    @Transactional
+    public Evento crearEvento(Evento evento, Long idUsuario) {
         Evento eventoEnsamblado = eventoFactory.fabricarEventoNuevo(evento);
         eventoEnsamblado.setFechaInicioVotacion(evento.getFechaInicioVotacion());
         eventoEnsamblado.setFechaFinVotacion(evento.getFechaFinVotacion());
-        return eventoRepository.save(eventoEnsamblado);
+        Evento eventoGuardado = eventoRepository.save(eventoEnsamblado);
+        
+        // Asignamos automáticamente el rol de ORGANIZADOR al creador
+        if (idUsuario != null) {
+            asignarRolParticipante(eventoGuardado.getId(), idUsuario, Rol.ORGANIZADOR);
+        }
+        return eventoGuardado;
     }
 
     // REGLA DE ELIMINACIÓN/CANCELACIÓN

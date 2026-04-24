@@ -5,6 +5,7 @@ class EventoDTO {
   final String? descripcion;
   final DateTime? fechaInicioVotacion;
   final DateTime? fechaFinVotacion;
+  final String? rolUsuario;
 
   EventoDTO({
     required this.id, 
@@ -13,6 +14,7 @@ class EventoDTO {
     this.descripcion,
     this.fechaInicioVotacion,
     this.fechaFinVotacion,
+    this.rolUsuario,
   });
 
   factory EventoDTO.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class EventoDTO {
       descripcion: json['descripcion'],
       fechaInicioVotacion: json['fechaInicioVotacion'] != null ? DateTime.tryParse(json['fechaInicioVotacion'].toString()) : null,
       fechaFinVotacion: json['fechaFinVotacion'] != null ? DateTime.tryParse(json['fechaFinVotacion'].toString()) : null,
+      rolUsuario: json['rolUsuario'],
     );
   }
 }

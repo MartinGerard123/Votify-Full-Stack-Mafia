@@ -38,7 +38,7 @@ public class RankingServiceTest {
         when(votoRepository.obtenerRankingSimplificado(10L)).thenReturn(mockRanking);
 
         // 2. WHEN: El servicio solicita el ranking
-        List<RankingDTO> resultado = rankingService.calcularRanking(10L);
+        List<RankingDTO> resultado = rankingService.calcularRanking(10L, null);
 
         // 3. THEN: Verificamos los Criterios de Aceptación
         assertNotNull(resultado, "La lista no debe ser nula");
@@ -58,7 +58,7 @@ public class RankingServiceTest {
     void testCalcularRanking_Vacio() {
         when(votoRepository.obtenerRankingSimplificado(anyLong())).thenReturn(Collections.emptyList());
 
-        List<RankingDTO> resultado = rankingService.calcularRanking(99L);
+        List<RankingDTO> resultado = rankingService.calcularRanking(99L, null);
 
         assertTrue(resultado.isEmpty(), "El ranking debe estar vacío si no hay votos");
     }

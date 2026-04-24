@@ -9,12 +9,14 @@ class ProyectosEventoScreen extends StatefulWidget {
   final int idEvento;
   final String nombreEvento;
   final String estadoEvento;
+  final String rolUsuario;
 
   const ProyectosEventoScreen({
     super.key, 
     required this.idEvento, 
     required this.nombreEvento, 
     required this.estadoEvento,
+    required this.rolUsuario,
   });
 
   @override
@@ -56,57 +58,78 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     }
   }
 
-  bool _usuarioPuedeVotar() {
-    // 🔥 TEMPORAL: Devolvemos siempre TRUE para que cualquier usuario 
-    // logueado pueda ver los botones y participar en todas las acciones.
-    return true; 
+  bool _puedeVerInterfazVotacion() {
+    // Comprueba si el usuario tiene algún tipo de permiso para ver el panel de votación
+    if (widget.rolUsuario == 'ORGANIZADOR') return false;
+    if (widget.rolUsuario == 'PUBLICO' && widget.estadoEvento != 'ACTIVO') return false;
+    return true;
+  }
+
+  bool _puedeVotarEnCategoriaActual() {
+    if (!_puedeVerInterfazVotacion() || _votacionSeleccionada == null) return false;
+
+    // El Jurado solo puede votar en categorías de Votación Experta
+    if (widget.rolUsuario == 'JURADO') {
+      return _votacionSeleccionada!.votacionExperta;
+    } 
+    // Participantes y Público solo pueden votar en Votación Popular
+    else if (widget.rolUsuario == 'PARTICIPANTE' || widget.rolUsuario == 'PUBLICO') {
+      return _votacionSeleccionada!.votacionPopular;
+    }
+    
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
+    final mostrarInterfaz = _puedeVerInterfazVotacion();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
       appBar: AppBar(
-        title: Text('Votar: ${widget.nombreEvento}'),
+        title: Text(mostrarInterfaz ? 'Votar: ${widget.nombreEvento}' : 'Proyectos: ${widget.nombreEvento}'),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 1,
       ),
       body: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            color: Colors.white,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Selecciona la categoría a evaluar:', 
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 10),
-                
-                if (_isLoadingVotaciones)
-                  const LinearProgressIndicator()
-                else if (_votaciones.isEmpty)
-                  const Text('No hay categorías configuradas para este evento.', style: TextStyle(color: Colors.red))
-                else
-                  DropdownButtonFormField<VotacionDTO>(
-                    decoration: const InputDecoration(border: OutlineInputBorder()),
-                    value: _votacionSeleccionada,
-                    items: _votaciones.map((v) => DropdownMenuItem(
-                      value: v, 
-                      child: Text(v.nombre)
-                    )).toList(),
-                    onChanged: (val) {
-                      setState(() {
-                        _votacionSeleccionada = val;
-                      });
-                    },
-                  ),
-              ],
+          // Si no puede votar, ocultamos el contenedor de selección de categoría entero
+          if (mostrarInterfaz)
+            Container(
+              padding: const EdgeInsets.all(20),
+              color: Colors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Selecciona la categoría a evaluar:', 
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 10),
+                  
+                  if (_isLoadingVotaciones)
+                    const LinearProgressIndicator()
+                  else if (_votaciones.isEmpty)
+                    const Text('No hay categorías configuradas para este evento.', style: TextStyle(color: Colors.red))
+                  else
+                    DropdownButtonFormField<VotacionDTO>(
+                      decoration: const InputDecoration(border: OutlineInputBorder()),
+                      value: _votacionSeleccionada,
+                      items: _votaciones.map((v) => DropdownMenuItem(
+                        value: v, 
+                        child: Text(v.nombre)
+                      )).toList(),
+                      onChanged: (val) {
+                        setState(() {
+                          _votacionSeleccionada = val;
+                        });
+                      },
+                    ),
+                ],
+              ),
             ),
-          ),
-          
-          const SizedBox(height: 10),
+            
+          if (mostrarInterfaz)
+            const SizedBox(height: 10),
 
           Expanded(
             child: FutureBuilder<List<dynamic>>(
@@ -121,7 +144,6 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                 }
 
                 final proyectos = snapshot.data!;
-                final puedeVotar = _usuarioPuedeVotar();
 
                 return ListView.builder(
                   padding: const EdgeInsets.all(10),
@@ -151,71 +173,51 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                               ),
                             ),
                             
-                            const SizedBox(width: 15),
-                            
-                            if (puedeVotar)
-                              if (widget.estadoEvento == 'ACTIVO')
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.blue,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
-                                  ),
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => PanelEvaluacionScreen(
-                                          idProyecto: p['id'] as int,
-                                          idEvento: widget.idEvento,
-                                          idVotacion: _votacionSeleccionada!.id, 
-                                          tituloProyecto: p['titulo'] ?? 'Sin título',
-                                          descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
-                                        ),
+                            // Mostramos el botón de votar solo si tiene permiso en ESTA categoría
+                            if (_puedeVotarEnCategoriaActual()) ...[
+                              const SizedBox(width: 15),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
+                                ),
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => PanelEvaluacionScreen(
+                                        idProyecto: p['id'] as int,
+                                        idEvento: widget.idEvento,
+                                        idVotacion: _votacionSeleccionada!.id, 
+                                        tituloProyecto: p['titulo'] ?? 'Sin título',
+                                        descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
                                       ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.how_to_vote, size: 18),
-                                  label: const Text('Votar'),
-                                )
-                              else
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey.shade200,
-                                    borderRadius: BorderRadius.circular(8)
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.lock, color: Colors.grey, size: 16),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        widget.estadoEvento == 'CREADO' ? 'No ha empezado' : 'Finalizado',
-                                        style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold),
-                                      )
-                                    ],
-                                  ),
-                                )
-                            else
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade200,
-                                  borderRadius: BorderRadius.circular(8)
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.lock, color: Colors.grey, size: 16),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      'No autorizado', // Quitamos la referencia a SessionManager.rol
-                                      style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold),
-                                    )
-                                  ],
-                                ),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.how_to_vote, size: 18),
+                                label: const Text('Votar'),
                               )
+                          ] else if (mostrarInterfaz && _votacionSeleccionada != null) ...[
+                            // Si tiene la interfaz abierta pero no puede votar en esta categoría concreta
+                            const SizedBox(width: 15),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(8)
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.lock, color: Colors.grey, size: 16),
+                                  SizedBox(width: 5),
+                                  Text('No autorizado', style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold))
+                                ],
+                              ),
+                            )
+                            ]
                           ],
                         ),
                       ),

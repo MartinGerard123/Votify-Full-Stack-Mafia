@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import com.votify.backend.models.ParticipanteResponseDTO;
 import com.votify.backend.models.Rol;
 import com.votify.backend.models.ParticipanteEvento;
+import com.votify.backend.models.dto.EventoDTO;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,15 +27,19 @@ public class EventoController {
 
     // OBTENER TODOS LOS EVENTOS (Llega por GET)
     @GetMapping
-    public ResponseEntity<List<Evento>> obtenerEventos() {
-        List<Evento> lista = eventoService.obtenerTodosLosEventos(); 
+    // Añadimos @RequestParam para recibir opcionalmente la ID de quien hace la petición
+    public ResponseEntity<List<EventoDTO>> obtenerEventos(@RequestParam(required = false) Long idUsuario) {
+        System.out.println("-> Solicitud GET /eventos recibida. Param idUsuario = " + idUsuario);
+        List<EventoDTO> lista = eventoService.obtenerTodosLosEventosConRol(idUsuario); 
         return ResponseEntity.ok(lista);
     }
 
     // CREAR UN EVENTO (Llega por POST)
     @PostMapping
-    public ResponseEntity<Evento> crearEvento(@RequestBody Evento eventoCrudo) {
-        Evento eventoCreado = eventoService.crearEvento(eventoCrudo);
+    // Añadimos el idUsuario como parámetro para saber quién lo está creando
+    public ResponseEntity<Evento> crearEvento(@RequestParam(required = false) Long idUsuario, @RequestBody Evento eventoCrudo) {
+        System.out.println("-> Solicitud POST /eventos (CREAR) recibida. Param idUsuario = " + idUsuario);
+        Evento eventoCreado = eventoService.crearEvento(eventoCrudo, idUsuario);
         return ResponseEntity.ok(eventoCreado);
     }
 
@@ -124,7 +129,6 @@ public class EventoController {
             case "jurado" -> Rol.JURADO;
             case "participante" -> Rol.PARTICIPANTE;
             case "publico", "público" -> Rol.PUBLICO;
-            case "administrador" -> Rol.ADMINISTRADOR;
             default -> throw new IllegalArgumentException("Rol desconocido: " + rolRaw);
         };
     }
