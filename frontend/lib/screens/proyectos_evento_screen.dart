@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/models/VotacionDTO.dart';
-import 'package:frontend/services/session_manager.dart';
-import 'package:frontend/services/RankingService.dart'; 
+import '../models/VotacionDTO.dart';
+import '../services/session_manager.dart';
+import '../services/RankingService.dart'; 
 import 'panel_evaluacion_screen.dart';
 import '../services/proyecto_service.dart';
 
@@ -42,7 +42,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     try {
       final votaciones = await _rankingService.obtenerVotacionesPorEvento(widget.idEvento);
       setState(() {
-        _votaciones = votaciones;
+        _votaciones = votaciones.cast<VotacionDTO>();
         _isLoadingVotaciones = false;
         if (_votaciones.isNotEmpty) {
           _votacionSeleccionada = _votaciones.first;
@@ -57,17 +57,9 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   }
 
   bool _usuarioPuedeVotar() {
-    if (_votacionSeleccionada == null) return false;
-
-    String miRol = SessionManager.rol ?? '';
-
-    if (miRol == 'Participante' && _votacionSeleccionada!.votacionPopular) {
-      return true;
-    } else if (miRol == 'Jurado' && _votacionSeleccionada!.votacionExperta) {
-      return true;
-    }
-    
-    return false;
+    // 🔥 TEMPORAL: Devolvemos siempre TRUE para que cualquier usuario 
+    // logueado pueda ver los botones y participar en todas las acciones.
+    return true; 
   }
 
   @override
@@ -218,7 +210,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                     const Icon(Icons.lock, color: Colors.grey, size: 16),
                                     const SizedBox(width: 5),
                                     Text(
-                                      SessionManager.rol == 'Jurado' ? 'Solo Público' : 'Solo Jurado',
+                                      'No autorizado', // Quitamos la referencia a SessionManager.rol
                                       style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold),
                                     )
                                   ],

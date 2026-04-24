@@ -68,8 +68,8 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     final s = _sesionesVotacion.firstWhere((v) => v['id'] == idVotacion, orElse: () => null);
     if (s != null && s['tipoMecanica'] == 'REPARTO') {
       try {
-      // Previene errores de sesión con invitados.
-        final int idUsr = SessionManager.idUsuario ?? SessionManager.idParticipante ?? 0;
+        // Temporal: idParticipante ya no existe en el manager global
+        final int idUsr = SessionManager.idUsuario ?? 0;
         final gastados = await _votoService.obtenerPuntosGastados(idVotacion, idUsr);
         if (mounted) setState(() => _puntosGastadosAnteriormente = gastados);
       } catch (e) {
@@ -128,8 +128,8 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     try {
       await _votoService.enviarVotacionBulk(VotoBulkDTO(
         idVotacion: widget.idVotacion,
-        idParticipante: SessionManager.idParticipante!,
-        idUsuario: SessionManager.idUsuario,
+        idParticipante: 0, // Temporalmente 0 hasta que el backend gestione el idParticipante por evento
+        idUsuario: SessionManager.idUsuario ?? 0,
         votos: [
           VotoSimple(
             idProyecto: widget.idProyecto,

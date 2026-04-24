@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/screens/edit_event_screen.dart';
-import 'package:frontend/screens/proyectos_evento_screen.dart';
-import 'package:frontend/services/session_manager.dart';
-import 'package:frontend/widgets/modal_crear_evento.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'edit_event_screen.dart';
+import 'proyectos_evento_screen.dart';
+import '../services/session_manager.dart';
+import '../widgets/modal_crear_evento.dart';
 import '../services/evento_service.dart';
 import '../models/EventoDTO.dart';
-import 'package:frontend/screens/RankingScreen.dart'; 
-
-import 'package:frontend/screens/RegistrarProyectoScreen.dart';
-import 'package:frontend/screens/VerComentariosScreen.dart';
-import 'package:frontend/screens/RegistrarCompetidorScreen.dart';
-import 'package:frontend/screens/AsociarEventoScreen.dart';
+import 'RankingScreen.dart'; 
+import 'RegistrarProyectoScreen.dart';
+import 'VerComentariosScreen.dart';
+import 'RegistrarCompetidorScreen.dart';
+import 'AsociarEventoScreen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -76,7 +75,6 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                       
-                      if (SessionManager.rol == 'Administrador') ...[
                         const SizedBox(width: 16),
                         ElevatedButton.icon(
                           onPressed: () {
@@ -97,7 +95,6 @@ class _HomePageState extends State<HomePage> {
                           icon: const Icon(Icons.add),
                           label: const Text('Crear Nuevo Evento'),
                         ),
-                      ],
                     ],
                   )
                 ],
@@ -219,7 +216,6 @@ class _HomePageState extends State<HomePage> {
                 DataCell(Row(
                   children: [
                     // 🔥 CAMBIO PRINCIPAL: Ahora entra Jurado Y Participante
-                    if (SessionManager.rol == 'Jurado' || SessionManager.rol == 'Participante')
                       IconButton(
                         icon: const Icon(Icons.how_to_vote, color: Colors.green),
                         tooltip: 'Ver Proyectos y Votar',
@@ -230,14 +226,13 @@ class _HomePageState extends State<HomePage> {
                               builder: (context) => ProyectosEventoScreen(
                                 idEvento: evento.id, 
                                 nombreEvento: evento.nombre,
-                                estadoEvento: evento.estado,
+                                estadoEvento: evento.estado ?? 'CREADO',
                               ),
                             ),
                           );
                         },
                       ),
 
-                    if (SessionManager.rol == 'Administrador') ...[
                       IconButton(
                         icon: const Icon(Icons.edit, color: Colors.blue),
                           onPressed: () { 
@@ -257,9 +252,7 @@ class _HomePageState extends State<HomePage> {
                         icon: const Icon(Icons.delete, color: Colors.red),
                         onPressed: () => _confirmarBorrado(context, evento.id),
                       ),
-                    ],
 
-                    if (SessionManager.rol == 'Participante') ...[ 
                         IconButton(
                         icon: const Icon(Icons.add_box, color: Colors.blue),
                         tooltip: 'Registrar Proyecto',
@@ -314,7 +307,6 @@ class _HomePageState extends State<HomePage> {
                             );
                           },
                       ),
-                    ],
                   ],
                 )),
               ])).toList(),
