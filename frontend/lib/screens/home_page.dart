@@ -254,6 +254,7 @@ class _HomePageState extends State<HomePage> {
         textColor = Colors.green;
         break;
       case 'FINALIZADO':
+      case 'TERMINADO':
         bgColor = Colors.red.withOpacity(0.2);
         textColor = Colors.red;
         break;

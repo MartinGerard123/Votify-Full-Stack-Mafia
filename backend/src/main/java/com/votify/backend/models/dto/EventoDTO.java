@@ -19,11 +19,31 @@ public class EventoDTO {
         EventoDTO dto = new EventoDTO();
         dto.setId(evento.getId());
         dto.setNombre(evento.getNombre());
-        dto.setEstado(evento.getEstado());
         dto.setDescripcion(evento.getDescripcion());
         dto.setFechaInicioVotacion(evento.getFechaInicioVotacion());
         dto.setFechaFinVotacion(evento.getFechaFinVotacion());
         dto.setRolUsuario(rolUsuario);
+
+        // --- CÁLCULO DINÁMICO DEL ESTADO ---
+        String estadoReal = evento.getEstado();
+        
+        // Si el evento no ha sido cancelado manualmente, calculamos su estado por fechas
+        if (estadoReal == null || !estadoReal.equals("CANCELADO")) {
+            if (evento.getFechaInicioVotacion() != null && evento.getFechaFinVotacion() != null) {
+                LocalDateTime ahora = LocalDateTime.now();
+                if (ahora.isBefore(evento.getFechaInicioVotacion())) {
+                    estadoReal = "CREADO";
+                } else if (ahora.isAfter(evento.getFechaFinVotacion())) {
+                    estadoReal = "TERMINADO";
+                } else {
+                    estadoReal = "ACTIVO";
+                }
+            } else {
+                estadoReal = "CREADO";
+            }
+        }
+        dto.setEstado(estadoReal);
+
         return dto;
     }
 
