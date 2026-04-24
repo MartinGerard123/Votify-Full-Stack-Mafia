@@ -1,9 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:frontend/models/RankingDTO.dart';
-import 'package:frontend/models/EventoDTO.dart';
-import 'package:frontend/models/VotacionDTO.dart';
-import 'package:frontend/services/RankingService.dart';
+import '../models/RankingDTO.dart';
+import '../models/EventoDTO.dart';
+import '../models/VotacionDTO.dart';
+import '../services/RankingService.dart';
 
 class RankingScreen extends StatefulWidget {
   const RankingScreen({super.key});

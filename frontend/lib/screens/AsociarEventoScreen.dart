@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:frontend/services/session_manager.dart';
+import '../services/session_manager.dart';
 
 class EventoItem {
   final int id;
@@ -65,7 +65,7 @@ class _AsociarEventoScreenState extends State<AsociarEventoScreen> {
         body: json.encode({
           'idUsuario': SessionManager.idUsuario,
           'idEvento': idEvento,
-          'rol': SessionManager.rol,
+          'rol': 'PARTICIPANTE', // Asignamos PARTICIPANTE por defecto temporalmente
         }),
       );
 

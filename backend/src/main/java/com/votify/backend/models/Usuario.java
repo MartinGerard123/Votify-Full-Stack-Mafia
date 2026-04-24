@@ -20,6 +20,8 @@ public class Usuario {
     @Column(nullable = false)
     private String password;
 
+    private String avatarUrl;
+
 
 
     // --- CONSTRUCTORES ---
@@ -41,5 +43,8 @@ public class Usuario {
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
 
 }
