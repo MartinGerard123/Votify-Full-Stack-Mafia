@@ -28,6 +28,8 @@ class EventoService {
 
   Future<List<EventoDTO>> obtenerTodos() async {
     final idUsuario = SessionManager.idUsuario;
+    print("=== DEBUG FRONTEND: Solicitando eventos. ID Usuario actual: $idUsuario ===");
+    
     // Si tenemos el ID del usuario en sesión, lo adjuntamos para que el backend nos devuelva su rol específico
     final String urlString = idUsuario != null 
         ? '$_baseUrl/eventos?idUsuario=$idUsuario' 
@@ -58,7 +60,14 @@ class EventoService {
   }
 
   Future<EventoDTO?> crearEvento(String nombre, String descripcion, DateTime? fechaInicio, DateTime? fechaFin) async {
-    final url = Uri.parse('$_baseUrl/eventos');
+    final idUsuario = SessionManager.idUsuario;
+    print("=== DEBUG FRONTEND: Creando evento. ID Creador: $idUsuario ===");
+    
+    // Adjuntamos el ID del usuario creador como parámetro en la URL
+    final String urlString = idUsuario != null 
+        ? '$_baseUrl/eventos?idUsuario=$idUsuario' 
+        : '$_baseUrl/eventos';
+    final url = Uri.parse(urlString);
     final response = await http.post(url, headers: _getAuthHeaders(), body: jsonEncode({
       'nombre': nombre,
       'descripcion': descripcion,
@@ -94,24 +103,23 @@ class EventoService {
   }
 
   Future<void> actualizarRolParticipante(int idParticipante, String nuevoRol) async {
-    final url = Uri.parse('$_baseUrl/participantes/$idParticipante/rol');
-    final response = await http.put(url, headers: _getAuthHeaders(), body: jsonEncode({'rol': nuevoRol}));
+    // El backend espera el rol por query parameter (?nuevoRol=ROL) y la ruta bajo /eventos/participantes/
+    final url = Uri.parse('$_baseUrl/eventos/participantes/$idParticipante?nuevoRol=${nuevoRol.toUpperCase()}');
+    final response = await http.put(url, headers: _getAuthHeaders());
     if (response.statusCode != 200) throw Exception('Error al actualizar rol');
   }
 
   Future<void> eliminarParticipante(int idParticipante) async {
-    final url = Uri.parse('$_baseUrl/participantes/$idParticipante');
+    final url = Uri.parse('$_baseUrl/eventos/participantes/$idParticipante');
     final response = await http.delete(url, headers: _getAuthHeaders());
     if (response.statusCode != 200 && response.statusCode != 204) throw Exception('Error al eliminar participante');
   }
 
   Future<void> asignarParticipante(int idEvento, String email, String rol) async {
-    // Ajusta la URL al endpoint que vayas a crear en tu backend (ej: /api/participantes/asignar)
-    final url = Uri.parse('$_baseUrl/participantes/asignar');
+    // Usamos el endpoint correcto de EventoController (/api/eventos/{idEvento}/participantes)
+    final url = Uri.parse('$_baseUrl/eventos/$idEvento/participantes');
     final response = await http.post(url, headers: _getAuthHeaders(), body: jsonEncode({
-      'idEvento': idEvento,
       'email': email,
-      // Convertimos el rol a mayúsculas para coincidir con los valores esperados por tu Backend ('JURADO', etc.)
       'rol': rol.toUpperCase(), 
     }));
     if (response.statusCode != 200 && response.statusCode != 201) throw Exception('Error al asignar participante');

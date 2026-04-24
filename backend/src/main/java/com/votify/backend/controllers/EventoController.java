@@ -29,14 +29,17 @@ public class EventoController {
     @GetMapping
     // Añadimos @RequestParam para recibir opcionalmente la ID de quien hace la petición
     public ResponseEntity<List<EventoDTO>> obtenerEventos(@RequestParam(required = false) Long idUsuario) {
+        System.out.println("-> Solicitud GET /eventos recibida. Param idUsuario = " + idUsuario);
         List<EventoDTO> lista = eventoService.obtenerTodosLosEventosConRol(idUsuario); 
         return ResponseEntity.ok(lista);
     }
 
     // CREAR UN EVENTO (Llega por POST)
     @PostMapping
-    public ResponseEntity<Evento> crearEvento(@RequestBody Evento eventoCrudo) {
-        Evento eventoCreado = eventoService.crearEvento(eventoCrudo);
+    // Añadimos el idUsuario como parámetro para saber quién lo está creando
+    public ResponseEntity<Evento> crearEvento(@RequestParam(required = false) Long idUsuario, @RequestBody Evento eventoCrudo) {
+        System.out.println("-> Solicitud POST /eventos (CREAR) recibida. Param idUsuario = " + idUsuario);
+        Evento eventoCreado = eventoService.crearEvento(eventoCrudo, idUsuario);
         return ResponseEntity.ok(eventoCreado);
     }
 

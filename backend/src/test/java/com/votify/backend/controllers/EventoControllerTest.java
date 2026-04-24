@@ -70,7 +70,7 @@ public class EventoControllerTest {
         Evento e = new Evento();
         e.setNombre("Original");
         e.setDescripcion("Original");
-        e = eventoService.crearEvento(e);
+        e = eventoService.crearEvento(e, null);
 
         String jsonEdit = """
                 {
@@ -90,7 +90,7 @@ public class EventoControllerTest {
         Evento e = new Evento();
         e.setNombre("Evento en Proceso");
         e.setEstado("EN_PROCESO");
-        e = eventoService.crearEvento(e);
+        e = eventoService.crearEvento(e, null);
 
         String jsonIntentoCambio = """
                 {
@@ -109,7 +109,7 @@ public class EventoControllerTest {
         Evento e = new Evento();
         e.setNombre("A borrar");
         e.setEstado("CREADO");
-        e = eventoService.crearEvento(e);
+        e = eventoService.crearEvento(e, null);
 
         mockMvc.perform(delete("/api/eventos/" + e.getId()))
                .andExpect(status().isNoContent());
@@ -120,7 +120,7 @@ public class EventoControllerTest {
         Evento e = new Evento();
         e.setNombre("Evento Marchando");
         e.setEstado("EN_PROCESO");
-        e = eventoService.crearEvento(e);
+        e = eventoService.crearEvento(e, null);
 
         mockMvc.perform(delete("/api/eventos/" + e.getId()))
                .andExpect(status().isNoContent());
@@ -137,7 +137,7 @@ public class EventoControllerTest {
     public void ut20_deberiaConfigurarParametrosYReglasDelEvento() throws Exception {
         Evento evento = new Evento();
         evento.setNombre("Evento para configurar");
-        evento = eventoService.crearEvento(evento);
+        evento = eventoService.crearEvento(evento, null);
 
         String jsonConfig = """
                 {
@@ -161,7 +161,7 @@ public class EventoControllerTest {
 
         Evento evento = new Evento();
         evento.setNombre("Evento UT20 Roles");
-        evento = eventoService.crearEvento(evento);
+        evento = eventoService.crearEvento(evento, null);
 
         Usuario usuario = new Usuario();
         usuario.setNombre("Juan Jurado");
@@ -188,7 +188,7 @@ public class EventoControllerTest {
     public void ut20_noDeberiaPermitirDuplicarUsuarioEnMismoEvento() throws Exception {
         Evento evento = new Evento();
         evento.setNombre("Evento Control");
-        evento = eventoService.crearEvento(evento);
+        evento = eventoService.crearEvento(evento, null);
         
         Usuario usuario = new Usuario();
         usuario.setNombre("Usuario Control");

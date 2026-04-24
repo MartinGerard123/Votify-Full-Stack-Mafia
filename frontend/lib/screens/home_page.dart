@@ -225,11 +225,13 @@ class _HomePageState extends State<HomePage> {
             child: DataTable(
               columns: const [
                 DataColumn(label: Text('Nombre')),
+                DataColumn(label: Text('Mi Rol')),
                 DataColumn(label: Text('Estado')),
                 DataColumn(label: Text('Acciones')),
               ],
               rows: eventosFiltrados.map((evento) => DataRow(cells: [
                 DataCell(Text(evento.nombre)),
+                DataCell(Text(evento.rolUsuario ?? 'PUBLICO', style: const TextStyle(fontWeight: FontWeight.bold))),
                 DataCell(_buildBadgeEstado(evento.estado)),
                 DataCell(Row(
                   children: _buildAccionesPorRol(evento, context),
@@ -272,30 +274,53 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<Widget> _buildAccionesPorRol(EventoDTO evento, BuildContext context) {
-    final String rol = evento.rolUsuario ?? 'PUBLICO'; 
+    // Convertimos a mayúsculas por si acaso el backend envía 'Organizador' en minúsculas
+    final String rol = (evento.rolUsuario ?? 'PUBLICO').toUpperCase(); 
 
     List<Widget> acciones = [];
 
-    // 1. Acciones para TODOS (Público, Participante, Jurado, Organizador)
-    // Podrán entrar al evento para ver proyectos, y según su rol dentro veremos si votan o no.
-    acciones.add(
-      IconButton(
-        icon: const Icon(Icons.how_to_vote, color: Colors.green),
-        tooltip: 'Ver Proyectos y Votar',
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ProyectosEventoScreen(
-                idEvento: evento.id, 
-                nombreEvento: evento.nombre,
-                estadoEvento: evento.estado ?? 'CREADO',
+    // 1. Acciones de visualización de proyectos según el rol
+    if (rol != 'ORGANIZADOR') {
+      // Público, Participante y Jurado ven el botón de votar
+      acciones.add(
+        IconButton(
+          icon: const Icon(Icons.how_to_vote, color: Colors.green),
+          tooltip: 'Ver Proyectos y Votar',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProyectosEventoScreen(
+                  idEvento: evento.id, 
+                  nombreEvento: evento.nombre,
+                  estadoEvento: evento.estado ?? 'CREADO',
+                ),
               ),
-            ),
-          );
-        },
-      ),
-    );
+            );
+          },
+        ),
+      );
+    } else {
+      // El Organizador no vota. Solo ve un ojo para consultar los proyectos
+      acciones.add(
+        IconButton(
+          icon: const Icon(Icons.visibility, color: Colors.green),
+          tooltip: 'Ver Proyectos',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProyectosEventoScreen(
+                  idEvento: evento.id, 
+                  nombreEvento: evento.nombre,
+                  estadoEvento: evento.estado ?? 'CREADO',
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
 
     // 2. Acciones específicas del ORGANIZADOR
     if (rol == 'ORGANIZADOR') {

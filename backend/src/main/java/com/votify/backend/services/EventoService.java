@@ -3,6 +3,7 @@ package com.votify.backend.services;
 import java.util.List; 
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.stereotype.Service;
 
@@ -60,11 +61,18 @@ public class EventoService {
     }
 
     // REGLA DE CREACIÓN
-    public Evento crearEvento(Evento evento) {
+    @Transactional
+    public Evento crearEvento(Evento evento, Long idUsuario) {
         Evento eventoEnsamblado = eventoFactory.fabricarEventoNuevo(evento);
         eventoEnsamblado.setFechaInicioVotacion(evento.getFechaInicioVotacion());
         eventoEnsamblado.setFechaFinVotacion(evento.getFechaFinVotacion());
-        return eventoRepository.save(eventoEnsamblado);
+        Evento eventoGuardado = eventoRepository.save(eventoEnsamblado);
+        
+        // Asignamos automáticamente el rol de ORGANIZADOR al creador
+        if (idUsuario != null) {
+            asignarRolParticipante(eventoGuardado.getId(), idUsuario, Rol.ORGANIZADOR);
+        }
+        return eventoGuardado;
     }
 
     // REGLA DE ELIMINACIÓN/CANCELACIÓN
