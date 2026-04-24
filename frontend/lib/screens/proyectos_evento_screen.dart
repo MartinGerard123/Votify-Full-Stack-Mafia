@@ -58,22 +58,36 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     }
   }
 
-  bool _usuarioPuedeVotar() {
-    // El Organizador nunca vota. El Jurado y Participantes siempre pueden.
+  bool _puedeVerInterfazVotacion() {
+    // Comprueba si el usuario tiene algún tipo de permiso para ver el panel de votación
     if (widget.rolUsuario == 'ORGANIZADOR') return false;
-    if (widget.rolUsuario != 'PUBLICO') return true;
-    return widget.estadoEvento == 'ACTIVO'; // Público solo si está activo
+    if (widget.rolUsuario == 'PUBLICO' && widget.estadoEvento != 'ACTIVO') return false;
+    return true;
+  }
+
+  bool _puedeVotarEnCategoriaActual() {
+    if (!_puedeVerInterfazVotacion() || _votacionSeleccionada == null) return false;
+
+    // El Jurado solo puede votar en categorías de Votación Experta
+    if (widget.rolUsuario == 'JURADO') {
+      return _votacionSeleccionada!.votacionExperta;
+    } 
+    // Participantes y Público solo pueden votar en Votación Popular
+    else if (widget.rolUsuario == 'PARTICIPANTE' || widget.rolUsuario == 'PUBLICO') {
+      return _votacionSeleccionada!.votacionPopular;
+    }
+    
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    // Calculamos si puede votar desde el principio para adaptar toda la pantalla
-    final puedeVotar = _usuarioPuedeVotar();
+    final mostrarInterfaz = _puedeVerInterfazVotacion();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
       appBar: AppBar(
-        title: Text(puedeVotar ? 'Votar: ${widget.nombreEvento}' : 'Proyectos: ${widget.nombreEvento}'),
+        title: Text(mostrarInterfaz ? 'Votar: ${widget.nombreEvento}' : 'Proyectos: ${widget.nombreEvento}'),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 1,
@@ -81,7 +95,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
       body: Column(
         children: [
           // Si no puede votar, ocultamos el contenedor de selección de categoría entero
-          if (puedeVotar)
+          if (mostrarInterfaz)
             Container(
               padding: const EdgeInsets.all(20),
               color: Colors.white,
@@ -114,7 +128,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
               ),
             ),
             
-          if (puedeVotar)
+          if (mostrarInterfaz)
             const SizedBox(height: 10),
 
           Expanded(
@@ -159,8 +173,8 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                               ),
                             ),
                             
-                            // Si puede votar, le mostramos el botón Votar a la derecha. Si no, nada.
-                            if (puedeVotar) ...[
+                            // Mostramos el botón de votar solo si tiene permiso en ESTA categoría
+                            if (_puedeVotarEnCategoriaActual()) ...[
                               const SizedBox(width: 15),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
@@ -185,6 +199,24 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                 icon: const Icon(Icons.how_to_vote, size: 18),
                                 label: const Text('Votar'),
                               )
+                          ] else if (mostrarInterfaz && _votacionSeleccionada != null) ...[
+                            // Si tiene la interfaz abierta pero no puede votar en esta categoría concreta
+                            const SizedBox(width: 15),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(8)
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.lock, color: Colors.grey, size: 16),
+                                  SizedBox(width: 5),
+                                  Text('No autorizado', style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold))
+                                ],
+                              ),
+                            )
                             ]
                           ],
                         ),
