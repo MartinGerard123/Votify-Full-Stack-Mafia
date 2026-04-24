@@ -51,4 +51,22 @@ public class AuthFacade {
         // 3. Guardar en la base de datos
         usuarioRepository.save(nuevoUsuario);
     }
+
+    public void updateProfile(Long idUsuario, String nombre, String rawPassword, String avatarUrl) {
+        // 1. Buscar el usuario actual
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        // 2. Actualizar datos básicos
+        usuario.setNombre(nombre);
+        usuario.setAvatarUrl(avatarUrl);
+
+        // 3. Solo actualizar contraseña si se ha proporcionado una nueva
+        if (rawPassword != null && !rawPassword.trim().isEmpty()) {
+            usuario.setPassword(rawPassword);
+        }
+
+        // 4. Guardar cambios
+        usuarioRepository.save(usuario);
+    }
 }

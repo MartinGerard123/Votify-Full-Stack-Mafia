@@ -6,13 +6,15 @@ class SessionManager {
   static int? idUsuario;
   static String? nombre;
   static String? token;
+  static String? avatarUrl;
 
   // Solo guardamos datos globales del usuario al hacer login.
-  static Future<void> login(int idU, String n, String t) async {
+  static Future<void> login(int idU, String n, String t, {String? avatar}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('idUsuario', idU);
     await prefs.setString('nombre', n);
     await prefs.setString('token', t);
+    if (avatar != null) await prefs.setString('avatarUrl', avatar);
 
     _loadFromPrefs(prefs);
   }
@@ -25,6 +27,7 @@ class SessionManager {
     idUsuario = null;
     nombre = null;
     token = null;
+    avatarUrl = null;
   }
 
   // Método útil para comprobar si ya hay sesión al iniciar la app
@@ -41,5 +44,6 @@ class SessionManager {
     idUsuario = prefs.getInt('idUsuario');
     nombre = prefs.getString('nombre');
     token = prefs.getString('token');
+    avatarUrl = prefs.getString('avatarUrl');
   }
 }

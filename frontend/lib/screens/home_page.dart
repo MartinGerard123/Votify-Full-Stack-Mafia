@@ -11,6 +11,7 @@ import 'RegistrarProyectoScreen.dart';
 import 'VerComentariosScreen.dart';
 import 'RegistrarCompetidorScreen.dart';
 import 'AsociarEventoScreen.dart';
+import 'profile_screen.dart'; // Importamos la nueva pantalla
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -142,7 +143,24 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(width: 20),
-          const CircleAvatar(backgroundImage: NetworkImage('https://picsum.photos/200')),
+          InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              ).then((_) {
+                // Recargamos la cabecera por si el usuario cambió su nombre o foto
+                setState(() {});
+              });
+            },
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: Colors.blue.shade100,
+              backgroundImage: SessionManager.avatarUrl != null && SessionManager.avatarUrl!.isNotEmpty
+                  ? NetworkImage(SessionManager.avatarUrl!)
+                  : const NetworkImage('https://ui-avatars.com/api/?name=User&background=random'),
+            ),
+          ),
         ],
       ),
     );

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'session_manager.dart';
 
 class AuthService {
   // Usa localhost si pruebas en la Web. 
@@ -52,6 +53,31 @@ class AuthService {
       if (response.statusCode != 200 && response.statusCode != 201) {
         print('Error del servidor: ${response.statusCode} - ${response.body}');
         throw Exception('El correo ya está en uso o hubo un error en el servidor');
+      }
+    } catch (e) {
+      throw Exception('Fallo de red: $e');
+    }
+  }
+
+  Future<void> updateProfile(int idUsuario, String nombre, String? newPassword, String? avatarUrl) async {
+    final url = Uri.parse('$_baseUrl/usuarios/$idUsuario');
+    
+    try {
+      final response = await http.put(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${SessionManager.token}'
+        },
+        body: jsonEncode({
+          'nombre': nombre,
+          'password': newPassword, // Puede ser nulo si no quiere cambiarla
+          'avatarUrl': avatarUrl,
+        }),
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception('Error al actualizar el perfil');
       }
     } catch (e) {
       throw Exception('Fallo de red: $e');
