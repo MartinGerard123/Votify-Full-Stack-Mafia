@@ -3,9 +3,7 @@ import 'package:http/http.dart' as http;
 import 'session_manager.dart';
 
 class AuthService {
-  // Usa localhost si pruebas en la Web. 
-  // Usa 10.0.2.2 si pruebas en un Emulador de Android.
-  // Usa la IP de tu PC (ej: 192.168.1.X) si pruebas en un dispositivo físico.
+  // ATENCIÓN: Si usas Emulador Android, cambia localhost por 10.0.2.2
   final String _baseUrl = 'http://localhost:8080/api'; 
 
   Future<Map<String, dynamic>> login(String email, String password) async {
@@ -24,15 +22,10 @@ class AuthService {
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
-        // Imprime el error que devuelve Spring Boot
-        print('Error del servidor: ${response.statusCode} - ${response.body}');
-        throw Exception('Credenciales incorrectas o error en el servidor');
+        throw Exception('Credenciales incorrectas o usuario no registrado.');
       }
     } catch (e) {
-      // Imprime el error si Flutter ni siquiera puede llegar a Spring Boot
-      print('Error de conexión grave: $e');
-      // Lanza el error para que la pantalla de login lo vea
-      throw Exception('Fallo de red: $e');
+      throw Exception('Problema de conexión con el servidor: $e');
     }
   }
 
@@ -51,11 +44,10 @@ class AuthService {
       );
 
       if (response.statusCode != 200 && response.statusCode != 201) {
-        print('Error del servidor: ${response.statusCode} - ${response.body}');
-        throw Exception('El correo ya está en uso o hubo un error en el servidor');
+        throw Exception('El correo ya está en uso o hubo un error.');
       }
     } catch (e) {
-      throw Exception('Fallo de red: $e');
+      throw Exception('Problema de conexión con el servidor: $e');
     }
   }
 
@@ -71,16 +63,16 @@ class AuthService {
         },
         body: jsonEncode({
           'nombre': nombre,
-          'password': newPassword, // Puede ser nulo si no quiere cambiarla
+          'password': newPassword,
           'avatarUrl': avatarUrl,
         }),
       );
 
       if (response.statusCode != 200) {
-        throw Exception('Error al actualizar el perfil');
+        throw Exception('Error al actualizar el perfil en el servidor');
       }
     } catch (e) {
-      throw Exception('Fallo de red: $e');
+      throw Exception('Problema de conexión con el servidor: $e');
     }
   }
 }

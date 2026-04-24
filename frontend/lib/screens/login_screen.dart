@@ -45,6 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
           response['user']['id'] as int,
           response['user']['name'] as String,
           response['token'] as String,
+          avatar: response['user']['avatarUrl'] as String?,
         );
 
         if (mounted) {
@@ -55,7 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       } catch (e) {
         setState(() {
-          _errorMessage = 'Error: Credenciales incorrectas o problema de conexión.';
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
         });
       } finally {
         setState(() {

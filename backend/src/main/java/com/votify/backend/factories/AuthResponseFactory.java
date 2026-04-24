@@ -13,6 +13,7 @@ public class AuthResponseFactory {
         Map<String, Object> userData = new HashMap<>();
         userData.put("id", usuario.getId());
         userData.put("name", usuario.getNombre());
+        userData.put("avatarUrl", usuario.getAvatarUrl()); 
 
         return new AuthResponse(token, userData);
     }
