@@ -17,9 +17,11 @@
         private RankingService rankingService;
 
         @GetMapping("/{idVotacion}/ranking")
-        public ResponseEntity<List<RankingDTO>> obtenerRankingDelEvento(@PathVariable Long idVotacion) {
+        public ResponseEntity<List<RankingDTO>> obtenerRankingDelEvento(
+                @PathVariable Long idVotacion,
+                @RequestParam(required = false) String filtro) {
             
-            List<RankingDTO> rankingFinal = rankingService.calcularRanking(idVotacion);
+            List<RankingDTO> rankingFinal = rankingService.calcularRanking(idVotacion, filtro);
             
             return ResponseEntity.ok(rankingFinal);
         }
