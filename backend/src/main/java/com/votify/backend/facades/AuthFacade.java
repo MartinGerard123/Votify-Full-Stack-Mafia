@@ -4,7 +4,6 @@ import com.votify.backend.factories.AuthResponseFactory;
 import com.votify.backend.models.Usuario;
 import com.votify.backend.models.dto.AuthResponse;
 import com.votify.backend.repositories.UsuarioRepository;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
@@ -13,12 +12,10 @@ import java.util.UUID;
 public class AuthFacade {
 
     private final UsuarioRepository usuarioRepository;
-    private final PasswordEncoder passwordEncoder;
     private final AuthResponseFactory authResponseFactory;
 
-    public AuthFacade(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, AuthResponseFactory authResponseFactory) {
+    public AuthFacade(UsuarioRepository usuarioRepository, AuthResponseFactory authResponseFactory) {
         this.usuarioRepository = usuarioRepository;
-        this.passwordEncoder = passwordEncoder;
         this.authResponseFactory = authResponseFactory;
     }
 
@@ -27,7 +24,7 @@ public class AuthFacade {
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Credenciales inválidas"));
 
-        // 2. Verificar la contraseña en texto plano (Versión simplificada)
+        // 2. Verificar la contraseña en texto plano
         if (!rawPassword.equals(usuario.getPassword())) {
             throw new RuntimeException("Credenciales inválidas");
         }
@@ -37,5 +34,21 @@ public class AuthFacade {
 
         // 4. Delegar la creación de la respuesta a nuestra fábrica
         return authResponseFactory.createResponse(usuario, token);
+    }
+
+    public void register(String nombre, String email, String rawPassword) {
+        // 1. Comprobar si el email ya existe
+        if (usuarioRepository.findByEmail(email).isPresent()) {
+            throw new RuntimeException("El correo ya está en uso");
+        }
+
+        // 2. Crear el nuevo usuario
+        Usuario nuevoUsuario = new Usuario();
+        nuevoUsuario.setNombre(nombre);
+        nuevoUsuario.setEmail(email);
+        nuevoUsuario.setPassword(rawPassword); // Guardamos en texto plano
+
+        // 3. Guardar en la base de datos
+        usuarioRepository.save(nuevoUsuario);
     }
 }

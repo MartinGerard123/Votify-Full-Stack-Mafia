@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/session_manager.dart';
-import '../services/auth_service.dart'; // Asumimos que crearás este servicio
+import '../services/auth_service.dart';
 import 'home_page.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -127,7 +128,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       const Text("¿No tienes una cuenta?"),
                       TextButton(
                         onPressed: () {
-                          // TODO: Navegar a la pantalla de registro
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const RegisterScreen(),
+                            ),
+                          );
                         },
                         child: const Text("Regístrate"),
                       ),

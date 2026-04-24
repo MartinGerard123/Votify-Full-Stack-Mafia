@@ -34,4 +34,27 @@ class AuthService {
       throw Exception('Fallo de red: $e');
     }
   }
+
+  Future<void> register(String nombre, String email, String password) async {
+    final url = Uri.parse('$_baseUrl/register');
+    
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'nombre': nombre,
+          'email': email,
+          'password': password,
+        }),
+      );
+
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        print('Error del servidor: ${response.statusCode} - ${response.body}');
+        throw Exception('El correo ya está en uso o hubo un error en el servidor');
+      }
+    } catch (e) {
+      throw Exception('Fallo de red: $e');
+    }
+  }
 }
