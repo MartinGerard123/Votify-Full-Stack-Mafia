@@ -263,24 +263,26 @@ class _HomePageState extends State<HomePage> {
 
     List<Widget> acciones = [];
 
-    // Botón de Rankings para todos los eventos y roles
-    acciones.add(
-      IconButton(
-        icon: const Icon(Icons.emoji_events, color: Colors.orange),
-        tooltip: 'Ver Rankings',
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => RankingScreen(
-                idEvento: evento.id,
-                nombreEvento: evento.nombre,
+    // Botón de Rankings SOLO si el evento ha finalizado
+    if (evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO') {
+      acciones.add(
+        IconButton(
+          icon: const Icon(Icons.emoji_events, color: Colors.orange),
+          tooltip: 'Ver Rankings',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => RankingScreen(
+                  idEvento: evento.id,
+                  nombreEvento: evento.nombre,
+                ),
               ),
-            ),
-          );
-        },
-      ),
-    );
+            );
+          },
+        ),
+      );
+    }
 
     // 1. Acciones de visualización de proyectos según el rol
     if (rol == 'ORGANIZADOR') {
