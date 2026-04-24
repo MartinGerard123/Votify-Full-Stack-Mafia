@@ -27,7 +27,12 @@ class EventoService {
   }
 
   Future<List<EventoDTO>> obtenerTodos() async {
-    final url = Uri.parse('$_baseUrl/eventos');
+    final idUsuario = SessionManager.idUsuario;
+    // Si tenemos el ID del usuario en sesión, lo adjuntamos para que el backend nos devuelva su rol específico
+    final String urlString = idUsuario != null 
+        ? '$_baseUrl/eventos?idUsuario=$idUsuario' 
+        : '$_baseUrl/eventos';
+    final url = Uri.parse(urlString);
     final headers = _getAuthHeaders();
 
     final response = await http.get(url, headers: headers);

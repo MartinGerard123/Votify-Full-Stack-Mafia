@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import com.votify.backend.models.ParticipanteResponseDTO;
 import com.votify.backend.models.Rol;
 import com.votify.backend.models.ParticipanteEvento;
+import com.votify.backend.models.dto.EventoDTO;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,8 +27,9 @@ public class EventoController {
 
     // OBTENER TODOS LOS EVENTOS (Llega por GET)
     @GetMapping
-    public ResponseEntity<List<Evento>> obtenerEventos() {
-        List<Evento> lista = eventoService.obtenerTodosLosEventos(); 
+    // Añadimos @RequestParam para recibir opcionalmente la ID de quien hace la petición
+    public ResponseEntity<List<EventoDTO>> obtenerEventos(@RequestParam(required = false) Long idUsuario) {
+        List<EventoDTO> lista = eventoService.obtenerTodosLosEventosConRol(idUsuario); 
         return ResponseEntity.ok(lista);
     }
 
@@ -124,7 +126,6 @@ public class EventoController {
             case "jurado" -> Rol.JURADO;
             case "participante" -> Rol.PARTICIPANTE;
             case "publico", "público" -> Rol.PUBLICO;
-            case "administrador" -> Rol.ADMINISTRADOR;
             default -> throw new IllegalArgumentException("Rol desconocido: " + rolRaw);
         };
     }

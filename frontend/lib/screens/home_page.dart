@@ -232,100 +232,7 @@ class _HomePageState extends State<HomePage> {
                 DataCell(Text(evento.nombre)),
                 DataCell(_buildBadgeEstado(evento.estado)),
                 DataCell(Row(
-                  children: [
-                    // 🔥 CAMBIO PRINCIPAL: Ahora entra Jurado Y Participante
-                      IconButton(
-                        icon: const Icon(Icons.how_to_vote, color: Colors.green),
-                        tooltip: 'Ver Proyectos y Votar',
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ProyectosEventoScreen(
-                                idEvento: evento.id, 
-                                nombreEvento: evento.nombre,
-                                estadoEvento: evento.estado ?? 'CREADO',
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-
-                      IconButton(
-                        icon: const Icon(Icons.edit, color: Colors.blue),
-                          onPressed: () { 
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => EditEventScreen(idEvento: evento.id),
-                            ),
-                          ).then((_) {
-                            setState(() {
-                              _futureEventos = _eventoService.obtenerTodos();
-                            });
-                          }); 
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete, color: Colors.red),
-                        onPressed: () => _confirmarBorrado(context, evento.id),
-                      ),
-
-                        IconButton(
-                        icon: const Icon(Icons.add_box, color: Colors.blue),
-                        tooltip: 'Registrar Proyecto',
-                       onPressed: () {
-                        Navigator.push(
-                         context,
-                         MaterialPageRoute(
-                          builder: (context) => RegistrarProyectoScreen(
-                            idEvento: evento.id,
-                            nombreEvento: evento.nombre,
-                          ),
-                          ),
-                            );
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.comment, color: Colors.purple),
-                          tooltip: 'Ver Comentarios',
-                          onPressed: () {
-                            Navigator.push(
-                            context,
-                             MaterialPageRoute(
-                              builder: (context) => VerComentariosScreen(
-                              idProyecto: evento.id,
-                              tituloProyecto: evento.nombre,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.group_add, color: Colors.teal),
-                        tooltip: 'Unirse a Proyecto',
-                        onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const RegistrarCompetidorScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                      IconButton(
-                        icon: const Icon(Icons.event_available, color: Colors.orange),
-                        tooltip: 'Unirse a Evento',
-                        onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const AsociarEventoScreen(),
-                              ),
-                            );
-                          },
-                      ),
-                  ],
+                  children: _buildAccionesPorRol(evento, context),
                 )),
               ])).toList(),
             ),
@@ -362,6 +269,102 @@ class _HomePageState extends State<HomePage> {
       child: Text(estado ?? 'CREADO', 
         style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
     );
+  }
+
+  List<Widget> _buildAccionesPorRol(EventoDTO evento, BuildContext context) {
+    final String rol = evento.rolUsuario ?? 'PUBLICO'; 
+
+    List<Widget> acciones = [];
+
+    // 1. Acciones para TODOS (Público, Participante, Jurado, Organizador)
+    // Podrán entrar al evento para ver proyectos, y según su rol dentro veremos si votan o no.
+    acciones.add(
+      IconButton(
+        icon: const Icon(Icons.how_to_vote, color: Colors.green),
+        tooltip: 'Ver Proyectos y Votar',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ProyectosEventoScreen(
+                idEvento: evento.id, 
+                nombreEvento: evento.nombre,
+                estadoEvento: evento.estado ?? 'CREADO',
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    // 2. Acciones específicas del ORGANIZADOR
+    if (rol == 'ORGANIZADOR') {
+      acciones.add(
+        IconButton(
+          icon: const Icon(Icons.edit, color: Colors.blue),
+          tooltip: 'Editar Evento y Participantes',
+          onPressed: () { 
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => EditEventScreen(idEvento: evento.id),
+              ),
+            ).then((_) {
+              setState(() {
+                _futureEventos = _eventoService.obtenerTodos();
+              });
+            }); 
+          },
+        ),
+      );
+      acciones.add(
+        IconButton(
+          icon: const Icon(Icons.delete, color: Colors.red),
+          tooltip: 'Eliminar Evento',
+          onPressed: () => _confirmarBorrado(context, evento.id),
+        ),
+      );
+      acciones.add(
+        IconButton(
+          icon: const Icon(Icons.comment, color: Colors.purple),
+          tooltip: 'Ver Comentarios',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => VerComentariosScreen(
+                  idProyecto: evento.id,
+                  tituloProyecto: evento.nombre,
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    // 3. Acciones específicas del PARTICIPANTE
+    if (rol == 'PARTICIPANTE') {
+      acciones.add(
+        IconButton(
+          icon: const Icon(Icons.add_box, color: Colors.blue),
+          tooltip: 'Registrar Proyecto',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => RegistrarProyectoScreen(
+                  idEvento: evento.id,
+                  nombreEvento: evento.nombre,
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    return acciones;
   }
 
   void _confirmarBorrado(BuildContext context, int id) {
