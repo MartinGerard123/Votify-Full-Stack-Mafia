@@ -280,27 +280,7 @@ class _HomePageState extends State<HomePage> {
     List<Widget> acciones = [];
 
     // 1. Acciones de visualización de proyectos según el rol
-    if (rol != 'ORGANIZADOR') {
-      // Público, Participante y Jurado ven el botón de votar
-      acciones.add(
-        IconButton(
-          icon: const Icon(Icons.how_to_vote, color: Colors.green),
-          tooltip: 'Ver Proyectos y Votar',
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ProyectosEventoScreen(
-                  idEvento: evento.id, 
-                  nombreEvento: evento.nombre,
-                  estadoEvento: evento.estado ?? 'CREADO',
-                ),
-              ),
-            );
-          },
-        ),
-      );
-    } else {
+    if (rol == 'ORGANIZADOR') {
       // El Organizador no vota. Solo ve un ojo para consultar los proyectos
       acciones.add(
         IconButton(
@@ -320,6 +300,58 @@ class _HomePageState extends State<HomePage> {
           },
         ),
       );
+    } else {
+      // Lógica para JURADO, PARTICIPANTE y PÚBLICO
+      // Comprobamos si la votación está activa validando las fechas
+      bool votacionActiva = false;
+      if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
+        final ahora = DateTime.now();
+        votacionActiva = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
+      }
+
+      // El Jurado y Participante siempre ven el botón de votar. El Público SOLO si la votación está activa.
+      bool puedeVotar = (rol != 'PUBLICO') || votacionActiva;
+
+      if (puedeVotar) {
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.how_to_vote, color: Colors.green),
+            tooltip: 'Ver Proyectos y Votar',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ProyectosEventoScreen(
+                    idEvento: evento.id, 
+                    nombreEvento: evento.nombre,
+                    estadoEvento: evento.estado ?? 'CREADO',
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      } else {
+        // Público con votación cerrada (Solo mira, no vota)
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.visibility, color: Colors.grey),
+            tooltip: 'Ver Proyectos (Votación Cerrada)',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ProyectosEventoScreen(
+                    idEvento: evento.id, 
+                    nombreEvento: evento.nombre,
+                    estadoEvento: evento.estado ?? 'CREADO',
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      }
     }
 
     // 2. Acciones específicas del ORGANIZADOR
