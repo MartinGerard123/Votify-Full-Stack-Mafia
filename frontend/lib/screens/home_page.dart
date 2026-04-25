@@ -24,6 +24,8 @@ class _HomePageState extends State<HomePage> {
   final _eventoService = EventoService(); 
   final TextEditingController _searchController = TextEditingController();
   late Future<List<EventoDTO>> _futureEventos;
+  int? _sortColumnIndex;
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -198,6 +200,27 @@ class _HomePageState extends State<HomePage> {
           return Center(child: Text(textoBusqueda.isEmpty ? "No hay eventos en la base de datos." : "No se encontraron eventos con ese nombre."));
         }
 
+        // Ordenamos la lista filtrada si hay alguna columna seleccionada
+        if (_sortColumnIndex != null) {
+          eventosFiltrados.sort((a, b) {
+            int result;
+            switch (_sortColumnIndex) {
+              case 0: // Nombre
+                result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+                break;
+              case 1: // Mi Rol
+                result = (a.rolUsuario ?? 'PUBLICO').compareTo(b.rolUsuario ?? 'PUBLICO');
+                break;
+              case 2: // Estado
+                result = (a.estado ?? 'CREADO').compareTo(b.estado ?? 'CREADO');
+                break;
+              default:
+                result = 0;
+            }
+            return _sortAscending ? result : -result;
+          });
+        }
+
         return Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -206,11 +229,28 @@ class _HomePageState extends State<HomePage> {
           ),
           child: SingleChildScrollView(
             child: DataTable(
-              columns: const [
-                DataColumn(label: Text('Nombre')),
-                DataColumn(label: Text('Mi Rol')),
-                DataColumn(label: Text('Estado')),
-                DataColumn(label: Text('Acciones')),
+              sortColumnIndex: _sortColumnIndex,
+              sortAscending: _sortAscending,
+              columns: [
+                DataColumn(
+                  label: const Text('Nombre'),
+                  onSort: (columnIndex, ascending) {
+                    setState(() { _sortColumnIndex = columnIndex; _sortAscending = ascending; });
+                  },
+                ),
+                DataColumn(
+                  label: const Text('Mi Rol'),
+                  onSort: (columnIndex, ascending) {
+                    setState(() { _sortColumnIndex = columnIndex; _sortAscending = ascending; });
+                  },
+                ),
+                DataColumn(
+                  label: const Text('Estado'),
+                  onSort: (columnIndex, ascending) {
+                    setState(() { _sortColumnIndex = columnIndex; _sortAscending = ascending; });
+                  },
+                ),
+                const DataColumn(label: Text('Acciones')),
               ],
               rows: eventosFiltrados.map((evento) => DataRow(cells: [
                 DataCell(Text(evento.nombre)),
