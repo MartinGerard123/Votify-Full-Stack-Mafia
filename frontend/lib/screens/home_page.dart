@@ -409,7 +409,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     // 3. Acciones específicas del PARTICIPANTE
-    if (rol == 'PARTICIPANTE') {
+    if (rol == 'PARTICIPANTE' && evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
       acciones.add(
         IconButton(
           icon: const Icon(Icons.add_box, color: Colors.blue),
