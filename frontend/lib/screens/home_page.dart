@@ -227,8 +227,13 @@ class _HomePageState extends State<HomePage> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.black12),
           ),
-          child: SingleChildScrollView(
-            child: DataTable(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(11),
+            child: SingleChildScrollView(
+              child: DataTable(
+                headingRowColor: MaterialStateProperty.all(Colors.grey.shade100),
+                headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87, fontSize: 15),
+                dividerThickness: 1.5,
               sortColumnIndex: _sortColumnIndex,
               sortAscending: _sortAscending,
               columns: [
@@ -261,6 +266,7 @@ class _HomePageState extends State<HomePage> {
                 )),
               ])).toList(),
             ),
+          ),
           ),
         );
       },
