@@ -8,7 +8,6 @@ import '../services/evento_service.dart';
 import '../models/EventoDTO.dart';
 import 'RankingScreen.dart'; 
 import 'RegistrarProyectoScreen.dart';
-import 'VerComentariosScreen.dart';
 import 'RegistrarCompetidorScreen.dart';
 import 'AsociarEventoScreen.dart';
 import 'profile_screen.dart'; // Importamos la nueva pantalla
@@ -446,23 +445,6 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       }
-      acciones.add(
-        IconButton(
-          icon: const Icon(Icons.comment, color: Colors.purple),
-          tooltip: 'Ver Comentarios',
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => VerComentariosScreen(
-                  idProyecto: evento.id,
-                  tituloProyecto: evento.nombre,
-                ),
-              ),
-            );
-          },
-        ),
-      );
     }
 
     // 3. Acciones específicas del PARTICIPANTE

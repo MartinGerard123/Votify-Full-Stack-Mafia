@@ -4,6 +4,7 @@ import '../services/session_manager.dart';
 import '../services/RankingService.dart'; 
 import 'panel_evaluacion_screen.dart';
 import '../services/proyecto_service.dart';
+import 'VerComentariosScreen.dart';
 
 class ProyectosEventoScreen extends StatefulWidget {
   final int idEvento;
@@ -172,6 +173,27 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                 ],
                               ),
                             ),
+
+                            // Botón de comentarios visible para todos los roles
+                            // Solo si el evento está ACTIVO o FINALIZADO/TERMINADO
+                            if (widget.estadoEvento == 'ACTIVO' || widget.estadoEvento == 'FINALIZADO' || widget.estadoEvento == 'TERMINADO') ...[
+                              const SizedBox(width: 10),
+                              IconButton(
+                                icon: const Icon(Icons.comment, color: Colors.purple),
+                                tooltip: 'Ver Comentarios',
+                                onPressed: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => VerComentariosScreen(
+                                        idProyecto: p['id'] as int,
+                                        tituloProyecto: p['titulo'] ?? 'Sin título',
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                             
                             // Mostramos el botón de votar solo si tiene permiso en ESTA categoría
                             if (_puedeVotarEnCategoriaActual()) ...[
