@@ -8,7 +8,6 @@ import '../services/evento_service.dart';
 import '../models/EventoDTO.dart';
 import 'RankingScreen.dart'; 
 import 'RegistrarProyectoScreen.dart';
-import 'VerComentariosScreen.dart';
 import 'RegistrarCompetidorScreen.dart';
 import 'AsociarEventoScreen.dart';
 import 'profile_screen.dart'; // Importamos la nueva pantalla
@@ -24,6 +23,8 @@ class _HomePageState extends State<HomePage> {
   final _eventoService = EventoService(); 
   final TextEditingController _searchController = TextEditingController();
   late Future<List<EventoDTO>> _futureEventos;
+  int? _sortColumnIndex;
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -198,19 +199,62 @@ class _HomePageState extends State<HomePage> {
           return Center(child: Text(textoBusqueda.isEmpty ? "No hay eventos en la base de datos." : "No se encontraron eventos con ese nombre."));
         }
 
+        // Ordenamos la lista filtrada si hay alguna columna seleccionada
+        if (_sortColumnIndex != null) {
+          eventosFiltrados.sort((a, b) {
+            int result;
+            switch (_sortColumnIndex) {
+              case 0: // Nombre
+                result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+                break;
+              case 1: // Mi Rol
+                result = (a.rolUsuario ?? 'PUBLICO').compareTo(b.rolUsuario ?? 'PUBLICO');
+                break;
+              case 2: // Estado
+                result = (a.estado ?? 'CREADO').compareTo(b.estado ?? 'CREADO');
+                break;
+              default:
+                result = 0;
+            }
+            return _sortAscending ? result : -result;
+          });
+        }
+
         return Container(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.black12),
           ),
-          child: SingleChildScrollView(
-            child: DataTable(
-              columns: const [
-                DataColumn(label: Text('Nombre')),
-                DataColumn(label: Text('Mi Rol')),
-                DataColumn(label: Text('Estado')),
-                DataColumn(label: Text('Acciones')),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(11),
+            child: SingleChildScrollView(
+              child: DataTable(
+                headingRowColor: MaterialStateProperty.all(Colors.grey.shade100),
+                headingTextStyle: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87, fontSize: 15),
+                dividerThickness: 1.5,
+              sortColumnIndex: _sortColumnIndex,
+              sortAscending: _sortAscending,
+              columns: [
+                DataColumn(
+                  label: const Text('Nombre'),
+                  onSort: (columnIndex, ascending) {
+                    setState(() { _sortColumnIndex = columnIndex; _sortAscending = ascending; });
+                  },
+                ),
+                DataColumn(
+                  label: const Text('Mi Rol'),
+                  onSort: (columnIndex, ascending) {
+                    setState(() { _sortColumnIndex = columnIndex; _sortAscending = ascending; });
+                  },
+                ),
+                DataColumn(
+                  label: const Text('Estado'),
+                  onSort: (columnIndex, ascending) {
+                    setState(() { _sortColumnIndex = columnIndex; _sortAscending = ascending; });
+                  },
+                ),
+                const DataColumn(label: Text('Acciones')),
               ],
               rows: eventosFiltrados.map((evento) => DataRow(cells: [
                 DataCell(Text(evento.nombre)),
@@ -221,6 +265,7 @@ class _HomePageState extends State<HomePage> {
                 )),
               ])).toList(),
             ),
+          ),
           ),
         );
       },
@@ -263,8 +308,15 @@ class _HomePageState extends State<HomePage> {
 
     List<Widget> acciones = [];
 
-    // Botón de Rankings SOLO si el evento ha finalizado
-    if (evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO') {
+    // Botón de Rankings: Organizador ve en ACTIVO/FINALIZADO. Otros solo en FINALIZADO.
+    bool mostrarRanking = false;
+    if (rol == 'ORGANIZADOR') {
+      mostrarRanking = (evento.estado == 'ACTIVO' || evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO');
+    } else {
+      mostrarRanking = (evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO');
+    }
+
+    if (mostrarRanking) {
       acciones.add(
         IconButton(
           icon: const Icon(Icons.emoji_events, color: Colors.orange),
@@ -382,34 +434,21 @@ class _HomePageState extends State<HomePage> {
           },
         ),
       );
-      acciones.add(
-        IconButton(
-          icon: const Icon(Icons.delete, color: Colors.red),
-          tooltip: 'Eliminar Evento',
-          onPressed: () => _confirmarBorrado(context, evento.id),
-        ),
-      );
-      acciones.add(
-        IconButton(
-          icon: const Icon(Icons.comment, color: Colors.purple),
-          tooltip: 'Ver Comentarios',
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => VerComentariosScreen(
-                  idProyecto: evento.id,
-                  tituloProyecto: evento.nombre,
-                ),
-              ),
-            );
-          },
-        ),
-      );
+      
+      // Solo se puede borrar el evento si está en fase de creación
+      if (evento.estado == 'CREADO' || evento.estado == null) {
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.delete, color: Colors.red),
+            tooltip: 'Eliminar Evento',
+            onPressed: () => _confirmarBorrado(context, evento.id),
+          ),
+        );
+      }
     }
 
     // 3. Acciones específicas del PARTICIPANTE
-    if (rol == 'PARTICIPANTE') {
+    if (rol == 'PARTICIPANTE' && evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
       acciones.add(
         IconButton(
           icon: const Icon(Icons.add_box, color: Colors.blue),

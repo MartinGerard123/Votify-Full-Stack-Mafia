@@ -40,6 +40,10 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   String _nuevaMecanica = 'ESTANDAR';
   final TextEditingController _nuevosPuntosController = TextEditingController();
 
+  String? _estadoEvento;
+  bool get _esFinalizado => _estadoEvento == 'FINALIZADO' || _estadoEvento == 'TERMINADO';
+  bool get _esActivo => _estadoEvento == 'ACTIVO';
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +66,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         _descripcionController.text = evento.descripcion ?? '';
         _fechaInicio = evento.fechaInicioVotacion;
         _fechaFin = evento.fechaFinVotacion;
+        _estadoEvento = evento.estado ?? 'CREADO';
       });
     } catch (e) {
       print('Error cargando evento: $e');
@@ -193,9 +198,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 children: [
                   const Text('Datos Principales', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 20),
-                  TextField(controller: _nombreController, onChanged: _onTextoCambiado, decoration: const InputDecoration(labelText: 'Nombre del Evento', border: OutlineInputBorder())),
+                  TextField(controller: _nombreController, enabled: !_esFinalizado, onChanged: _onTextoCambiado, decoration: const InputDecoration(labelText: 'Nombre del Evento', border: OutlineInputBorder())),
                   const SizedBox(height: 20),
-                  TextField(controller: _descripcionController, onChanged: _onTextoCambiado, maxLines: 4, decoration: const InputDecoration(labelText: 'Descripción del Evento', border: OutlineInputBorder())),
+                  TextField(controller: _descripcionController, enabled: !_esFinalizado, onChanged: _onTextoCambiado, maxLines: 4, decoration: const InputDecoration(labelText: 'Descripción del Evento', border: OutlineInputBorder())),
                   const SizedBox(height: 20),
                   const Text("Fechas de votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 10),
@@ -203,7 +208,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => _seleccionarFecha(context, true), 
+                          onPressed: (_esFinalizado || _esActivo) ? null : () => _seleccionarFecha(context, true), 
                           icon: const Icon(Icons.calendar_today, size: 16), 
                           label: Text(_fechaInicio == null 
                             ? 'Inicio' 
@@ -213,7 +218,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => _seleccionarFecha(context, false), 
+                          onPressed: _esFinalizado ? null : () => _seleccionarFecha(context, false), 
                           icon: const Icon(Icons.calendar_today, size: 16), 
                           label: Text(_fechaFin == null 
                             ? 'Fin' 
@@ -240,6 +245,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           const Text('Votaciones del Evento', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           
+          if (!_esFinalizado)
           Card(
             elevation: 2,
             child: Padding(
@@ -392,7 +398,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                               ),
                           ],
                         ),
-                        trailing: IconButton(
+                        trailing: _esFinalizado ? null : IconButton(
                           icon: const Icon(Icons.delete, color: Colors.red),
                           onPressed: () => _confirmarEliminacionVotacion(context, votacion['id']),
                         ),
@@ -412,9 +418,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        SwitchListTile(title: const Text('Permitir autovotación'), subtitle: const Text('Los participantes pueden votar por su propio proyecto.'), value: _permitirAutovoto, onChanged: (val) { setState(() => _permitirAutovoto = val); _guardarReglas(); }),
-        SwitchListTile(title: const Text('Votación anónima'), subtitle: const Text('Oculta el nombre de los votantes.'), value: _votacionAnonima, onChanged: (val) { setState(() => _votacionAnonima = val); _guardarReglas(); }),
-        SwitchListTile(title: const Text('Comentarios obligatorios'), value: _comentariosObligatorios, onChanged: (val) { setState(() => _comentariosObligatorios = val); _guardarReglas(); }),
+        SwitchListTile(title: const Text('Permitir autovotación'), subtitle: const Text('Los participantes pueden votar por su propio proyecto.'), value: _permitirAutovoto, onChanged: _esFinalizado ? null : (val) { setState(() => _permitirAutovoto = val); _guardarReglas(); }),
+        SwitchListTile(title: const Text('Votación anónima'), subtitle: const Text('Oculta el nombre de los votantes.'), value: _votacionAnonima, onChanged: _esFinalizado ? null : (val) { setState(() => _votacionAnonima = val); _guardarReglas(); }),
+        SwitchListTile(title: const Text('Comentarios obligatorios'), value: _comentariosObligatorios, onChanged: _esFinalizado ? null : (val) { setState(() => _comentariosObligatorios = val); _guardarReglas(); }),
       ],
     );
   }
@@ -428,11 +434,12 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('Participantes', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              ElevatedButton.icon(
-                onPressed: () => _mostrarModalAsignar(context),
-                icon: const Icon(Icons.person_add),
-                label: const Text('Asignar Usuario'),
-              ),
+              if (!_esFinalizado)
+                ElevatedButton.icon(
+                  onPressed: () => _mostrarModalAsignar(context),
+                  icon: const Icon(Icons.person_add),
+                  label: const Text('Asignar Usuario'),
+                ),
             ],
           ),
           const SizedBox(height: 20),
@@ -485,7 +492,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                               DropdownMenuItem(value: 'JURADO', child: Text('Jurado')),
                               DropdownMenuItem(value: 'PARTICIPANTE', child: Text('Participante')),
                             ],
-                            onChanged: (String? nuevoRol) async {
+                            onChanged: _esFinalizado ? null : (String? nuevoRol) async {
                               if (nuevoRol != null && nuevoRol != p.rol) {
                                 try {
                                   await _eventoService.actualizarRolParticipante(p.id, nuevoRol);
@@ -500,7 +507,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                             },
                           ),
                         ),
-                        DataCell(IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _confirmarEliminacionParticipante(context, p.id, p.nombreUsuario))),
+                        DataCell(IconButton(icon: Icon(Icons.delete, color: _esFinalizado ? Colors.grey : Colors.red), onPressed: _esFinalizado ? null : () => _confirmarEliminacionParticipante(context, p.id, p.nombreUsuario))),
                       ])).toList(),
                     ),
                   ),
@@ -519,6 +526,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _guardarCambiosGeneral() async {
+    if (_esFinalizado) return;
+
     if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));

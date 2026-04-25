@@ -14,8 +14,7 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
   final _eventoService = EventoService();
   final _emailController = TextEditingController();
   
-  final List<String> _roles = [
-    'Administrador', 
+  final List<String> _roles = [ 
     'Organizador', 
     'Jurado', 
     'Participante'

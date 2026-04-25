@@ -7,6 +7,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 
 @Service
 public class RankingService {
@@ -24,5 +27,17 @@ public class RankingService {
         }
         
         return votoRepository.obtenerRankingSimplificado(idVotacion);
+    }
+
+    public List<Map<String, String>> obtenerComentarios(Long idProyecto) {
+        List<Object[]> resultados = votoRepository.findComentariosByIdProyecto(idProyecto);
+        List<Map<String, String>> comentarios = new ArrayList<>();
+        for (Object[] row : resultados) {
+            Map<String, String> map = new HashMap<>();
+            map.put("categoria", row[0] != null ? row[0].toString() : "Categoría");
+            map.put("comentario", row[1] != null ? row[1].toString() : "");
+            comentarios.add(map);
+        }
+        return comentarios;
     }
 }
