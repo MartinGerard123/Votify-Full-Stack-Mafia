@@ -309,8 +309,15 @@ class _HomePageState extends State<HomePage> {
 
     List<Widget> acciones = [];
 
-    // Botón de Rankings SOLO si el evento ha finalizado
-    if (evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO') {
+    // Botón de Rankings: Organizador ve en ACTIVO/FINALIZADO. Otros solo en FINALIZADO.
+    bool mostrarRanking = false;
+    if (rol == 'ORGANIZADOR') {
+      mostrarRanking = (evento.estado == 'ACTIVO' || evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO');
+    } else {
+      mostrarRanking = (evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO');
+    }
+
+    if (mostrarRanking) {
       acciones.add(
         IconButton(
           icon: const Icon(Icons.emoji_events, color: Colors.orange),
@@ -428,13 +435,17 @@ class _HomePageState extends State<HomePage> {
           },
         ),
       );
-      acciones.add(
-        IconButton(
-          icon: const Icon(Icons.delete, color: Colors.red),
-          tooltip: 'Eliminar Evento',
-          onPressed: () => _confirmarBorrado(context, evento.id),
-        ),
-      );
+      
+      // Solo se puede borrar el evento si está en fase de creación
+      if (evento.estado == 'CREADO' || evento.estado == null) {
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.delete, color: Colors.red),
+            tooltip: 'Eliminar Evento',
+            onPressed: () => _confirmarBorrado(context, evento.id),
+          ),
+        );
+      }
       acciones.add(
         IconButton(
           icon: const Icon(Icons.comment, color: Colors.purple),
