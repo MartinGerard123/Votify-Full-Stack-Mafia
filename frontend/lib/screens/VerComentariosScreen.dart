@@ -2,18 +2,8 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:frontend/models/ComentarioDTO.dart';
 
-class ComentarioDTO {
-  final String evaluador;
-  final String comentario;
-
-  ComentarioDTO({required this.evaluador, required this.comentario});
-
-  factory ComentarioDTO.fromJson(Map<String, dynamic> json) => ComentarioDTO(
-        evaluador: json['evaluador'] ?? 'Evaluador',
-        comentario: json['comentario'] ?? '',
-      );
-}
 
 class VerComentariosScreen extends StatefulWidget {
   final int idProyecto;
@@ -142,7 +132,7 @@ class _VerComentariosScreenState extends State<VerComentariosScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    comentario.evaluador,
+                    comentario.categoria,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,

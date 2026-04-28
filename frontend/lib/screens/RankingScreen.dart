@@ -239,7 +239,7 @@ class _RankingScreenState extends State<RankingScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          votacion.tipoMecanica.toUpperCase(),
+                          votacion.nombre,
                           style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54),
                         ),
                       ),
