@@ -2,20 +2,16 @@ package com.votify.backend.models.dto;
 
 public class ComentarioDTO {
 
-    private String evaluador;
+    private String categoria;
     private String comentario;
 
-    // --- CONSTRUCTORES ---
-
-    public ComentarioDTO(String evaluador, String comentario) {
-        this.evaluador = evaluador;
+    public ComentarioDTO(String categoria, String comentario) {
+        this.categoria = categoria;
         this.comentario = comentario;
     }
 
-    // --- GETTERS Y SETTERS ---
-
-    public String getEvaluador() { return evaluador; }
-    public void setEvaluador(String evaluador) { this.evaluador = evaluador; }
+    public String getCategoria() { return categoria; }
+    public void setCategoria(String categoria) { this.categoria = categoria; }
 
     public String getComentario() { return comentario; }
     public void setComentario(String comentario) { this.comentario = comentario; }

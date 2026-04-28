@@ -45,11 +45,12 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
     List<RankingDTO> obtenerRankingPorRoles(@Param("idVotacion") Long idVotacion, @Param("roles") List<com.votify.backend.models.Rol> roles);
 
         @Query(value = """
-            SELECT id_usuario, comentario
-            FROM voto
-            WHERE id_proyecto = :idProyecto
-            AND comentario IS NOT NULL
-            AND TRIM(comentario) <> ''
+            SELECT vt.nombre, v.comentario
+            FROM voto v
+            JOIN votacion vt ON v.id_votacion = vt.id
+            WHERE v.id_proyecto = :idProyecto
+            AND v.comentario IS NOT NULL
+            AND TRIM(v.comentario) <> ''
             """, nativeQuery = true)
         List<Object[]> findComentariosByIdProyecto(@Param("idProyecto") Long idProyecto);
 
@@ -60,3 +61,5 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
         Double sumarPuntosRepartoPorUsuarioYVotacion(@Param("idUsuario") Long idUsuario, @Param("idVotacion") Long idVotacion);
 
 }
+
+
