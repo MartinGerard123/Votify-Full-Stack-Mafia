@@ -2,6 +2,7 @@ package com.votify.backend.models;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import com.votify.backend.models.TipoMecanica;
 
 @Entity
 @Table(name = "votacion")
@@ -35,7 +36,11 @@ public class Votacion {
     private TipoMecanica tipoMecanica = TipoMecanica.ESTANDAR; 
 
     @Column(name = "puntos_maximos")
-    private Integer puntosMaximos; 
+    private Integer puntosMaximos;
+
+    // Categoría a la que pertenece esta votación (UT-1)
+    @Column(name = "id_categoria")
+    private Long idCategoria; 
 
 
 
@@ -79,5 +84,8 @@ public class Votacion {
 
     public Integer getPuntosMaximos() { return puntosMaximos; }
     public void setPuntosMaximos(Integer puntosMaximos) { this.puntosMaximos = puntosMaximos; }
+
+    public Long getIdCategoria() { return idCategoria; }
+    public void setIdCategoria(Long idCategoria) { this.idCategoria = idCategoria; }
 
 }
