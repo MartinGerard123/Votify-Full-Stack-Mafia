@@ -49,7 +49,7 @@ public class EventoService {
         List<Evento> eventos = eventoRepository.findAll();
         
         return eventos.stream().map(evento -> {
-            String rol = "PUBLICO"; // Por defecto, rol público
+            String rol = null; // Por defecto, no inscrito
             if (idUsuario != null) {
                 Optional<ParticipanteEvento> participante = participanteEventoRepository.findByUsuarioIdAndEventoId(idUsuario, evento.getId());
                 if (participante.isPresent()) {

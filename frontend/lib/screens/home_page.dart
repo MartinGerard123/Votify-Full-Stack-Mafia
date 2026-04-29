@@ -258,7 +258,7 @@ class _HomePageState extends State<HomePage> {
               ],
               rows: eventosFiltrados.map((evento) => DataRow(cells: [
                 DataCell(Text(evento.nombre)),
-                DataCell(Text(evento.rolUsuario ?? 'PUBLICO', style: const TextStyle(fontWeight: FontWeight.bold))),
+                DataCell(Text(evento.rolUsuario ?? 'NO INSCRITO', style: const TextStyle(fontWeight: FontWeight.bold))),
                 DataCell(_buildBadgeEstado(evento.estado)),
                 DataCell(Row(
                   children: _buildAccionesPorRol(evento, context),
@@ -303,8 +303,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<Widget> _buildAccionesPorRol(EventoDTO evento, BuildContext context) {
-    // Convertimos a mayúsculas por si acaso el backend envía 'Organizador' en minúsculas
-    final String rol = (evento.rolUsuario ?? 'PUBLICO').toUpperCase(); 
+    // 0. Determinar si el usuario está inscrito o no
+    // Cambiamos el fallback de 'PUBLICO' a 'NO_INSCRITO' para distinguir
+    final String rol = (evento.rolUsuario ?? 'NO_INSCRITO').toUpperCase(); 
 
     List<Widget> acciones = [];
 
@@ -336,45 +337,50 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    // 1. Acciones de visualización de proyectos según el rol
-    if (rol == 'ORGANIZADOR') {
-      // El Organizador no vota. Solo ve un ojo para consultar los proyectos
+    // 1. Acciones de Auto-inscripción (SOLO para 'NO_INSCRITO')
+    if (rol == 'NO_INSCRITO') {
       acciones.add(
         IconButton(
-          icon: const Icon(Icons.visibility, color: Colors.green),
-          tooltip: 'Ver Proyectos',
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ProyectosEventoScreen(
-                  idEvento: evento.id, 
-                  nombreEvento: evento.nombre,
-                  estadoEvento: evento.estado ?? 'CREADO',
-                  rolUsuario: rol,
-                ),
-              ),
-            );
-          },
+          icon: const Icon(Icons.person_add, color: Colors.green),
+          tooltip: 'Unirse al Evento (Público)',
+          onPressed: () => _inscribirseComoPublico(context, evento.id),
         ),
       );
-    } else {
-      // Lógica para JURADO, PARTICIPANTE y PÚBLICO
-      // Comprobamos si la votación está activa validando las fechas
-      bool votacionActiva = false;
-      if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
-        final ahora = DateTime.now();
-        votacionActiva = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
-      }
 
-      // El Jurado y Participante siempre ven el botón de votar. El Público SOLO si la votación está activa.
-      bool puedeVotar = (rol != 'PUBLICO') || votacionActiva;
-
-      if (puedeVotar) {
+      if (evento.estado == 'CREADO' || evento.estado == null) {
         acciones.add(
           IconButton(
-            icon: const Icon(Icons.how_to_vote, color: Colors.green),
-            tooltip: 'Ver Proyectos y Votar',
+            icon: const Icon(Icons.add_box, color: Colors.blue),
+            tooltip: 'Registrar Proyecto',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => RegistrarProyectoScreen(
+                    idEvento: evento.id,
+                    nombreEvento: evento.nombre,
+                  ),
+                ),
+              ).then((_) {
+                // Recargar eventos tras posible inscripción
+                setState(() {
+                  _futureEventos = _eventoService.obtenerTodos();
+                });
+              });
+            },
+          ),
+        );
+      }
+    }
+
+    // 2. Acciones de visualización de proyectos (SOLO INSCRITOS)
+    if (rol != 'NO_INSCRITO') {
+      if (rol == 'ORGANIZADOR') {
+        // El Organizador no vota. Solo ve un ojo para consultar los proyectos
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.visibility, color: Colors.green),
+            tooltip: 'Ver Proyectos',
             onPressed: () {
               Navigator.push(
                 context,
@@ -391,30 +397,63 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       } else {
-        // Público con votación cerrada (Solo mira, no vota)
-        acciones.add(
-          IconButton(
-            icon: const Icon(Icons.visibility, color: Colors.grey),
-            tooltip: 'Ver Proyectos (Votación Cerrada)',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProyectosEventoScreen(
-                    idEvento: evento.id, 
-                    nombreEvento: evento.nombre,
-                    estadoEvento: evento.estado ?? 'CREADO',
-                    rolUsuario: rol,
+        // Lógica para JURADO, PARTICIPANTE y PÚBLICO
+        // Comprobamos si la votación está activa validando las fechas
+        bool votacionActiva = false;
+        if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
+          final ahora = DateTime.now();
+          votacionActiva = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
+        }
+
+        // El Jurado y Participante siempre ven el botón de votar. El Público SOLO si la votación está activa.
+        bool puedeVotar = (rol != 'PUBLICO') || votacionActiva;
+
+        if (puedeVotar) {
+          acciones.add(
+            IconButton(
+              icon: const Icon(Icons.how_to_vote, color: Colors.green),
+              tooltip: 'Ver Proyectos y Votar',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ProyectosEventoScreen(
+                      idEvento: evento.id, 
+                      nombreEvento: evento.nombre,
+                      estadoEvento: evento.estado ?? 'CREADO',
+                      rolUsuario: rol,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        );
+                );
+              },
+            ),
+          );
+        } else {
+          // Público con votación cerrada (Solo mira, no vota)
+          acciones.add(
+            IconButton(
+              icon: const Icon(Icons.visibility, color: Colors.grey),
+              tooltip: 'Ver Proyectos (Votación Cerrada)',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ProyectosEventoScreen(
+                      idEvento: evento.id, 
+                      nombreEvento: evento.nombre,
+                      estadoEvento: evento.estado ?? 'CREADO',
+                      rolUsuario: rol,
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        }
       }
     }
 
-    // 2. Acciones específicas del ORGANIZADOR
+    // 3. Acciones específicas del ORGANIZADOR
     if (rol == 'ORGANIZADOR') {
       acciones.add(
         IconButton(
@@ -447,12 +486,14 @@ class _HomePageState extends State<HomePage> {
       }
     }
 
-    // 3. Acciones específicas del PARTICIPANTE
-    if (rol == 'PARTICIPANTE' && evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
+    // 4. Acciones específicas del PARTICIPANTE (Solo si ya está inscrito como tal)
+    if (rol == 'PARTICIPANTE' && evento.estado == 'CREADO') {
+      // Un participante podría registrar MÁS de un proyecto, si la regla de negocio lo permite.
+      // Si no, podríamos quitar esto, pero por ahora lo dejamos restringido a estado CREADO.
       acciones.add(
         IconButton(
           icon: const Icon(Icons.add_box, color: Colors.blue),
-          tooltip: 'Registrar Proyecto',
+          tooltip: 'Registrar Otro Proyecto',
           onPressed: () {
             Navigator.push(
               context,
@@ -469,6 +510,27 @@ class _HomePageState extends State<HomePage> {
     }
 
     return acciones;
+  }
+
+  void _inscribirseComoPublico(BuildContext context, int idEvento) async {
+    try {
+      // Llamada al endpoint para registrarse como asistente
+      await _eventoService.unirseEvento(idEvento);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('¡Te has unido al evento con éxito!'), backgroundColor: Colors.green),
+        );
+        setState(() {
+          _futureEventos = _eventoService.obtenerTodos();
+        });
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al inscribirse: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   void _confirmarBorrado(BuildContext context, int id) {

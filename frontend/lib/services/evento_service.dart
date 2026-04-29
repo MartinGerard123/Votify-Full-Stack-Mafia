@@ -124,4 +124,17 @@ class EventoService {
     }));
     if (response.statusCode != 200 && response.statusCode != 201) throw Exception('Error al asignar participante');
   }
+
+  Future<void> unirseEvento(int idEvento) async {
+    final idUsuario = SessionManager.idUsuario;
+    if (idUsuario == null) throw Exception('Usuario no autenticado');
+
+    final url = Uri.parse('$_baseUrl/eventos/$idEvento/unirse?idUsuario=$idUsuario');
+    final headers = _getAuthHeaders();
+
+    final response = await http.post(url, headers: headers);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Error al unirse al evento');
+    }
+  }
 }
