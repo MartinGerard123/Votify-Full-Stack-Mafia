@@ -25,6 +25,7 @@ class _HomePageState extends State<HomePage> {
   late Future<List<EventoDTO>> _futureEventos;
   int? _sortColumnIndex;
   bool _sortAscending = true;
+  int _tabSeleccionada = 0; // 0 = Mis Eventos, 1 = Disponibles
 
   @override
   void initState() {
@@ -51,13 +52,35 @@ class _HomePageState extends State<HomePage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Gestión de Eventos', 
-                        style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold)),
-                      const Text('Gestiona y monitoriza tus votaciones'),
-                    ],
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 30,
+                      runSpacing: 10,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Gestión de Eventos', 
+                              style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold)),
+                            const Text('Gestiona y monitoriza tus votaciones'),
+                          ],
+                        ),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildTabButton('Mis Eventos', 0),
+                              _buildTabButton('Disponibles', 1),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   Row(
                     children: [
@@ -150,6 +173,27 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _buildTabButton(String title, int index) {
+    final isSelected = _tabSeleccionada == index;
+    return InkWell(
+      onTap: () => setState(() => _tabSeleccionada = index),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.blue : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          title,
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.black54,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTablaEventos() {
     return FutureBuilder<List<EventoDTO>>(
       future: _futureEventos,
@@ -191,12 +235,24 @@ class _HomePageState extends State<HomePage> {
         final List<EventoDTO> eventos = snapshot.data ?? [];
 
         final String textoBusqueda = _searchController.text.toLowerCase();
-        final List<EventoDTO> eventosFiltrados = eventos.where((evento) {
+        final List<EventoDTO> eventosPorTab = eventos.where((e) {
+          final String rol = (e.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
+          final bool inscrito = rol != 'NO_INSCRITO';
+          return _tabSeleccionada == 0 ? inscrito : !inscrito;
+        }).toList();
+
+        final List<EventoDTO> eventosFiltrados = eventosPorTab.where((evento) {
           return evento.nombre.toLowerCase().contains(textoBusqueda);
         }).toList();
 
         if (eventosFiltrados.isEmpty) {
-          return Center(child: Text(textoBusqueda.isEmpty ? "No hay eventos en la base de datos." : "No se encontraron eventos con ese nombre."));
+          if (textoBusqueda.isNotEmpty) {
+            return const Center(child: Text("No se encontraron eventos con ese nombre."));
+          } else if (_tabSeleccionada == 0) {
+            return const Center(child: Text("No estás inscrito en ningún evento actualmente."));
+          } else {
+            return const Center(child: Text("No hay eventos nuevos disponibles para unirse."));
+          }
         }
 
         // Ordenamos la lista filtrada si hay alguna columna seleccionada
