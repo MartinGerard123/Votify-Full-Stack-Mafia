@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../services/session_manager.dart';
+import '../services/evento_service.dart';
 
 class RegistrarProyectoScreen extends StatefulWidget {
   final int idEvento;
@@ -21,6 +23,7 @@ class RegistrarProyectoScreen extends StatefulWidget {
 class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   final _tituloController = TextEditingController();
   final _descripcionController = TextEditingController();
+  final _eventoService = EventoService();
 
   bool _enviando = false;
 
@@ -45,7 +48,10 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
       final url = Uri.parse('http://localhost:8080/api/proyectos');
       final response = await http.post(
         url,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          if (SessionManager.token != null) 'Authorization': 'Bearer ${SessionManager.token}',
+        },
         body: json.encode({
           'titulo': _tituloController.text.trim(),
           'descripcion': _descripcionController.text.trim(),
@@ -54,15 +60,35 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        // Transformar al usuario en PARTICIPANTE del evento automáticamente
+        final idUsuario = SessionManager.idUsuario;
+        bool rolAsignado = false;
+        if (idUsuario != null) {
+          try {
+            await _eventoService.asignarRolAUsuario(widget.idEvento, idUsuario, 'PARTICIPANTE');
+            rolAsignado = true;
+          } catch (e) {
+            debugPrint('Aviso al asignar rol: $e');
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Proyecto creado, pero falló al asignar rol: $e'), backgroundColor: Colors.orange)
+              );
+            }
+          }
+        }
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('¡Proyecto registrado con éxito!'),
+            SnackBar(
+              content: Text(rolAsignado ? '¡Proyecto registrado y ahora eres Participante!' : '¡Proyecto registrado con éxito!'),
               backgroundColor: Colors.green,
             ),
           );
           _tituloController.clear();
           _descripcionController.clear();
+          
+          // IMPORTANTE: Volver a la pantalla anterior automáticamente para que se recargue la tabla
+          Navigator.pop(context); 
         }
       } else {
         if (mounted) {

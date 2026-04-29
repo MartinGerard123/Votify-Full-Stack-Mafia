@@ -137,4 +137,12 @@ class EventoService {
       throw Exception('Error al unirse al evento');
     }
   }
+
+  Future<void> asignarRolAUsuario(int idEvento, int idUsuario, String rol) async {
+    final url = Uri.parse('$_baseUrl/eventos/$idEvento/asignar-rol?idUsuario=$idUsuario&rol=$rol');
+    final response = await http.post(url, headers: _getAuthHeaders());
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Error al asignar rol: ${response.statusCode}');
+    }
+  }
 }
