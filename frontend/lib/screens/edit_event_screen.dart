@@ -486,11 +486,12 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                         DataCell(
                           DropdownButton<String>(
                             underline: const SizedBox(), // Quita la línea inferior para un diseño más limpio en la tabla
-                            value: ['ORGANIZADOR', 'JURADO', 'PARTICIPANTE'].contains(p.rol) ? p.rol : 'PARTICIPANTE',
+                            value: ['ORGANIZADOR', 'JURADO', 'PARTICIPANTE', 'PUBLICO'].contains(p.rol) ? p.rol : 'PUBLICO',
                             items: const [
                               DropdownMenuItem(value: 'ORGANIZADOR', child: Text('Organizador')),
                               DropdownMenuItem(value: 'JURADO', child: Text('Jurado')),
                               DropdownMenuItem(value: 'PARTICIPANTE', child: Text('Participante')),
+                              DropdownMenuItem(value: 'PUBLICO', child: Text('Público')),
                             ],
                             onChanged: _esFinalizado ? null : (String? nuevoRol) async {
                               if (nuevoRol != null && nuevoRol != p.rol) {
