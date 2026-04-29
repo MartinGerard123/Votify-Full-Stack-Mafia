@@ -17,7 +17,8 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
   final List<String> _roles = [ 
     'Organizador', 
     'Jurado', 
-    'Participante'
+    'Participante',
+    'Público'
   ];
 
   String _rolSeleccionado = 'Participante';

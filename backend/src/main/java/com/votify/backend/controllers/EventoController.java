@@ -71,6 +71,17 @@ public class EventoController {
         }
     }
 
+    // UNIRSE A UN EVENTO COMO PÚBLICO (Llega por POST)
+    @PostMapping("/{idEvento}/unirse")
+    public ResponseEntity<?> unirseComoPublico(@PathVariable Long idEvento, @RequestParam Long idUsuario) {
+        try {
+            ParticipanteEvento nuevoParticipante = eventoService.asignarRolParticipante(idEvento, idUsuario, Rol.PUBLICO);
+            return ResponseEntity.status(HttpStatus.CREATED).body(nuevoParticipante);
+        } catch(RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
     // ASIGNAR ROL POR EMAIL (Llega por POST)
     @PostMapping("/{idEvento}/participantes")
     public ResponseEntity<?> asignarParticipantePorEmail(@PathVariable Long idEvento, @RequestBody AsignarParticipanteRequest request) {

@@ -124,4 +124,25 @@ class EventoService {
     }));
     if (response.statusCode != 200 && response.statusCode != 201) throw Exception('Error al asignar participante');
   }
+
+  Future<void> unirseEvento(int idEvento) async {
+    final idUsuario = SessionManager.idUsuario;
+    if (idUsuario == null) throw Exception('Usuario no autenticado');
+
+    final url = Uri.parse('$_baseUrl/eventos/$idEvento/unirse?idUsuario=$idUsuario');
+    final headers = _getAuthHeaders();
+
+    final response = await http.post(url, headers: headers);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Error al unirse al evento');
+    }
+  }
+
+  Future<void> asignarRolAUsuario(int idEvento, int idUsuario, String rol) async {
+    final url = Uri.parse('$_baseUrl/eventos/$idEvento/asignar-rol?idUsuario=$idUsuario&rol=$rol');
+    final response = await http.post(url, headers: _getAuthHeaders());
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Error al asignar rol: ${response.statusCode}');
+    }
+  }
 }

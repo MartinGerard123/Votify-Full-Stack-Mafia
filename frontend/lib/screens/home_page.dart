@@ -27,6 +27,7 @@ class _HomePageState extends State<HomePage> {
   late Future<List<EventoDTO>> _futureEventos;
   int? _sortColumnIndex;
   bool _sortAscending = true;
+  int _tabSeleccionada = 0; // 0 = Mis Eventos, 1 = Disponibles
 
   @override
   void initState() {
@@ -53,13 +54,35 @@ class _HomePageState extends State<HomePage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Gestión de Eventos', 
-                        style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold)),
-                      const Text('Gestiona y monitoriza tus votaciones'),
-                    ],
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 30,
+                      runSpacing: 10,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Gestión de Eventos', 
+                              style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.bold)),
+                            const Text('Gestiona y monitoriza tus votaciones'),
+                          ],
+                        ),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildTabButton('Mis Eventos', 0),
+                              _buildTabButton('Disponibles', 1),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   Row(
                     children: [
@@ -169,6 +192,31 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _buildTabButton(String title, int index) {
+    final isSelected = _tabSeleccionada == index;
+    return InkWell(
+      onTap: () => setState(() => _tabSeleccionada = index),
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: isSelected 
+            ? [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4, offset: const Offset(0, 2))]
+            : [],
+        ),
+        child: Text(
+          title,
+          style: TextStyle(
+            color: isSelected ? Colors.blue.shade700 : Colors.black54,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildTablaEventos() {
     return FutureBuilder<List<EventoDTO>>(
       future: _futureEventos,
@@ -210,12 +258,24 @@ class _HomePageState extends State<HomePage> {
         final List<EventoDTO> eventos = snapshot.data ?? [];
 
         final String textoBusqueda = _searchController.text.toLowerCase();
-        final List<EventoDTO> eventosFiltrados = eventos.where((evento) {
+        final List<EventoDTO> eventosPorTab = eventos.where((e) {
+          final String rol = (e.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
+          final bool inscrito = rol != 'NO_INSCRITO';
+          return _tabSeleccionada == 0 ? inscrito : !inscrito;
+        }).toList();
+
+        final List<EventoDTO> eventosFiltrados = eventosPorTab.where((evento) {
           return evento.nombre.toLowerCase().contains(textoBusqueda);
         }).toList();
 
         if (eventosFiltrados.isEmpty) {
-          return Center(child: Text(textoBusqueda.isEmpty ? "No hay eventos en la base de datos." : "No se encontraron eventos con ese nombre."));
+          if (textoBusqueda.isNotEmpty) {
+            return const Center(child: Text("No se encontraron eventos con ese nombre."));
+          } else if (_tabSeleccionada == 0) {
+            return const Center(child: Text("No estás inscrito en ningún evento actualmente."));
+          } else {
+            return const Center(child: Text("No hay eventos nuevos disponibles para unirse."));
+          }
         }
 
         // Ordenamos la lista filtrada si hay alguna columna seleccionada
@@ -277,7 +337,7 @@ class _HomePageState extends State<HomePage> {
               ],
               rows: eventosFiltrados.map((evento) => DataRow(cells: [
                 DataCell(Text(evento.nombre)),
-                DataCell(Text(evento.rolUsuario ?? 'PUBLICO', style: const TextStyle(fontWeight: FontWeight.bold))),
+                DataCell(Text(evento.rolUsuario ?? 'NO INSCRITO', style: const TextStyle(fontWeight: FontWeight.bold))),
                 DataCell(_buildBadgeEstado(evento.estado)),
                 DataCell(Row(
                   children: _buildAccionesPorRol(evento, context),
@@ -322,8 +382,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   List<Widget> _buildAccionesPorRol(EventoDTO evento, BuildContext context) {
-    // Convertimos a mayúsculas por si acaso el backend envía 'Organizador' en minúsculas
-    final String rol = (evento.rolUsuario ?? 'PUBLICO').toUpperCase(); 
+    // 0. Determinar si el usuario está inscrito o no
+    // Cambiamos el fallback de 'PUBLICO' a 'NO_INSCRITO' para distinguir
+    final String rol = (evento.rolUsuario ?? 'NO_INSCRITO').toUpperCase(); 
 
     List<Widget> acciones = [];
 
@@ -355,45 +416,61 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    // 1. Acciones de visualización de proyectos según el rol
-    if (rol == 'ORGANIZADOR') {
-      // El Organizador no vota. Solo ve un ojo para consultar los proyectos
-      acciones.add(
-        IconButton(
-          icon: const Icon(Icons.visibility, color: Colors.green),
-          tooltip: 'Ver Proyectos',
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ProyectosEventoScreen(
-                  idEvento: evento.id, 
-                  nombreEvento: evento.nombre,
-                  estadoEvento: evento.estado ?? 'CREADO',
-                  rolUsuario: rol,
-                ),
-              ),
-            );
-          },
-        ),
-      );
-    } else {
-      // Lógica para JURADO, PARTICIPANTE y PÚBLICO
-      // Comprobamos si la votación está activa validando las fechas
-      bool votacionActiva = false;
-      if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
-        final ahora = DateTime.now();
-        votacionActiva = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
-      }
-
-      // El Jurado y Participante siempre ven el botón de votar. El Público SOLO si la votación está activa.
-      bool puedeVotar = (rol != 'PUBLICO') || votacionActiva;
-
-      if (puedeVotar) {
+    // 1. Acciones de Auto-inscripción (SOLO para 'NO_INSCRITO')
+    if (rol == 'NO_INSCRITO') {
+      if (evento.estado == 'CREADO' || evento.estado == null) {
         acciones.add(
           IconButton(
-            icon: const Icon(Icons.how_to_vote, color: Colors.green),
-            tooltip: 'Ver Proyectos y Votar',
+            icon: const Icon(Icons.person_add, color: Colors.green),
+            tooltip: 'Unirse al Evento (Público)',
+            onPressed: () => _inscribirseComoPublico(context, evento.id),
+          ),
+        );
+
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.add_box, color: Colors.blue),
+            tooltip: 'Registrar Proyecto',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => RegistrarProyectoScreen(
+                    idEvento: evento.id,
+                    nombreEvento: evento.nombre,
+                  ),
+                ),
+              ).then((_) {
+                // Recargar eventos tras posible inscripción
+                setState(() {
+                  _futureEventos = _eventoService.obtenerTodos();
+                });
+              });
+            },
+          ),
+        );
+      } else {
+        // Mostrar candado cuando el evento ya empezó/terminó y no te puedes inscribir
+        acciones.add(
+          const Tooltip(
+            message: 'Inscripciones cerradas',
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8.0),
+              child: Icon(Icons.lock_outline, color: Colors.grey),
+            ),
+          ),
+        );
+      }
+    }
+
+    // 2. Acciones de visualización de proyectos (SOLO INSCRITOS)
+    if (rol != 'NO_INSCRITO') {
+      if (rol == 'ORGANIZADOR') {
+        // El Organizador no vota. Solo ve un ojo para consultar los proyectos
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.visibility, color: Colors.green),
+            tooltip: 'Ver Proyectos',
             onPressed: () {
               Navigator.push(
                 context,
@@ -410,30 +487,63 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       } else {
-        // Público con votación cerrada (Solo mira, no vota)
-        acciones.add(
-          IconButton(
-            icon: const Icon(Icons.visibility, color: Colors.grey),
-            tooltip: 'Ver Proyectos (Votación Cerrada)',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProyectosEventoScreen(
-                    idEvento: evento.id, 
-                    nombreEvento: evento.nombre,
-                    estadoEvento: evento.estado ?? 'CREADO',
-                    rolUsuario: rol,
+        // Lógica para JURADO, PARTICIPANTE y PÚBLICO
+        // Comprobamos si la votación está activa validando las fechas
+        bool votacionActiva = false;
+        if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
+          final ahora = DateTime.now();
+          votacionActiva = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
+        }
+
+        // El Jurado y Participante siempre ven el botón de votar. El Público SOLO si la votación está activa.
+        bool puedeVotar = (rol != 'PUBLICO') || votacionActiva;
+
+        if (puedeVotar) {
+          acciones.add(
+            IconButton(
+              icon: const Icon(Icons.how_to_vote, color: Colors.green),
+              tooltip: 'Ver Proyectos y Votar',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ProyectosEventoScreen(
+                      idEvento: evento.id, 
+                      nombreEvento: evento.nombre,
+                      estadoEvento: evento.estado ?? 'CREADO',
+                      rolUsuario: rol,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-        );
+                );
+              },
+            ),
+          );
+        } else {
+          // Público con votación cerrada (Solo mira, no vota)
+          acciones.add(
+            IconButton(
+              icon: const Icon(Icons.visibility, color: Colors.grey),
+              tooltip: 'Ver Proyectos (Votación Cerrada)',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => ProyectosEventoScreen(
+                      idEvento: evento.id, 
+                      nombreEvento: evento.nombre,
+                      estadoEvento: evento.estado ?? 'CREADO',
+                      rolUsuario: rol,
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        }
       }
     }
 
-    // 2. Acciones específicas del ORGANIZADOR
+    // 3. Acciones específicas del ORGANIZADOR
     if (rol == 'ORGANIZADOR') {
       acciones.add(
         IconButton(
@@ -466,12 +576,14 @@ class _HomePageState extends State<HomePage> {
       }
     }
 
-    // 3. Acciones específicas del PARTICIPANTE
-    if (rol == 'PARTICIPANTE' && evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
+    // 4. Acciones específicas del PARTICIPANTE (Solo si ya está inscrito como tal)
+    if (rol == 'PARTICIPANTE' && evento.estado == 'CREADO') {
+      // Un participante podría registrar MÁS de un proyecto, si la regla de negocio lo permite.
+      // Si no, podríamos quitar esto, pero por ahora lo dejamos restringido a estado CREADO.
       acciones.add(
         IconButton(
           icon: const Icon(Icons.add_box, color: Colors.blue),
-          tooltip: 'Registrar Proyecto',
+          tooltip: 'Registrar Otro Proyecto',
           onPressed: () {
             Navigator.push(
               context,
@@ -488,6 +600,27 @@ class _HomePageState extends State<HomePage> {
     }
 
     return acciones;
+  }
+
+  void _inscribirseComoPublico(BuildContext context, int idEvento) async {
+    try {
+      // Llamada al endpoint para registrarse como asistente
+      await _eventoService.unirseEvento(idEvento);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('¡Te has unido al evento con éxito!'), backgroundColor: Colors.green),
+        );
+        setState(() {
+          _futureEventos = _eventoService.obtenerTodos();
+        });
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al inscribirse: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   void _confirmarBorrado(BuildContext context, int id) {
