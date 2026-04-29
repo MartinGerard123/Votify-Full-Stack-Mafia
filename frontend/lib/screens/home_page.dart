@@ -11,8 +11,7 @@ import 'RegistrarProyectoScreen.dart';
 import 'RegistrarCompetidorScreen.dart';
 import 'AsociarEventoScreen.dart';
 import 'profile_screen.dart'; // Importamos la nueva pantalla
-import 'profile_screen.dart'; // Importamos la nueva pantalla
-import 'GestionCategoriasScreen.dart';
+
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -86,23 +85,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   Row(
                     children: [
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const GestionCategoriasScreen(),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.category),
-                          label: const Text('Categorías'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange,
-                            foregroundColor: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
+                        
                         ElevatedButton.icon(
                           onPressed: () {
                             showModalBottomSheet(

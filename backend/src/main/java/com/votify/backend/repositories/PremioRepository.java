@@ -9,7 +9,6 @@ import java.util.List;
 @Repository
 public interface PremioRepository extends JpaRepository<Premio, Long> {
 
-    // Obtener todos los premios de una categoría, ordenados por importancia
-    List<Premio> findByCategoriaIdOrderByOrdenAsc(Long idCategoria);
+    List<Premio> findByIdVotacionOrderByOrdenAsc(Long idVotacion);
 
 }

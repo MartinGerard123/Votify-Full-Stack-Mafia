@@ -1,8 +1,7 @@
 package com.votify.backend.models;
 
 import jakarta.persistence.*;
-import java.util.ArrayList;
-import java.util.List;
+
 
 @Entity
 @Table(name = "categoria")
@@ -23,9 +22,7 @@ public class Categoria {
     @Column(length = 2000)
     private String reglas;
 
-    // Premios asociados a esta categoría
-    @OneToMany(mappedBy = "categoria", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Premio> premios = new ArrayList<>();
+    
 
 
 
@@ -55,6 +52,5 @@ public class Categoria {
     public String getReglas() { return reglas; }
     public void setReglas(String reglas) { this.reglas = reglas; }
 
-    public List<Premio> getPremios() { return premios; }
-    public void setPremios(List<Premio> premios) { this.premios = premios; }
+ 
 }

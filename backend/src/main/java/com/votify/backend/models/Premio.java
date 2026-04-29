@@ -1,6 +1,5 @@
 package com.votify.backend.models;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 
 @Entity
@@ -13,19 +12,16 @@ public class Premio {
     private Long id;
 
     @Column(nullable = false)
-    private String nombre; // Ej: "Primer Premio", "Mención de Honor"
+    private String nombre;
 
-    // Orden de importancia: 1 = más importante
     @Column(nullable = false)
     private Integer orden;
 
-    // Cuantía económica o descripción del trofeo (opcional)
     private String cuantia;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_categoria", nullable = false)
-    @JsonIgnore
-    private Categoria categoria;
+    // Premio vinculado directamente a una votación
+    @Column(name = "id_votacion", nullable = false)
+    private Long idVotacion;
 
 
 
@@ -33,11 +29,11 @@ public class Premio {
 
     public Premio() {}
 
-    public Premio(String nombre, Integer orden, String cuantia, Categoria categoria) {
-        this.nombre    = nombre;
-        this.orden     = orden;
-        this.cuantia   = cuantia;
-        this.categoria = categoria;
+    public Premio(String nombre, Integer orden, String cuantia, Long idVotacion) {
+        this.nombre     = nombre;
+        this.orden      = orden;
+        this.cuantia    = cuantia;
+        this.idVotacion = idVotacion;
     }
 
 
@@ -56,6 +52,6 @@ public class Premio {
     public String getCuantia() { return cuantia; }
     public void setCuantia(String cuantia) { this.cuantia = cuantia; }
 
-    public Categoria getCategoria() { return categoria; }
-    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
+    public Long getIdVotacion() { return idVotacion; }
+    public void setIdVotacion(Long idVotacion) { this.idVotacion = idVotacion; }
 }

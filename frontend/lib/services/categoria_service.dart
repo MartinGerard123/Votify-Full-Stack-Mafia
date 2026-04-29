@@ -16,35 +16,35 @@ class CategoriaService {
     };
   }
 
-  // OBTENER TODAS LAS CATEGORÍAS
-  Future<List<Map<String, dynamic>>> obtenerTodas() async {
+  // Obtener todos los premios de una votación
+  Future<List<Map<String, dynamic>>> obtenerPremiosPorVotacion(int idVotacion) async {
     final response = await http.get(
-      Uri.parse('$_baseUrl/categorias'),
+      Uri.parse('$_baseUrl/premios/votacion/$idVotacion'),
       headers: _getAuthHeaders(),
     );
     if (response.statusCode == 200) {
       final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
       return data.cast<Map<String, dynamic>>();
     }
-    throw Exception('Error al obtener categorías: ${response.statusCode}');
+    throw Exception('Error al obtener premios: ${response.statusCode}');
   }
 
-  // CREAR CATEGORÍA CON PREMIOS
-  Future<Map<String, dynamic>> crearCategoria({
+  // Crear un premio para una votación
+  Future<Map<String, dynamic>> crearPremioParaVotacion({
+    required int idVotacion,
     required String nombre,
-    required String descripcion,
-    required String reglas,
-    required List<Map<String, dynamic>> premios,
+    required int orden,
+    String cuantia = '',
   }) async {
     final body = jsonEncode({
-      'nombre': nombre,
-      'descripcion': descripcion,
-      'reglas': reglas,
-      'premios': premios,
+      'nombre':     nombre,
+      'orden':      orden,
+      'cuantia':    cuantia,
+      'idVotacion': idVotacion,
     });
 
     final response = await http.post(
-      Uri.parse('$_baseUrl/categorias'),
+      Uri.parse('$_baseUrl/premios'),
       headers: _getAuthHeaders(),
       body: body,
     );
@@ -52,29 +52,17 @@ class CategoriaService {
     if (response.statusCode == 201) {
       return jsonDecode(utf8.decode(response.bodyBytes));
     }
-    final mensaje = utf8.decode(response.bodyBytes);
-    throw Exception(mensaje);
+    throw Exception(utf8.decode(response.bodyBytes));
   }
 
-  // ELIMINAR CATEGORÍA
-  Future<void> eliminarCategoria(int id) async {
+  // Eliminar un premio por ID
+  Future<void> eliminarPremio(int id) async {
     final response = await http.delete(
-      Uri.parse('$_baseUrl/categorias/$id'),
+      Uri.parse('$_baseUrl/premios/$id'),
       headers: _getAuthHeaders(),
     );
     if (response.statusCode != 204 && response.statusCode != 200) {
-      throw Exception('Error al eliminar la categoría: ${response.statusCode}');
-    }
-  }
-
-  // VINCULAR VOTACIÓN A CATEGORÍA
-  Future<void> vincularVotacion(int idCategoria, int idVotacion) async {
-    final response = await http.put(
-      Uri.parse('$_baseUrl/categorias/$idCategoria/votaciones/$idVotacion'),
-      headers: _getAuthHeaders(),
-    );
-    if (response.statusCode != 200) {
-      throw Exception('Error al vincular votación: ${response.statusCode}');
+      throw Exception('Error al eliminar el premio: ${response.statusCode}');
     }
   }
 }

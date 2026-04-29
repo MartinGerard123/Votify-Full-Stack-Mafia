@@ -42,20 +42,7 @@ public class CategoriaService {
             dto.getReglas()
         );
 
-        // Añadir los premios si se han indicado
-        if (dto.getPremios() != null) {
-            for (CategoriaDTO.PremioDTO pDto : dto.getPremios()) {
-                if (pDto.getNombre() == null || pDto.getNombre().isBlank()) {
-                    throw new IllegalArgumentException("El nombre del premio no puede estar vacío");
-                }
-                if (pDto.getOrden() == null || pDto.getOrden() < 1) {
-                    throw new IllegalArgumentException("El orden del premio debe ser un número positivo");
-                }
-                Premio premio = new Premio(pDto.getNombre(), pDto.getOrden(), pDto.getCuantia(), categoria);
-                categoria.getPremios().add(premio);
-            }
-        }
-
+        
         return categoriaRepository.save(categoria);
     }
 

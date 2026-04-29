@@ -5,7 +5,7 @@ import '../services/votacion_service.dart';
 import '../models/EventoDTO.dart';
 import '../models/ParticipanteDTO.dart';
 import '../widgets/modal_asignar_usuario.dart';
-
+import '../services/categoria_service.dart';
 class EditEventScreen extends StatefulWidget {
   final int idEvento;
   const EditEventScreen({super.key, required this.idEvento});
@@ -17,6 +17,7 @@ class EditEventScreen extends StatefulWidget {
 class _EditEventScreenState extends State<EditEventScreen> with TickerProviderStateMixin {
   final _eventoService = EventoService();
   final _votacionService = VotacionService(); 
+  final _categoriaService = CategoriaService();
   
   late TabController _tabController;
   
@@ -398,9 +399,20 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                               ),
                           ],
                         ),
-                        trailing: _esFinalizado ? null : IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.red),
-                          onPressed: () => _confirmarEliminacionVotacion(context, votacion['id']),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () => _mostrarDialogoPremios(context, votacion),
+                              icon: const Icon(Icons.emoji_events, color: Colors.orange, size: 18),
+                              label: const Text('Premios', style: TextStyle(color: Colors.orange, fontSize: 12)),
+                            ),
+                            if (!_esFinalizado)
+                              IconButton(
+                                icon: const Icon(Icons.delete, color: Colors.red),
+                                onPressed: () => _confirmarEliminacionVotacion(context, votacion['id']),
+                              ),
+                          ],
                         ),
                       ),
                     );
@@ -543,6 +555,189 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
       print('Error al guardar: $e');
     }
   }
+
+
+  void _mostrarDialogoPremios(BuildContext context, dynamic votacion) {
+  final int idVotacion = votacion['id'];
+  final String nombreVotacion = votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre';
+
+  List<Map<String, dynamic>> premios = [];
+  bool cargando = true;
+
+  final nombreCtrl  = TextEditingController();
+  final ordenCtrl   = TextEditingController();
+  final cuantiaCtrl = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+
+  showDialog(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setStateDialog) {
+        if (cargando) {
+          _categoriaService.obtenerPremiosPorVotacion(idVotacion).then((data) {
+            setStateDialog(() {
+              premios  = data;
+              cargando = false;
+              ordenCtrl.text = (premios.length + 1).toString();
+            });
+          }).catchError((_) {
+            setStateDialog(() => cargando = false);
+          });
+        }
+
+        return AlertDialog(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Premios', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(nombreVotacion, style: const TextStyle(fontSize: 13, color: Colors.grey)),
+            ],
+          ),
+          content: SizedBox(
+            width: 480,
+            child: cargando
+                ? const Center(child: CircularProgressIndicator())
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (premios.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text('No hay premios todavía.',
+                              style: TextStyle(color: Colors.grey.shade500)),
+                        )
+                      else
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 200),
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: premios.length,
+                            itemBuilder: (_, i) {
+                              final p = premios[i];
+                              return ListTile(
+                                dense: true,
+                                leading: CircleAvatar(
+                                  radius: 14,
+                                  backgroundColor: Colors.orange.shade100,
+                                  child: Text('${p['orden']}',
+                                      style: const TextStyle(fontSize: 11, color: Colors.orange)),
+                                ),
+                                title: Text(p['nombre'] ?? ''),
+                                subtitle: (p['cuantia'] ?? '').isNotEmpty ? Text(p['cuantia']) : null,
+                                trailing: IconButton(
+                                  icon: const Icon(Icons.delete_outline, color: Colors.red, size: 18),
+                                  onPressed: () async {
+                                    try {
+                                      await _categoriaService.eliminarPremio(p['id'] as int);
+                                      final actualizados = await _categoriaService.obtenerPremiosPorVotacion(idVotacion);
+                                      setStateDialog(() {
+                                        premios = actualizados;
+                                        ordenCtrl.text = (premios.length + 1).toString();
+                                      });
+                                    } catch (e) {
+                                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                                    }
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      const Divider(),
+                      const SizedBox(height: 8),
+                      Form(
+                        key: formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Añadir premio',
+                                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: nombreCtrl,
+                              decoration: _inputDec('Nombre del premio *'),
+                              validator: (v) => (v == null || v.trim().isEmpty) ? 'Obligatorio' : null,
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  flex: 2,
+                                  child: TextFormField(
+                                    controller: ordenCtrl,
+                                    decoration: _inputDec('Orden *'),
+                                    keyboardType: TextInputType.number,
+                                    validator: (v) {
+                                      if (v == null || v.trim().isEmpty) return 'Obligatorio';
+                                      if (int.tryParse(v) == null || int.parse(v) < 1) return 'Número positivo';
+                                      return null;
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  flex: 3,
+                                  child: TextFormField(
+                                    controller: cuantiaCtrl,
+                                    decoration: _inputDec('Cuantía / Trofeo (opcional)'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cerrar'),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+              onPressed: cargando ? null : () async {
+                if (!formKey.currentState!.validate()) return;
+                try {
+                  await _categoriaService.crearPremioParaVotacion(
+                    idVotacion: idVotacion,
+                    nombre: nombreCtrl.text.trim(),
+                    orden: int.parse(ordenCtrl.text.trim()),
+                    cuantia: cuantiaCtrl.text.trim(),
+                  );
+                  final actualizados = await _categoriaService.obtenerPremiosPorVotacion(idVotacion);
+                  setStateDialog(() {
+                    premios = actualizados;
+                    nombreCtrl.clear();
+                    cuantiaCtrl.clear();
+                    ordenCtrl.text = (premios.length + 1).toString();
+                  });
+                } catch (e) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                }
+              },
+              icon: const Icon(Icons.add, color: Colors.white),
+              label: const Text('Añadir', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+InputDecoration _inputDec(String label) {
+  return InputDecoration(
+    labelText: label,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    isDense: true,
+  );
+}
 
   void _confirmarEliminacionVotacion(BuildContext context, int idVotacion) {
     showDialog(
