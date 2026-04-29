@@ -339,15 +339,15 @@ class _HomePageState extends State<HomePage> {
 
     // 1. Acciones de Auto-inscripción (SOLO para 'NO_INSCRITO')
     if (rol == 'NO_INSCRITO') {
-      acciones.add(
-        IconButton(
-          icon: const Icon(Icons.person_add, color: Colors.green),
-          tooltip: 'Unirse al Evento (Público)',
-          onPressed: () => _inscribirseComoPublico(context, evento.id),
-        ),
-      );
-
       if (evento.estado == 'CREADO' || evento.estado == null) {
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.person_add, color: Colors.green),
+            tooltip: 'Unirse al Evento (Público)',
+            onPressed: () => _inscribirseComoPublico(context, evento.id),
+          ),
+        );
+
         acciones.add(
           IconButton(
             icon: const Icon(Icons.add_box, color: Colors.blue),
@@ -368,6 +368,17 @@ class _HomePageState extends State<HomePage> {
                 });
               });
             },
+          ),
+        );
+      } else {
+        // Mostrar candado cuando el evento ya empezó/terminó y no te puedes inscribir
+        acciones.add(
+          const Tooltip(
+            message: 'Inscripciones cerradas',
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8.0),
+              child: Icon(Icons.lock_outline, color: Colors.grey),
+            ),
           ),
         );
       }
