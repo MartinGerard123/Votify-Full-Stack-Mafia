@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/evento_service.dart';
 import '../services/votacion_service.dart';
+import '../services/criterio_service.dart';
+import '../models/criterio_dto.dart';
+import '../models/criterio_fila_data.dart';
 
 // Almacena y controla el estado de cada categoría a crear.
 class CategoriaItem {
@@ -10,14 +13,17 @@ class CategoriaItem {
   bool expertaHabilitada;
   String tipoMecanica;
   TextEditingController puntosController;
+  List<CriterioFilaData> criteriosMulti;
 
   CategoriaItem({
     required this.controller,
-    this.popularHabilitada = true, 
+    this.popularHabilitada = true,
     this.expertaHabilitada = false,
     this.tipoMecanica = 'ESTANDAR',
     TextEditingController? puntosController,
-  }) : puntosController = puntosController ?? TextEditingController();
+    List<CriterioFilaData>? criteriosMulti,
+  })  : puntosController = puntosController ?? TextEditingController(),
+        criteriosMulti = criteriosMulti ?? [];
 }
 
 class ModalCrearEvento extends StatefulWidget {
@@ -30,7 +36,8 @@ class ModalCrearEvento extends StatefulWidget {
 class _ModalCrearEventoState extends State<ModalCrearEvento> {
   final _eventoService = EventoService();
   final _votacionService = VotacionService();
-  
+  final _criterioService = CriterioService();
+
   final TextEditingController _nombreController = TextEditingController();
   final TextEditingController _descripcionController = TextEditingController();
 
@@ -38,6 +45,8 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
   DateTime? _fechaFin;
 
   final List<CategoriaItem> _categorias = [];
+  List<CriterioDTO> _criteriosPredefinidos = [];
+  bool _cargandoCriterios = false;
 
   @override
   void dispose() {
@@ -46,8 +55,25 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
     for (var cat in _categorias) {
       cat.controller.dispose();
       cat.puntosController.dispose();
+      for (var f in cat.criteriosMulti) {
+        f.dispose();
+      }
     }
     super.dispose();
+  }
+
+  Future<void> _cargarCriteriosPredefinidos() async {
+    if (_criteriosPredefinidos.isNotEmpty || _cargandoCriterios) return;
+    setState(() => _cargandoCriterios = true);
+    try {
+      final criterios = await _criterioService.obtenerCriteriosPredefinidos();
+      if (mounted) setState(() {
+        _criteriosPredefinidos = criterios;
+        _cargandoCriterios = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _cargandoCriterios = false);
+    }
   }
 
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
@@ -57,7 +83,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
       firstDate: DateTime.now(),
       lastDate: DateTime(2050),
     );
-    
+
     if (pickedDate != null && mounted) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
@@ -69,19 +95,20 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
           );
         },
       );
-      
+
       if (pickedTime != null) {
         final dateTimeCompleto = DateTime(
           pickedDate.year, pickedDate.month, pickedDate.day,
           pickedTime.hour, pickedTime.minute,
         );
 
-        // Validar ANTES de actualizar la interfaz
         DateTime? nuevaInicio = esInicio ? dateTimeCompleto : _fechaInicio;
         DateTime? nuevaFin = esInicio ? _fechaFin : dateTimeCompleto;
-        
+
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'),
+              backgroundColor: Colors.red));
           return;
         }
 
@@ -100,9 +127,196 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
 
   void _removeCategoriaField(int index) {
     setState(() {
+      for (var f in _categorias[index].criteriosMulti) {
+        f.dispose();
+      }
       _categorias[index].controller.dispose();
       _categorias.removeAt(index);
     });
+  }
+
+  // Calcula el total de pesos configurado para una categoría multicriterio
+  double _totalPeso(CategoriaItem cat) {
+    return cat.criteriosMulti.fold(
+        0.0, (sum, f) => sum + (double.tryParse(f.pesoController.text) ?? 0.0));
+  }
+
+  Widget _buildPanelMulticriterio(int catIndex) {
+    final cat = _categorias[catIndex];
+    final totalPeso = _totalPeso(cat);
+    final pesoValido = (totalPeso - 100.0).abs() < 0.01;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Criterios', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            TextButton.icon(
+              onPressed: _cargandoCriterios
+                  ? null
+                  : () {
+                      setState(() => cat.criteriosMulti.add(CriterioFilaData()));
+                    },
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('+ Criterio', style: TextStyle(fontSize: 12)),
+            ),
+          ],
+        ),
+
+        // Filas de criterios
+        ...List.generate(cat.criteriosMulti.length, (i) {
+          final fila = cat.criteriosMulti[i];
+
+          final List<DropdownMenuItem<String>> items = [
+            ..._criteriosPredefinidos.map((c) => DropdownMenuItem<String>(
+                  value: c.id.toString(),
+                  child: Text(c.nombre, style: const TextStyle(fontSize: 12)),
+                )),
+            const DropdownMenuItem<String>(
+              value: '__nuevo__',
+              child: Text('+ Crear nuevo criterio',
+                  style: TextStyle(fontSize: 12, color: Colors.blue)),
+            ),
+          ];
+
+          final String? dropdownValue = fila.esPersonalizado
+              ? '__nuevo__'
+              : (fila.idCriterio != null ? fila.idCriterio.toString() : null);
+
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            color: Colors.grey.shade50,
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: DropdownButtonFormField<String>(
+                          value: dropdownValue,
+                          hint: const Text('Criterio', style: TextStyle(fontSize: 12)),
+                          decoration: const InputDecoration(
+                              border: OutlineInputBorder(), isDense: true),
+                          items: items,
+                          onChanged: (val) {
+                            setState(() {
+                              if (val == '__nuevo__') {
+                                fila.esPersonalizado = true;
+                                fila.idCriterio = null;
+                              } else {
+                                fila.esPersonalizado = false;
+                                fila.idCriterio = int.tryParse(val ?? '');
+                              }
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 70,
+                        child: TextField(
+                          controller: fila.pesoController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                              labelText: 'Peso %',
+                              border: OutlineInputBorder(),
+                              isDense: true),
+                          style: const TextStyle(fontSize: 12),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline,
+                            color: Colors.red, size: 18),
+                        onPressed: () => setState(() {
+                          fila.dispose();
+                          cat.criteriosMulti.removeAt(i);
+                        }),
+                      ),
+                    ],
+                  ),
+                  if (fila.esPersonalizado) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: TextField(
+                            controller: fila.nombreController,
+                            decoration: const InputDecoration(
+                                labelText: 'Nombre del criterio',
+                                border: OutlineInputBorder(),
+                                isDense: true),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 60,
+                          child: TextField(
+                            controller: fila.valorMinController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: 'Mín',
+                                border: OutlineInputBorder(),
+                                isDense: true),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 60,
+                          child: TextField(
+                            controller: fila.valorMaxController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: 'Máx',
+                                border: OutlineInputBorder(),
+                                isDense: true),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }),
+
+        // Contador de pesos en tiempo real
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: pesoValido ? Colors.green.shade50 : Colors.red.shade50,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+                color: pesoValido ? Colors.green.shade200 : Colors.red.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(pesoValido ? Icons.check_circle_outline : Icons.error_outline,
+                  size: 16,
+                  color: pesoValido ? Colors.green.shade700 : Colors.red),
+              const SizedBox(width: 6),
+              Text(
+                'Total pesos: ${totalPeso.toStringAsFixed(0)}% / 100%'
+                '${pesoValido ? '' : '  — debe ser exactamente 100%'}',
+                style: TextStyle(
+                    fontSize: 12,
+                    color: pesoValido ? Colors.green.shade700 : Colors.red),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -114,7 +328,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: SingleChildScrollView( 
+      child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,23 +336,40 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Crear Nuevo Evento', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600)),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                Text('Crear Nuevo Evento',
+                    style: GoogleFonts.inter(
+                        fontSize: 20, fontWeight: FontWeight.w600)),
+                IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context)),
               ],
             ),
             const Divider(),
-            
-            const Padding(
-              padding: EdgeInsets.only(top: 15, bottom: 5),
-              child: Text('Nombre del Evento', style: TextStyle(fontWeight: FontWeight.w600)),
-            ),
-            TextField(controller: _nombreController, decoration: const InputDecoration(hintText: 'ej. Votación Hackatón 2024', border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8))),
 
             const Padding(
               padding: EdgeInsets.only(top: 15, bottom: 5),
-              child: Text('Descripción', style: TextStyle(fontWeight: FontWeight.w600)),
+              child: Text('Nombre del Evento',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
             ),
-            TextField(controller: _descripcionController, maxLines: 3, decoration: const InputDecoration(hintText: 'Describe el propósito del evento...', border: OutlineInputBorder())),
+            TextField(
+                controller: _nombreController,
+                decoration: const InputDecoration(
+                    hintText: 'ej. Votación Hackatón 2024',
+                    border: OutlineInputBorder(),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 8))),
+
+            const Padding(
+              padding: EdgeInsets.only(top: 15, bottom: 5),
+              child: Text('Descripción',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+            TextField(
+                controller: _descripcionController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                    hintText: 'Describe el propósito del evento...',
+                    border: OutlineInputBorder())),
 
             const SizedBox(height: 20),
 
@@ -146,30 +377,36 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
               children: [
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start, 
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Inicio', style: TextStyle(fontWeight: FontWeight.w600)), 
+                      const Text('Inicio',
+                          style: TextStyle(fontWeight: FontWeight.w600)),
                       OutlinedButton.icon(
-                        onPressed: () => _seleccionarFecha(context, true), 
-                        icon: const Icon(Icons.calendar_today, size: 16), 
-                        label: Text(_fechaInicio == null ? 'Elegir' : '${_fechaInicio!.day.toString().padLeft(2, '0')}/${_fechaInicio!.month.toString().padLeft(2, '0')}/${_fechaInicio!.year} ${_fechaInicio!.hour.toString().padLeft(2, '0')}:${_fechaInicio!.minute.toString().padLeft(2, '0')}'),
+                        onPressed: () => _seleccionarFecha(context, true),
+                        icon: const Icon(Icons.calendar_today, size: 16),
+                        label: Text(_fechaInicio == null
+                            ? 'Elegir'
+                            : '${_fechaInicio!.day.toString().padLeft(2, '0')}/${_fechaInicio!.month.toString().padLeft(2, '0')}/${_fechaInicio!.year} ${_fechaInicio!.hour.toString().padLeft(2, '0')}:${_fechaInicio!.minute.toString().padLeft(2, '0')}'),
                       )
-                    ]
-                  )
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 15),
                 Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start, 
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Fin', style: TextStyle(fontWeight: FontWeight.w600)), 
+                      const Text('Fin',
+                          style: TextStyle(fontWeight: FontWeight.w600)),
                       OutlinedButton.icon(
-                        onPressed: () => _seleccionarFecha(context, false), 
-                        icon: const Icon(Icons.calendar_today, size: 16), 
-                        label: Text(_fechaFin == null ? 'Elegir' : '${_fechaFin!.day.toString().padLeft(2, '0')}/${_fechaFin!.month.toString().padLeft(2, '0')}/${_fechaFin!.year} ${_fechaFin!.hour.toString().padLeft(2, '0')}:${_fechaFin!.minute.toString().padLeft(2, '0')}'),
+                        onPressed: () => _seleccionarFecha(context, false),
+                        icon: const Icon(Icons.calendar_today, size: 16),
+                        label: Text(_fechaFin == null
+                            ? 'Elegir'
+                            : '${_fechaFin!.day.toString().padLeft(2, '0')}/${_fechaFin!.month.toString().padLeft(2, '0')}/${_fechaFin!.year} ${_fechaFin!.hour.toString().padLeft(2, '0')}:${_fechaFin!.minute.toString().padLeft(2, '0')}'),
                       )
-                    ]
-                  )
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -181,7 +418,9 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Votaciones / Categorías', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                const Text('Votaciones / Categorías',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
                 TextButton.icon(
                   onPressed: _addCategoriaField,
                   icon: const Icon(Icons.add, size: 18),
@@ -189,7 +428,9 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                 )
               ],
             ),
-            const Text('Configura quién puede votar en cada categoría', style: TextStyle(fontSize: 12, color: Colors.grey)),
+            const Text(
+                'Configura quién puede votar en cada categoría',
+                style: TextStyle(fontSize: 12, color: Colors.grey)),
             const SizedBox(height: 10),
 
             ListView.builder(
@@ -225,20 +466,26 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                           children: [
                             Expanded(
                               child: CheckboxListTile(
-                                title: const Text('Popular', style: TextStyle(fontSize: 13)),
+                                title: const Text('Popular',
+                                    style: TextStyle(fontSize: 13)),
                                 value: _categorias[index].popularHabilitada,
                                 dense: true,
-                                controlAffinity: ListTileControlAffinity.leading,
-                                onChanged: (val) => setState(() => _categorias[index].popularHabilitada = val!),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                onChanged: (val) => setState(
+                                    () => _categorias[index].popularHabilitada = val!),
                               ),
                             ),
                             Expanded(
                               child: CheckboxListTile(
-                                title: const Text('Experta (Jurado)', style: TextStyle(fontSize: 13)),
+                                title: const Text('Experta (Jurado)',
+                                    style: TextStyle(fontSize: 13)),
                                 value: _categorias[index].expertaHabilitada,
                                 dense: true,
-                                controlAffinity: ListTileControlAffinity.leading,
-                                onChanged: (val) => setState(() => _categorias[index].expertaHabilitada = val!),
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                onChanged: (val) => setState(
+                                    () => _categorias[index].expertaHabilitada = val!),
                               ),
                             ),
                           ],
@@ -249,13 +496,35 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                             Expanded(
                               child: DropdownButtonFormField<String>(
                                 value: _categorias[index].tipoMecanica,
-                                decoration: const InputDecoration(labelText: 'Mecánica', border: OutlineInputBorder(), isDense: true),
+                                decoration: const InputDecoration(
+                                    labelText: 'Mecánica',
+                                    border: OutlineInputBorder(),
+                                    isDense: true),
                                 items: const [
-                                  DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
-                                  DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
-                                  DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
+                                  DropdownMenuItem(
+                                      value: 'ESTANDAR',
+                                      child: Text('Estándar (1-10)',
+                                          style: TextStyle(fontSize: 13))),
+                                  DropdownMenuItem(
+                                      value: 'REPARTO',
+                                      child: Text('Reparto de Puntos',
+                                          style: TextStyle(fontSize: 13))),
+                                  DropdownMenuItem(
+                                      value: 'RANKING',
+                                      child: Text('Ranking (Top 3)',
+                                          style: TextStyle(fontSize: 13))),
+                                  DropdownMenuItem(
+                                      value: 'MULTICRITERIO',
+                                      child: Text('Multicriterio',
+                                          style: TextStyle(fontSize: 13))),
                                 ],
-                                onChanged: (val) => setState(() => _categorias[index].tipoMecanica = val!),
+                                onChanged: (val) {
+                                  setState(() =>
+                                      _categorias[index].tipoMecanica = val!);
+                                  if (val == 'MULTICRITERIO') {
+                                    _cargarCriteriosPredefinidos();
+                                  }
+                                },
                               ),
                             ),
                             if (_categorias[index].tipoMecanica == 'REPARTO') ...[
@@ -264,13 +533,18 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                                 child: TextField(
                                   controller: _categorias[index].puntosController,
                                   keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(labelText: 'Puntos Max', border: OutlineInputBorder(), isDense: true),
+                                  decoration: const InputDecoration(
+                                      labelText: 'Puntos Max',
+                                      border: OutlineInputBorder(),
+                                      isDense: true),
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               ),
                             ]
                           ],
-                        )
+                        ),
+                        if (_categorias[index].tipoMecanica == 'MULTICRITERIO')
+                          _buildPanelMulticriterio(index),
                       ],
                     ),
                   ),
@@ -283,51 +557,120 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar', style: TextStyle(color: Colors.grey))),
+                TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancelar',
+                        style: TextStyle(color: Colors.grey))),
                 const SizedBox(width: 10),
                 ElevatedButton(
                   onPressed: () async {
                     if (_nombreController.text.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('El nombre del evento es requerido')));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text('El nombre del evento es requerido')));
                       return;
                     }
-                    if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+                    if (_fechaInicio != null &&
+                        _fechaFin != null &&
+                        _fechaInicio!.isAfter(_fechaFin!)) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                          content: Text(
+                              'La fecha de inicio no puede ser posterior a la fecha de fin'),
+                          backgroundColor: Colors.red));
                       return;
                     }
+
+                    // Validación previa de pesos multicriterio
+                    for (var cat in _categorias) {
+                      if (cat.tipoMecanica == 'MULTICRITERIO' &&
+                          cat.controller.text.trim().isNotEmpty) {
+                        if (cat.criteriosMulti.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(
+                                  '"${cat.controller.text.trim()}" necesita al menos un criterio')));
+                          return;
+                        }
+                        final total = _totalPeso(cat);
+                        if ((total - 100.0).abs() > 0.01) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(
+                                  'Los pesos de "${cat.controller.text.trim()}" deben sumar 100% (actual: ${total.toStringAsFixed(0)}%)')));
+                          return;
+                        }
+                      }
+                    }
+
                     try {
-                      final nuevoEvento = await _eventoService.crearEvento(_nombreController.text, _descripcionController.text, _fechaInicio, _fechaFin);
-                      
+                      final nuevoEvento = await _eventoService.crearEvento(
+                          _nombreController.text,
+                          _descripcionController.text,
+                          _fechaInicio,
+                          _fechaFin);
+
                       if (nuevoEvento != null) {
                         for (var cat in _categorias) {
                           if (cat.controller.text.trim().isNotEmpty) {
-                            int? puntosMaximos = cat.tipoMecanica == 'REPARTO' ? int.tryParse(cat.puntosController.text) : null;
-                            
-                            if (cat.tipoMecanica == 'REPARTO' && (puntosMaximos == null || puntosMaximos <= 0)) {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Debe indicar los puntos para la categoría de Reparto')));
+                            int? puntosMaximos = cat.tipoMecanica == 'REPARTO'
+                                ? int.tryParse(cat.puntosController.text)
+                                : null;
+
+                            if (cat.tipoMecanica == 'REPARTO' &&
+                                (puntosMaximos == null || puntosMaximos <= 0)) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                      content: Text(
+                                          'Debe indicar los puntos para la categoría de Reparto')));
                               return;
                             }
-                            
-                            await _votacionService.crearVotacion(
-                              nuevoEvento.id, 
+
+                            final idVotacion = await _votacionService.crearVotacion(
+                              nuevoEvento.id,
                               cat.controller.text.trim(),
                               cat.popularHabilitada,
                               cat.expertaHabilitada,
                               cat.tipoMecanica,
-                              puntosMaximos
+                              puntosMaximos,
                             );
+
+                            // Enlaza los criterios si la mecánica es MULTICRITERIO
+                            if (cat.tipoMecanica == 'MULTICRITERIO' &&
+                                cat.criteriosMulti.isNotEmpty) {
+                              final criterios = cat.criteriosMulti.map((f) {
+                                final peso = double.tryParse(f.pesoController.text) ?? 0;
+                                if (f.esPersonalizado) {
+                                  return {
+                                    'nombre': f.nombreController.text.trim(),
+                                    'valorMin': double.tryParse(f.valorMinController.text) ?? 0,
+                                    'valorMax': double.tryParse(f.valorMaxController.text) ?? 10,
+                                    'peso': peso,
+                                  };
+                                } else {
+                                  return {
+                                    'idCriterio': f.idCriterio,
+                                    'peso': peso,
+                                  };
+                                }
+                              }).toList();
+                              await _votacionService.asignarCriterios(idVotacion, criterios);
+                            }
                           }
                         }
                       }
                       if (mounted) {
                         Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('¡Evento guardado!')));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('¡Evento guardado!')));
                       }
                     } catch (e) {
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text('Error: $e'),
+                            backgroundColor: Colors.red));
+                      }
                     }
                   },
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      foregroundColor: Colors.white),
                   child: const Text('Guardar Evento'),
                 ),
               ],

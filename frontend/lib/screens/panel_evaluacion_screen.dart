@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import '../services/session_manager.dart';
 import '../services/voto_service.dart';
-import '../models/voto_dto.dart';
+import '../services/criterio_service.dart';
 import '../models/voto_bulk_dto.dart';
+import '../models/votacion_criterio_dto.dart';
 
 class PanelEvaluacionScreen extends StatefulWidget {
   final int idProyecto;
-  final int idEvento; 
+  final int idEvento;
   final String tituloProyecto;
   final int idVotacion;
   final String descripcionProyecto;
@@ -15,7 +16,7 @@ const PanelEvaluacionScreen({
     super.key,
     required this.idProyecto,
     required this.idEvento,
-    required this.idVotacion, 
+    required this.idVotacion,
     required this.tituloProyecto,
     required this.descripcionProyecto,
   });
@@ -26,9 +27,10 @@ const PanelEvaluacionScreen({
 
 class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   final _votoService = VotoService();
+  final _criterioService = CriterioService();
   final _comentarioController = TextEditingController();
   final _repartoController = TextEditingController();
-  
+
   int _puntuacionSeleccionada = 0;
   double _puntosReparto = 0;
   int? _posicionRanking;
@@ -36,6 +38,10 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   List<dynamic> _sesionesVotacion = [];
   bool _enviando = false;
   bool _cargandoSesiones = true;
+
+  // Estado para MULTICRITERIO
+  List<VotacionCriterioDTO> _criteriosMulticriterio = [];
+  Map<int, double> _notasMulticriterio = {};
 
   @override
   void initState() {
@@ -59,6 +65,9 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
         _cargandoSesiones = false;
       });
       _cargarPuntosGastadosSiEsReparto(widget.idVotacion);
+      if (_obtenerMecanicaActual() == 'MULTICRITERIO') {
+        await _cargarCriteriosMulticriterio(widget.idVotacion);
+      }
     } catch (e) {
       setState(() => _cargandoSesiones = false);
     }
@@ -68,12 +77,24 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     final s = _sesionesVotacion.firstWhere((v) => v['id'] == idVotacion, orElse: () => null);
     if (s != null && s['tipoMecanica'] == 'REPARTO') {
       try {
-        // Temporal: idParticipante ya no existe en el manager global
         final int idUsr = SessionManager.idUsuario ?? 0;
         final gastados = await _votoService.obtenerPuntosGastados(idVotacion, idUsr);
         if (mounted) setState(() => _puntosGastadosAnteriormente = gastados);
       } catch (e) {
       }
+    }
+  }
+
+  Future<void> _cargarCriteriosMulticriterio(int idVotacion) async {
+    try {
+      final criterios = await _criterioService.obtenerCriteriosDeVotacion(idVotacion);
+      if (mounted) {
+        setState(() {
+          _criteriosMulticriterio = criterios;
+        });
+      }
+    } catch (e) {
+      // La votación podría no tener criterios aún; no es un error fatal
     }
   }
 
@@ -85,6 +106,55 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
 
   Future<void> _enviarVoto() async {
     final mecanica = _obtenerMecanicaActual();
+
+    // ─── MULTICRITERIO ────────────────────────────────────────────────────────
+    if (mecanica == 'MULTICRITERIO') {
+      for (final c in _criteriosMulticriterio) {
+        final nota = _notasMulticriterio[c.idCriterio];
+        if (nota == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Ingresa una nota para: ${c.nombre}')));
+          return;
+        }
+        if (nota < c.valorMin || nota > c.valorMax) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(
+                  'La nota de "${c.nombre}" debe estar entre '
+                  '${c.valorMin.toStringAsFixed(0)} y ${c.valorMax.toStringAsFixed(0)}')));
+          return;
+        }
+      }
+
+      final notas = _criteriosMulticriterio
+          .map((c) => {'idCriterio': c.idCriterio, 'nota': _notasMulticriterio[c.idCriterio]!})
+          .toList();
+
+      setState(() => _enviando = true);
+      try {
+        await _votoService.enviarVotoMulticriterio(
+          idUsuario: SessionManager.idUsuario ?? 0,
+          idVotacion: widget.idVotacion,
+          idProyecto: widget.idProyecto,
+          comentario: _comentarioController.text.isNotEmpty ? _comentarioController.text : null,
+          notas: notas,
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('¡Evaluación enviada con éxito!'), backgroundColor: Colors.green));
+          Navigator.pop(context);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        }
+      } finally {
+        if (mounted) setState(() => _enviando = false);
+      }
+      return;
+    }
+
+    // ─── MÉTODOS EXISTENTES (sin alteraciones) ────────────────────────────────
     double puntuacionFinal = 0;
 
     if (mecanica == 'ESTANDAR') {
@@ -98,8 +168,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Asigna una cantidad de puntos válida')));
         return;
       }
-      
-      // 🔥 FIX: Validación estricta para que no envíe más puntos de los que le quedan
+
       double puntosMaximos = 100.0;
       final s = _sesionesVotacion.firstWhere((v) => v['id'] == widget.idVotacion, orElse: () => null);
       if (s != null && s['puntosMaximos'] != null) {
@@ -117,8 +186,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona una posición del Top 3')));
         return;
       }
-      
-      // Convertimos el puesto a los puntos que espera el Backend
+
       if (_posicionRanking == 1) puntuacionFinal = 10.0;
       if (_posicionRanking == 2) puntuacionFinal = 5.0;
       if (_posicionRanking == 3) puntuacionFinal = 3.0;
@@ -128,7 +196,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     try {
       await _votoService.enviarVotacionBulk(VotoBulkDTO(
         idVotacion: widget.idVotacion,
-        idParticipante: 0, // Temporalmente 0 hasta que el backend gestione el idParticipante por evento
+        idParticipante: 0,
         idUsuario: SessionManager.idUsuario ?? 0,
         votos: [
           VotoSimple(
@@ -159,7 +227,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF1F4F8),
       appBar: AppBar(title: const Text('Panel de Evaluación')),
-      body: _cargandoSesiones 
+      body: _cargandoSesiones
         ? const Center(child: CircularProgressIndicator())
         : SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
@@ -172,7 +240,14 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
                 const SizedBox(height: 20),
 
                 const SizedBox(height: 30),
-                Text(_obtenerMecanicaActual() == 'RANKING' ? 'Selección de Podio' : 'Calificación', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(
+                  _obtenerMecanicaActual() == 'RANKING'
+                      ? 'Selección de Podio'
+                      : _obtenerMecanicaActual() == 'MULTICRITERIO'
+                          ? 'Evaluación por Criterios'
+                          : 'Calificación',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 10),
                 _buildMecanicaVotacion(_obtenerMecanicaActual()),
 
@@ -222,6 +297,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   Widget _buildMecanicaVotacion(String mecanica) {
     if (mecanica == 'REPARTO') return _buildSelectorReparto();
     if (mecanica == 'RANKING') return _buildSelectorRanking();
+    if (mecanica == 'MULTICRITERIO') return _buildSelectorMulticriterio();
     return _buildSelectorNumerico();
   }
 
@@ -250,7 +326,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
     if (s != null && s['puntosMaximos'] != null) {
       puntosMaximos = (s['puntosMaximos'] as num).toDouble();
     }
-    
+
     double restantes = puntosMaximos - _puntosGastadosAnteriormente - _puntosReparto;
 
     return Column(
@@ -307,6 +383,91 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
           onSelected: (val) => setState(() => _posicionRanking = val ? 3 : null),
           selectedColor: Colors.brown.shade300,
         ),
+      ],
+    );
+  }
+
+  Widget _buildSelectorMulticriterio() {
+    if (_criteriosMulticriterio.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: Colors.purple.shade50,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.purple.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.tune, color: Colors.purple.shade700, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Evalúa cada criterio. El sistema calculará el promedio ponderado automáticamente.',
+                  style: TextStyle(fontSize: 12, color: Colors.purple.shade700),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ..._criteriosMulticriterio.map((c) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(c.nombre,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: Colors.blue.shade100, borderRadius: BorderRadius.circular(10)),
+                      child: Text('Peso: ${c.peso.toStringAsFixed(0)}%',
+                          style: const TextStyle(fontSize: 11, color: Colors.blue)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    hintText: 'Entre ${c.valorMin.toStringAsFixed(0)} y ${c.valorMax.toStringAsFixed(0)}',
+                    border: const OutlineInputBorder(),
+                    filled: true,
+                    fillColor: Colors.white,
+                    suffixText: '/ ${c.valorMax.toStringAsFixed(0)}',
+                    isDense: true,
+                  ),
+                  onChanged: (val) {
+                    final nota = double.tryParse(val);
+                    setState(() {
+                      if (nota != null) {
+                        _notasMulticriterio[c.idCriterio] = nota;
+                      } else {
+                        _notasMulticriterio.remove(c.idCriterio);
+                      }
+                    });
+                  },
+                ),
+                Text('Rango: ${c.valorMin.toStringAsFixed(0)} – ${c.valorMax.toStringAsFixed(0)}',
+                    style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              ],
+            ),
+          );
+        }),
       ],
     );
   }
