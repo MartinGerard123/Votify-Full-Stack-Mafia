@@ -57,10 +57,39 @@ class VotoService {
         headers: {'Content-Type': 'application/json'},
         body: bodyJson,
       );
-      
+
 
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw Exception(response.body);
+      }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // Envía las notas por criterio; el backend calcula y guarda el promedio ponderado
+  Future<void> enviarVotoMulticriterio({
+    required int idUsuario,
+    required int idVotacion,
+    required int idProyecto,
+    String? comentario,
+    required List<Map<String, dynamic>> notas,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/votos/multicriterio'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'idUsuario': idUsuario,
+          'idVotacion': idVotacion,
+          'idProyecto': idProyecto,
+          'comentario': comentario,
+          'notas': notas,
+        }),
+      );
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        final data = jsonDecode(response.body);
+        throw Exception(data['error'] ?? 'Error al enviar voto multicriterio');
       }
     } catch (e) {
       rethrow;

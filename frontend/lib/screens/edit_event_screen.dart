@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import '../services/evento_service.dart';
-import '../services/votacion_service.dart'; 
+import '../services/votacion_service.dart';
+import '../services/criterio_service.dart';
 import '../models/EventoDTO.dart';
 import '../models/ParticipanteDTO.dart';
+import '../models/criterio_dto.dart';
+import '../models/criterio_fila_data.dart';
 import '../widgets/modal_asignar_usuario.dart';
 import '../services/categoria_service.dart';
+
 class EditEventScreen extends StatefulWidget {
   final int idEvento;
   const EditEventScreen({super.key, required this.idEvento});
@@ -16,8 +20,9 @@ class EditEventScreen extends StatefulWidget {
 
 class _EditEventScreenState extends State<EditEventScreen> with TickerProviderStateMixin {
   final _eventoService = EventoService();
-  final _votacionService = VotacionService(); 
+  final _votacionService = VotacionService();
   final _categoriaService = CategoriaService();
+  final _criterioService = CriterioService();
   
   late TabController _tabController;
   
@@ -40,6 +45,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   bool _nuevaEsExperta = false;
   String _nuevaMecanica = 'ESTANDAR';
   final TextEditingController _nuevosPuntosController = TextEditingController();
+  List<CriterioFilaData> _nuevosCriteriosMulti = [];
+  List<CriterioDTO> _criteriosPredefinidos = [];
+  bool _cargandoCriterios = false;
 
   String? _estadoEvento;
   bool get _esFinalizado => _estadoEvento == 'FINALIZADO' || _estadoEvento == 'TERMINADO';
@@ -142,10 +150,198 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     _tabController.dispose();
     _nombreController.dispose();
     _descripcionController.dispose();
-    _nuevaVotacionController.dispose(); 
+    _nuevaVotacionController.dispose();
     _nuevosPuntosController.dispose();
+    for (var f in _nuevosCriteriosMulti) {
+      f.dispose();
+    }
     _debounce?.cancel();
     super.dispose();
+  }
+
+  Future<void> _cargarCriteriosPredefinados() async {
+    if (_criteriosPredefinidos.isNotEmpty || _cargandoCriterios) return;
+    setState(() => _cargandoCriterios = true);
+    try {
+      final criterios = await _criterioService.obtenerCriteriosPredefinidos();
+      if (mounted) setState(() {
+        _criteriosPredefinidos = criterios;
+        _cargandoCriterios = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _cargandoCriterios = false);
+    }
+  }
+
+  double _totalPesoNuevo() {
+    return _nuevosCriteriosMulti.fold(
+        0.0, (sum, f) => sum + (double.tryParse(f.pesoController.text) ?? 0.0));
+  }
+
+  Widget _buildPanelMulticriterioNuevo() {
+    final totalPeso = _totalPesoNuevo();
+    final pesoValido = (totalPeso - 100.0).abs() < 0.01;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Criterios', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            TextButton.icon(
+              onPressed: _cargandoCriterios
+                  ? null
+                  : () => setState(() => _nuevosCriteriosMulti.add(CriterioFilaData())),
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('+ Criterio', style: TextStyle(fontSize: 12)),
+            ),
+          ],
+        ),
+        ...List.generate(_nuevosCriteriosMulti.length, (i) {
+          final fila = _nuevosCriteriosMulti[i];
+          final List<DropdownMenuItem<String>> items = [
+            ..._criteriosPredefinidos.map((c) => DropdownMenuItem<String>(
+                  value: c.id.toString(),
+                  child: Text(c.nombre, style: const TextStyle(fontSize: 12)),
+                )),
+            const DropdownMenuItem<String>(
+              value: '__nuevo__',
+              child: Text('+ Crear nuevo criterio',
+                  style: TextStyle(fontSize: 12, color: Colors.blue)),
+            ),
+          ];
+          final String? dropdownValue = fila.esPersonalizado
+              ? '__nuevo__'
+              : (fila.idCriterio != null ? fila.idCriterio.toString() : null);
+
+          return Card(
+            margin: const EdgeInsets.only(bottom: 6),
+            color: Colors.grey.shade50,
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: DropdownButtonFormField<String>(
+                          value: dropdownValue,
+                          hint: const Text('Criterio', style: TextStyle(fontSize: 12)),
+                          decoration: const InputDecoration(
+                              border: OutlineInputBorder(), isDense: true),
+                          items: items,
+                          onChanged: (val) => setState(() {
+                            if (val == '__nuevo__') {
+                              fila.esPersonalizado = true;
+                              fila.idCriterio = null;
+                            } else {
+                              fila.esPersonalizado = false;
+                              fila.idCriterio = int.tryParse(val ?? '');
+                            }
+                          }),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 70,
+                        child: TextField(
+                          controller: fila.pesoController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                              labelText: 'Peso %',
+                              border: OutlineInputBorder(),
+                              isDense: true),
+                          style: const TextStyle(fontSize: 12),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline,
+                            color: Colors.red, size: 18),
+                        onPressed: () => setState(() {
+                          fila.dispose();
+                          _nuevosCriteriosMulti.removeAt(i);
+                        }),
+                      ),
+                    ],
+                  ),
+                  if (fila.esPersonalizado) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: TextField(
+                            controller: fila.nombreController,
+                            decoration: const InputDecoration(
+                                labelText: 'Nombre del criterio',
+                                border: OutlineInputBorder(),
+                                isDense: true),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 55,
+                          child: TextField(
+                            controller: fila.valorMinController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: 'Mín',
+                                border: OutlineInputBorder(),
+                                isDense: true),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 55,
+                          child: TextField(
+                            controller: fila.valorMaxController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: 'Máx',
+                                border: OutlineInputBorder(),
+                                isDense: true),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: pesoValido ? Colors.green.shade50 : Colors.red.shade50,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+                color: pesoValido ? Colors.green.shade200 : Colors.red.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(pesoValido ? Icons.check_circle_outline : Icons.error_outline,
+                  size: 15, color: pesoValido ? Colors.green.shade700 : Colors.red),
+              const SizedBox(width: 5),
+              Text(
+                'Total: ${totalPeso.toStringAsFixed(0)}% / 100%'
+                '${pesoValido ? '' : '  (debe ser 100%)'}',
+                style: TextStyle(
+                    fontSize: 11,
+                    color: pesoValido ? Colors.green.shade700 : Colors.red),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -281,8 +477,12 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                             DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
                             DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
                             DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 'MULTICRITERIO', child: Text('Multicriterio', style: TextStyle(fontSize: 13))),
                           ],
-                          onChanged: (val) => setState(() => _nuevaMecanica = val!),
+                          onChanged: (val) {
+                            setState(() => _nuevaMecanica = val!);
+                            if (val == 'MULTICRITERIO') _cargarCriteriosPredefinados();
+                          },
                         ),
                       ),
                       if (_nuevaMecanica == 'REPARTO') ...[
@@ -297,6 +497,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                       ]
                     ],
                   ),
+                  if (_nuevaMecanica == 'MULTICRITERIO')
+                    _buildPanelMulticriterioNuevo(),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -323,28 +525,62 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                           if (_nuevaVotacionController.text.isNotEmpty) {
                             try {
                               int? puntos = _nuevaMecanica == 'REPARTO' ? int.tryParse(_nuevosPuntosController.text) : null;
-                              
+
                               if (_nuevaMecanica == 'REPARTO' && (puntos == null || puntos <= 0)) {
                                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Debe indicar los puntos a repartir (ej. 100)')));
                                 return;
                               }
 
-                              await _votacionService.crearVotacion(
-                                widget.idEvento, 
+                              // Validación de pesos para MULTICRITERIO
+                              if (_nuevaMecanica == 'MULTICRITERIO') {
+                                if (_nuevosCriteriosMulti.isEmpty) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añade al menos un criterio para la votación Multicriterio')));
+                                  return;
+                                }
+                                final total = _totalPesoNuevo();
+                                if ((total - 100.0).abs() > 0.01) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Los pesos deben sumar 100% (actual: ${total.toStringAsFixed(0)}%)')));
+                                  return;
+                                }
+                              }
+
+                              final idVotacion = await _votacionService.crearVotacion(
+                                widget.idEvento,
                                 _nuevaVotacionController.text,
                                 _nuevaEsPopular,
                                 _nuevaEsExperta,
                                 _nuevaMecanica,
-                                puntos
+                                puntos,
                               );
+
+                              // Enlaza los criterios si la mecánica es MULTICRITERIO
+                              if (_nuevaMecanica == 'MULTICRITERIO' && _nuevosCriteriosMulti.isNotEmpty) {
+                                final criterios = _nuevosCriteriosMulti.map((f) {
+                                  final peso = double.tryParse(f.pesoController.text) ?? 0;
+                                  if (f.esPersonalizado) {
+                                    return {
+                                      'nombre': f.nombreController.text.trim(),
+                                      'valorMin': double.tryParse(f.valorMinController.text) ?? 0,
+                                      'valorMax': double.tryParse(f.valorMaxController.text) ?? 10,
+                                      'peso': peso,
+                                    };
+                                  } else {
+                                    return {'idCriterio': f.idCriterio, 'peso': peso};
+                                  }
+                                }).toList();
+                                await _votacionService.asignarCriterios(idVotacion, criterios);
+                              }
+
                               _nuevaVotacionController.clear();
                               setState(() {
                                 _nuevaEsPopular = true;
                                 _nuevaEsExperta = false;
                                 _nuevaMecanica = 'ESTANDAR';
                                 _nuevosPuntosController.clear();
+                                for (var f in _nuevosCriteriosMulti) { f.dispose(); }
+                                _nuevosCriteriosMulti = [];
                               });
-                          _cargarVotaciones();
+                              _cargarVotaciones();
                             } catch (e) {
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
                             }
