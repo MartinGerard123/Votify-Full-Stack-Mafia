@@ -3,6 +3,7 @@ package com.votify.backend.services;
 import com.votify.backend.models.*;
 import com.votify.backend.models.dto.RankingDTO;
 import com.votify.backend.models.dto.VotoBulkDTO;
+import com.votify.backend.models.dto.VotoMulticriterioDTO;
 import com.votify.backend.models.dto.VotoSimpleDTO;
 import com.votify.backend.repositories.*;
 import com.votify.backend.factories.VotoFactory;
@@ -15,20 +16,59 @@ public class VotoService {
 
     private final VotoRepository votoRepository;
     private final DetalleVotoRepository detalleVotoRepository;
+    private final DetalleVotoMulticriterioRepository detalleVotoMulticriterioRepository;
     private final VotoFactory votoFactory;
     private final VotacionRepository votacionRepository;
     private final UsuarioRepository usuarioRepository;
 
     public VotoService(VotoRepository votoRepository, 
-                       DetalleVotoRepository detalleVotoRepository, 
+                       DetalleVotoRepository detalleVotoRepository,
+                       DetalleVotoMulticriterioRepository detalleVotoMulticriterioRepository,
                        VotoFactory votoFactory,
                        VotacionRepository votacionRepository,
                        UsuarioRepository usuarioRepository) {
         this.votoRepository = votoRepository;
         this.detalleVotoRepository = detalleVotoRepository;
+        this.detalleVotoMulticriterioRepository = detalleVotoMulticriterioRepository;
         this.votoFactory = votoFactory;
         this.votacionRepository = votacionRepository;
         this.usuarioRepository = usuarioRepository;
+    }
+
+    // UT-3: Guardar voto multicriterio con notas por criterio
+    @Transactional
+    public void guardarVotoMulticriterio(VotoMulticriterioDTO dto) {
+        votacionRepository.findById(dto.getIdVotacion())
+            .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
+
+        // Impide doble voto
+        if (votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(
+                dto.getIdUsuario(), dto.getIdProyecto(), dto.getIdVotacion()).isPresent()) {
+            throw new RuntimeException("Ya has evaluado este proyecto en esta votación");
+        }
+
+        // Calcular puntuación ponderada para guardar en voto principal
+        // Esto permite que el ranking básico también funcione
+        double puntuacionTotal = dto.getNotas().stream()
+            .mapToDouble(n -> n.getNota())
+            .average()
+            .orElse(0.0);
+
+        Voto voto = votoFactory.fabricarVoto(
+            dto.getIdUsuario(), dto.getIdVotacion(),
+            dto.getIdProyecto(), puntuacionTotal, dto.getComentario()
+        );
+        Voto votoGuardado = votoRepository.save(voto);
+
+        // Guardar el detalle por criterio
+        for (VotoMulticriterioDTO.NotaCriterioDTO notaDto : dto.getNotas()) {
+            DetalleVotoMulticriterio detalle = new DetalleVotoMulticriterio(
+                votoGuardado.getId(),
+                notaDto.getIdCriterio(),
+                notaDto.getNota()
+            );
+            detalleVotoMulticriterioRepository.save(detalle);
+        }
     }
 
     @Transactional

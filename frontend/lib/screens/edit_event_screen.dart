@@ -514,6 +514,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                             DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
                             DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
                             DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 'MULTICRITERIO', child: Text('Multicriterio', style: TextStyle(fontSize: 13))),
                           ],
                           onChanged: (val) => setState(() => _nuevaMecanica = val!),
                         ),

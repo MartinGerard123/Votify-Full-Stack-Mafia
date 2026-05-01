@@ -1,6 +1,7 @@
 package com.votify.backend.controllers;
 
 import com.votify.backend.models.Voto;
+import com.votify.backend.models.dto.VotoMulticriterioDTO;
 import com.votify.backend.models.dto.VotoRequestDTO;
 import com.votify.backend.models.dto.VotoBulkDTO;
 import com.votify.backend.services.VotoService;
@@ -20,7 +21,6 @@ public class VotoController {
         this.votoService = votoService;
     }
 
-    // Para votos individuales (Mecánica Estándar 1-10)
     @PostMapping
     public ResponseEntity<?> emitirVoto(@RequestBody VotoRequestDTO request) {
         try {
@@ -38,7 +38,6 @@ public class VotoController {
         }
     }
 
-    // Votaciones múltiples (Reparto de puntos y Ranking Top 3)
     @PostMapping("/bulk")
     public ResponseEntity<?> enviarVotacionMultiple(@RequestBody VotoBulkDTO dto) {
         try {
@@ -48,6 +47,19 @@ public class VotoController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", "Error inesperado en el servidor"));
+        }
+    }
+
+    // Endpoint para votos con criterios ponderados (MULTICRITERIO)
+    @PostMapping("/multicriterio")
+    public ResponseEntity<?> enviarVotoMulticriterio(@RequestBody VotoMulticriterioDTO dto) {
+        try {
+            votoService.guardarVotoMulticriterio(dto);
+            return ResponseEntity.ok(Map.of("message", "Voto multicriterio registrado correctamente"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of("error", "Error inesperado"));
         }
     }
 }

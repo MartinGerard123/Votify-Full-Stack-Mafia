@@ -1,9 +1,13 @@
 package com.votify.backend.controllers;
 
 import com.votify.backend.models.Votacion;
+import com.votify.backend.models.VotacionCriterio;
+import com.votify.backend.models.dto.AsignarCriterioDTO;
 import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.repositories.VotoRepository;
+import com.votify.backend.services.VotacionCriterioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,12 +19,15 @@ import java.util.List;
 public class VotacionController {
 
     private final VotacionRepository votacionRepository;
+    private final VotacionCriterioService votacionCriterioService;
 
     @Autowired
     private VotoRepository votoRepository;
 
-    public VotacionController(VotacionRepository votacionRepository) {
-        this.votacionRepository = votacionRepository;
+    public VotacionController(VotacionRepository votacionRepository,
+                               VotacionCriterioService votacionCriterioService) {
+        this.votacionRepository      = votacionRepository;
+        this.votacionCriterioService = votacionCriterioService;
     }
 
     // OBTENER LAS VOTACIONES DE UN EVENTO
@@ -71,5 +78,30 @@ public class VotacionController {
         return votacionRepository.findById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // OBTENER LOS CRITERIOS DE UNA VOTACIÓN MULTICRITERIO
+    @GetMapping("/{idVotacion}/criterios")
+    public ResponseEntity<?> obtenerCriterios(@PathVariable Long idVotacion) {
+        try {
+            List<VotacionCriterio> criterios = votacionCriterioService.obtenerCriteriosPorVotacion(idVotacion);
+            return ResponseEntity.ok(criterios);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
+    // ASIGNAR CRITERIOS A UNA VOTACIÓN MULTICRITERIO
+    @PostMapping("/{idVotacion}/criterios")
+    public ResponseEntity<?> asignarCriterios(@PathVariable Long idVotacion,
+                                               @RequestBody java.util.List<AsignarCriterioDTO> criterios) {
+        try {
+            List<VotacionCriterio> guardados = votacionCriterioService.asignarCriterios(idVotacion, criterios);
+            return ResponseEntity.status(HttpStatus.CREATED).body(guardados);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
     }
 }
