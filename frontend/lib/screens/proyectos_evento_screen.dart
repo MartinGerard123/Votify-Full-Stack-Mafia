@@ -4,6 +4,7 @@ import '../services/session_manager.dart';
 import '../services/RankingService.dart'; 
 import 'panel_evaluacion_screen.dart';
 import '../services/proyecto_service.dart';
+import '../services/votacion_service.dart';
 import 'VerComentariosScreen.dart';
 
 class ProyectosEventoScreen extends StatefulWidget {
@@ -27,12 +28,15 @@ class ProyectosEventoScreen extends StatefulWidget {
 class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   final ProyectoService _proyectoService = ProyectoService();
   final RankingService _rankingService = RankingService(); 
+  final VotacionService _votacionService = VotacionService();
 
   late Future<List<dynamic>> _proyectosFuture;
   
   List<VotacionDTO> _votaciones = [];
   VotacionDTO? _votacionSeleccionada;
   bool _isLoadingVotaciones = true;
+  // UT-2: indica si la votación seleccionada permite autovoto
+  bool _permiteAutovoto = true;
 
   @override
   void initState() {
@@ -51,6 +55,18 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
           _votacionSeleccionada = _votaciones.first;
         }
       });
+
+      // cargar permiteAutovoto de la votación inicial
+      if (_votaciones.isNotEmpty) {
+        try {
+          final datos = await _votacionService.obtenerPorId(_votaciones.first.id);
+          if (mounted) {
+            setState(() {
+              _permiteAutovoto = datos?['permiteAutovoto'] == true;
+            });
+          }
+        } catch (_) {}
+      }
     } catch (e) {
       setState(() {
         _isLoadingVotaciones = false;
@@ -119,10 +135,21 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                         value: v, 
                         child: Text(v.nombre)
                       )).toList(),
-                      onChanged: (val) {
+                      onChanged: (val) async {
                         setState(() {
                           _votacionSeleccionada = val;
                         });
+                        // UT-2: cargar permiteAutovoto de la votación seleccionada
+                        if (val != null) {
+                          try {
+                            final datos = await _votacionService.obtenerPorId(val.id);
+                            if (mounted) {
+                              setState(() {
+                                _permiteAutovoto = datos?['permiteAutovoto'] == true;
+                              });
+                            }
+                          } catch (_) {}
+                        }
                       },
                     ),
                 ],
@@ -198,29 +225,45 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                             // Mostramos el botón de votar solo si tiene permiso en ESTA categoría
                             if (_puedeVotarEnCategoriaActual()) ...[
                               const SizedBox(width: 15),
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.blue,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
-                                ),
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => PanelEvaluacionScreen(
-                                        idProyecto: p['id'] as int,
-                                        idEvento: widget.idEvento,
-                                        idVotacion: _votacionSeleccionada!.id, 
-                                        tituloProyecto: p['titulo'] ?? 'Sin título',
-                                        descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
-                                      ),
+                              Builder(builder: (context) {
+                                // comprobar si este proyecto es del usuario actual
+                                final int idUsuario = SessionManager.idUsuario ?? -1;
+                                // El proyecto tiene una lista de participantes, verificamos si el usuario actual está en ella
+                                final List<dynamic> participantes = (p['participantes'] as List<dynamic>?) ?? [];
+                                final bool esSuPropio = participantes.any((part) => 
+                                  part['idUsuario']?.toString() == idUsuario.toString() ||
+                                  part['id']?.toString() == idUsuario.toString()
+);
+                                final bool bloqueado = esSuPropio && !_permiteAutovoto;
+
+                                return Tooltip(
+                                  message: bloqueado ? 'No puedes votar tu propio proyecto' : '',
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: bloqueado ? Colors.grey : Colors.blue,
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
                                     ),
-                                  );
-                                },
-                                icon: const Icon(Icons.how_to_vote, size: 18),
-                                label: const Text('Votar'),
-                              )
+                                    // onPressed = null deshabilita el botón
+                                    onPressed: bloqueado ? null : () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => PanelEvaluacionScreen(
+                                            idProyecto: p['id'] as int,
+                                            idEvento: widget.idEvento,
+                                            idVotacion: _votacionSeleccionada!.id, 
+                                            tituloProyecto: p['titulo'] ?? 'Sin título',
+                                            descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    icon: Icon(bloqueado ? Icons.lock : Icons.how_to_vote, size: 18),
+                                    label: Text(bloqueado ? 'Bloqueado' : 'Votar'),
+                                  ),
+                                );
+                              }),
                           ] else if (mostrarInterfaz && _votacionSeleccionada != null) ...[
                             // Si tiene la interfaz abierta pero no puede votar en esta categoría concreta
                             const SizedBox(width: 15),

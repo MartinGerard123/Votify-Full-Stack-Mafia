@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class VotacionService {
-
+ 
   final String baseUrl = 'http://localhost:8080/api/votaciones';
 
   Future<List<dynamic>> obtenerVotacionesPorEvento(int idEvento) async {
@@ -13,7 +13,6 @@ class VotacionService {
         final data = jsonDecode(response.body);
         return data is List ? data : [];
       }
-      // Evita bloqueos en la interfaz retornando vacío tras un error.
       print('Advertencia: El servidor devolvió código ${response.statusCode} al pedir votaciones.');
       return [];
     } catch (e) {
@@ -22,7 +21,7 @@ class VotacionService {
     }
   }
 
-  // Devuelve el ID de la votación creada para poder enlazarle criterios si es MULTICRITERIO
+  // Devuelve el ID de la votación creada (necesario para asignar criterios)
   Future<int> crearVotacion(int idEvento, String nombre, bool popular, bool experta, String tipoMecanica, int? puntosMaximos) async {
     final response = await http.post(
       Uri.parse(baseUrl),
@@ -39,7 +38,7 @@ class VotacionService {
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception('Error al crear votación');
     }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = jsonDecode(response.body);
     return data['id'] as int;
   }
 
@@ -50,7 +49,26 @@ class VotacionService {
     }
   }
 
-  // Asigna (o reemplaza) los criterios de una votación MULTICRITERIO
+  // UT-2: Actualizar el permiso de autovoto de una votación
+  Future<void> actualizarAutovoto(int idVotacion, bool permite) async {
+    final response = await http.patch(
+      Uri.parse('$baseUrl/$idVotacion/autovoto?permite=$permite'),
+      headers: {'Content-Type': 'application/json'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception('Error al actualizar autovoto: ${response.statusCode}');
+    }
+  }
+
+  // UT-2: Obtener una votación por ID (para leer permiteAutovoto)
+  Future<Map<String, dynamic>?> obtenerPorId(int idVotacion) async {
+    final response = await http.get(Uri.parse('$baseUrl/$idVotacion'));
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    }
+    return null;
+  }
+
   Future<void> asignarCriterios(int idVotacion, List<Map<String, dynamic>> criterios) async {
     final response = await http.post(
       Uri.parse('$baseUrl/$idVotacion/criterios'),
@@ -58,7 +76,7 @@ class VotacionService {
       body: jsonEncode(criterios),
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Error al asignar criterios a la votación');
+      throw Exception('Error al asignar criterios: ${response.statusCode}');
     }
   }
 }

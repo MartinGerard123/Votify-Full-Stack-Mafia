@@ -42,6 +42,32 @@ public class Criterio {
 
     // --- GETTERS Y SETTERS ---
 
+    @Column(name = "nombre")
+    private String nombre;
+
+    @Column(name = "valor_min")
+    private Double valorMin;
+
+    @Column(name = "valor_max")
+    private Double valorMax;
+
+    @Column(name = "peso")
+    private Double peso;
+
+    @Column(name = "descripcion")
+    private String descripcion;
+
+    @Column(name = "es_predefinido")
+    private Boolean esPredefinido;
+
+    @Column(name = "id_votacion")
+    private Long idVotacion;
+
+    @Column(name = "tipo_evaluacion")
+    private String tipoEvaluacion;
+
+    public Criterio() {}
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -57,6 +83,18 @@ public class Criterio {
     public Double getValorMax() { return valorMax; }
     public void setValorMax(Double valorMax) { this.valorMax = valorMax; }
 
-    public boolean isEsPredefinido() { return esPredefinido; }
-    public void setEsPredefinido(boolean esPredefinido) { this.esPredefinido = esPredefinido; }
+    public Double getPeso() { return peso; }
+    public void setPeso(Double peso) { this.peso = peso; }
+
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+
+    public Boolean getEsPredefinido() { return esPredefinido; }
+    public void setEsPredefinido(Boolean esPredefinido) { this.esPredefinido = esPredefinido; }
+
+    public Long getIdVotacion() { return idVotacion; }
+    public void setIdVotacion(Long idVotacion) { this.idVotacion = idVotacion; }
+
+    public String getTipoEvaluacion() { return tipoEvaluacion; }
+    public void setTipoEvaluacion(String tipoEvaluacion) { this.tipoEvaluacion = tipoEvaluacion; }
 }

@@ -1,6 +1,7 @@
 package com.votify.backend.controllers;
 
 import com.votify.backend.models.Voto;
+import com.votify.backend.models.dto.VotoMulticriterioDTO;
 import com.votify.backend.models.dto.VotoRequestDTO;
 import com.votify.backend.models.dto.VotoBulkDTO;
 import com.votify.backend.models.dto.VotoMulticriterioRequestDTO;
@@ -21,7 +22,6 @@ public class VotoController {
         this.votoService = votoService;
     }
 
-    // Para votos individuales (Mecánica Estándar 1-10)
     @PostMapping
     public ResponseEntity<?> emitirVoto(@RequestBody VotoRequestDTO request) {
         try {
@@ -39,7 +39,6 @@ public class VotoController {
         }
     }
 
-    // Votaciones múltiples (Reparto de puntos y Ranking Top 3)
     @PostMapping("/bulk")
     public ResponseEntity<?> enviarVotacionMultiple(@RequestBody VotoBulkDTO dto) {
         try {
