@@ -10,38 +10,6 @@ public class Criterio {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
-    private String nombre;
-
-    private String descripcion;
-
-    @Column(name = "valor_min", nullable = false)
-    private Double valorMin = 0.0;
-
-    @Column(name = "valor_max", nullable = false)
-    private Double valorMax = 10.0;
-
-    @Column(name = "es_predefinido")
-    private boolean esPredefinido = true;
-
-
-
-    // --- CONSTRUCTORES ---
-
-    public Criterio() {}
-
-    public Criterio(String nombre, String descripcion, Double valorMin, Double valorMax, boolean esPredefinido) {
-        this.nombre = nombre;
-        this.descripcion = descripcion;
-        this.valorMin = valorMin;
-        this.valorMax = valorMax;
-        this.esPredefinido = esPredefinido;
-    }
-
-
-
-    // --- GETTERS Y SETTERS ---
-
     @Column(name = "nombre")
     private String nombre;
 
@@ -73,9 +41,6 @@ public class Criterio {
 
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
-
-    public String getDescripcion() { return descripcion; }
-    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
 
     public Double getValorMin() { return valorMin; }
     public void setValorMin(Double valorMin) { this.valorMin = valorMin; }
