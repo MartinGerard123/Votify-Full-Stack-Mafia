@@ -23,13 +23,15 @@ class VotacionService {
   }
 
   // Devuelve el ID de la votación creada para poder enlazarle criterios si es MULTICRITERIO
-  Future<int> crearVotacion(int idEvento, String nombre, bool popular, bool experta, String tipoMecanica, int? puntosMaximos) async {
+  Future<int> crearVotacion(int idEvento, String nombre, DateTime fechaInicio, DateTime fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos) async {
     final response = await http.post(
       Uri.parse(baseUrl),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
         'idEvento': idEvento,
         'nombre': nombre,
+        'inicio': fechaInicio.toIso8601String(),
+        'fin': fechaFin.toIso8601String(),
         'votacionPopular': popular,
         'votacionExperta': experta,
         'tipoMecanica': tipoMecanica,

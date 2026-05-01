@@ -625,6 +625,8 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                             final idVotacion = await _votacionService.crearVotacion(
                               nuevoEvento.id,
                               cat.controller.text.trim(),
+                              DateTime.now(),
+                              DateTime.now(),
                               cat.popularHabilitada,
                               cat.expertaHabilitada,
                               cat.tipoMecanica,

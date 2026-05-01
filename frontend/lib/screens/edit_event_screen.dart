@@ -31,6 +31,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   
   DateTime? _fechaInicio;
   DateTime? _fechaFin;
+  DateTime? _fechaInicioVotacion;
+  DateTime? _fechaFinVotacion;
   bool _permitirAutovoto = false;
   bool _votacionAnonima = false;
   bool _comentariosObligatorios = false;
@@ -137,6 +139,49 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     }
   }
 
+    Future<void> _seleccionarFechaVotacion(BuildContext context, bool esInicio) async {
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: (esInicio ? _fechaInicioVotacion : _fechaFinVotacion) ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2101),
+    );
+    
+    if (pickedDate != null && mounted) {
+      final TimeOfDay? pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicioVotacion : _fechaFinVotacion) ?? DateTime.now()),
+        builder: (BuildContext context, Widget? child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!,
+          );
+        },
+      );
+      
+      if (pickedTime != null) {
+        final dateTimeCompleto = DateTime(
+          pickedDate.year, pickedDate.month, pickedDate.day,
+          pickedTime.hour, pickedTime.minute,
+        );
+
+        // Validar ANTES de actualizar la interfaz
+        DateTime? nuevaInicio = esInicio ? dateTimeCompleto : _fechaInicioVotacion;
+        DateTime? nuevaFin = esInicio ? _fechaFinVotacion : dateTimeCompleto;
+        
+        if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
+        setState(() {
+          if (esInicio) _fechaInicioVotacion = dateTimeCompleto; else _fechaFinVotacion = dateTimeCompleto;
+        });
+      _guardarCambiosGeneral();
+      }
+    }
+  }
+
   void _onTextoCambiado(String _) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
     // Retrasa la ejecución para guardar automáticamente tras modificar el texto.
@@ -158,6 +203,11 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     _debounce?.cancel();
     super.dispose();
   }
+
+void cargarFechasVotacionNueva(){
+  _fechaInicioVotacion = _fechaInicio ?? DateTime.now();
+  _fechaFinVotacion = _fechaFin ?? DateTime.now();
+}
 
   Future<void> _cargarCriteriosPredefinados() async {
     if (_criteriosPredefinidos.isNotEmpty || _cargandoCriterios) return;
@@ -434,6 +484,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Widget _buildTabVotaciones() {
+    cargarFechasVotacionNueva();
     return Padding(
       padding: const EdgeInsets.all(24.0),
       child: Column(
@@ -499,6 +550,33 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                   ),
                   if (_nuevaMecanica == 'MULTICRITERIO')
                     _buildPanelMulticriterioNuevo(),
+                                
+                  const SizedBox(height: 10),
+                  const Text("Fechas de votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: (_esFinalizado || _esActivo) ? null : () => _seleccionarFechaVotacion(context, true), 
+                          icon: const Icon(Icons.calendar_today, size: 16), 
+                          label: Text(_fechaInicioVotacion == null 
+                            ? 'Inicio' 
+                            : '${_fechaInicioVotacion!.day.toString().padLeft(2, '0')}/${_fechaInicioVotacion!.month.toString().padLeft(2, '0')}/${_fechaInicioVotacion!.year} ${_fechaInicioVotacion!.hour.toString().padLeft(2, '0')}:${_fechaInicioVotacion!.minute.toString().padLeft(2, '0')}'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _esFinalizado ? null : () => _seleccionarFechaVotacion(context, false), 
+                          icon: const Icon(Icons.calendar_today, size: 16), 
+                          label: Text(_fechaFinVotacion == null 
+                            ? 'Fin' 
+                            : '${_fechaFinVotacion!.day.toString().padLeft(2, '0')}/${_fechaFinVotacion!.month.toString().padLeft(2, '0')}/${_fechaFinVotacion!.year} ${_fechaFinVotacion!.hour.toString().padLeft(2, '0')}:${_fechaFinVotacion!.minute.toString().padLeft(2, '0')}'),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -547,6 +625,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                               final idVotacion = await _votacionService.crearVotacion(
                                 widget.idEvento,
                                 _nuevaVotacionController.text,
+                                _fechaInicioVotacion ?? DateTime.now(),
+                                _fechaFinVotacion ?? DateTime.now(),
                                 _nuevaEsPopular,
                                 _nuevaEsExperta,
                                 _nuevaMecanica,
@@ -659,6 +739,36 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           )
         ],
       ),
+    );
+  }
+
+Widget _buildBadgeEstado(String? estado) {
+    Color bgColor;
+    Color textColor;
+
+    switch (estado) {
+      case 'ACTIVA':
+        bgColor = Colors.green.withOpacity(0.2);
+        textColor = Colors.green;
+        break;
+      case 'FINALIZADA':
+      case 'TERMINADA':
+        bgColor = Colors.red.withOpacity(0.2);
+        textColor = Colors.red;
+        break;
+      default:
+        bgColor = Colors.grey.withOpacity(0.2);
+        textColor = Colors.black87;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(estado ?? 'CREADO', 
+        style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
     );
   }
 
