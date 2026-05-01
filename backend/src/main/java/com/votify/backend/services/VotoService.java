@@ -24,6 +24,7 @@ public class VotoService {
     private final VotoFactory votoFactory;
     private final VotacionRepository votacionRepository;
     private final UsuarioRepository usuarioRepository;
+    private final ProyectoRepository proyectoRepository;
     private final CriterioRepository criterioRepository;
     private final VotacionCriterioRepository votacionCriterioRepository;
     private final VotoCriterioDetalleRepository votoCriterioDetalleRepository;
@@ -34,6 +35,7 @@ public class VotoService {
                        VotoFactory votoFactory,
                        VotacionRepository votacionRepository,
                        UsuarioRepository usuarioRepository,
+                       ProyectoRepository proyectoRepository,
                        CriterioRepository criterioRepository,
                        VotacionCriterioRepository votacionCriterioRepository,
                        VotoCriterioDetalleRepository votoCriterioDetalleRepository) {
@@ -43,16 +45,31 @@ public class VotoService {
         this.votoFactory = votoFactory;
         this.votacionRepository = votacionRepository;
         this.usuarioRepository = usuarioRepository;
+        this.proyectoRepository = proyectoRepository;
         this.criterioRepository = criterioRepository;
         this.votacionCriterioRepository = votacionCriterioRepository;
         this.votoCriterioDetalleRepository = votoCriterioDetalleRepository;
     }
 
+    private void validarAutovoto(Long idUsuario, Long idProyecto, Votacion votacion) {
+        if (!votacion.getPermiteAutovoto()) {
+            Proyecto proyecto = proyectoRepository.findById(idProyecto)
+                .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
+            boolean esPropietario = proyecto.getParticipantes().stream()
+                .anyMatch(p -> p.getId().equals(idUsuario));
+            if (esPropietario) {
+                throw new RuntimeException("No puedes votar por tu propio proyecto");
+            }
+        }
+    }
+
     // UT-3: Guardar voto multicriterio con notas por criterio
     @Transactional
     public void guardarVotoMulticriterio(VotoMulticriterioDTO dto) {
-        votacionRepository.findById(dto.getIdVotacion())
+        Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
             .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
+
+        validarAutovoto(dto.getIdUsuario(), dto.getIdProyecto(), votacion);
 
         if (votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(
                 dto.getIdUsuario(), dto.getIdProyecto(), dto.getIdVotacion()).isPresent()) {
@@ -83,8 +100,10 @@ public class VotoService {
     //  Alias para compatibilidad con VotoController del compañero
     @Transactional
     public void emitirVotoMulticriterio(VotoMulticriterioRequestDTO dto) {
-        votacionRepository.findById(dto.getIdVotacion())
+        Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
             .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
+
+        validarAutovoto(dto.getIdUsuario(), dto.getIdProyecto(), votacion);
 
         if (votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(
                 dto.getIdUsuario(), dto.getIdProyecto(), dto.getIdVotacion()).isPresent()) {
@@ -121,6 +140,8 @@ public class VotoService {
         Votacion votacion = votacionRepository.findById(idVotacion)
             .orElseThrow(() -> new RuntimeException("Error: La votación no existe"));
 
+        validarAutovoto(idUsuario, idProyecto, votacion);
+
         Usuario usuario = usuarioRepository.findById(idUsuario)
             .orElseThrow(() -> new RuntimeException("Error: El usuario no existe"));
 
@@ -142,6 +163,10 @@ public class VotoService {
     public void guardarVotosBulk(VotoBulkDTO dto) {
         Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
                 .orElseThrow(() -> new RuntimeException("La sesión de votación no existe"));
+
+        for (VotoSimpleDTO vDto : dto.getVotos()) {
+            validarAutovoto(dto.getIdUsuario(), vDto.getIdProyecto(), votacion);
+        }
 
         validarReglasDeNegocio(dto, votacion);
 
