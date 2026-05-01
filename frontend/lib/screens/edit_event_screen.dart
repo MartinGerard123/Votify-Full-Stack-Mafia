@@ -355,7 +355,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           icon: const Icon(Icons.chevron_left, size: 32, color: Colors.blue),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Configuraci贸n: ${_nombreController.text}', 
+        title: Text('Configuración: ${_nombreController.text}', 
           style: const TextStyle(color: Colors.black, fontSize: 18)),
         bottom: TabBar(
           controller: _tabController,
@@ -397,9 +397,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                   const SizedBox(height: 20),
                   TextField(controller: _nombreController, enabled: !_esFinalizado, onChanged: _onTextoCambiado, decoration: const InputDecoration(labelText: 'Nombre del Evento', border: OutlineInputBorder())),
                   const SizedBox(height: 20),
-                  TextField(controller: _descripcionController, enabled: !_esFinalizado, onChanged: _onTextoCambiado, maxLines: 4, decoration: const InputDecoration(labelText: 'Descripci贸n del Evento', border: OutlineInputBorder())),
+                  TextField(controller: _descripcionController, enabled: !_esFinalizado, onChanged: _onTextoCambiado, maxLines: 4, decoration: const InputDecoration(labelText: 'Descripción del Evento', border: OutlineInputBorder())),
                   const SizedBox(height: 20),
-                  const Text("Fechas de votaci贸n", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  const Text("Fechas de Votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -450,7 +450,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('A帽adir nueva categor铆a', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const Text('Añadir nueva categoría', style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -458,7 +458,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                         child: TextField(
                           controller: _nuevaVotacionController,
                           decoration: const InputDecoration(
-                            hintText: 'Nombre (ej. Mejor Dise帽o)',
+                            hintText: 'Nombre (ej. Mejor Diseño)',
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -472,9 +472,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           value: _nuevaMecanica,
-                          decoration: const InputDecoration(labelText: 'Mec谩nica', border: OutlineInputBorder(), isDense: true),
+                          decoration: const InputDecoration(labelText: 'Mecánica', border: OutlineInputBorder(), isDense: true),
                           items: const [
-                            DropdownMenuItem(value: 'ESTANDAR', child: Text('Est谩ndar (1-10)', style: TextStyle(fontSize: 13))),
+                            DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
                             DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
                             DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
                             DropdownMenuItem(value: 'MULTICRITERIO', child: Text('Multicriterio', style: TextStyle(fontSize: 13))),
@@ -534,7 +534,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                               // Validaci贸n de pesos para MULTICRITERIO
                               if (_nuevaMecanica == 'MULTICRITERIO') {
                                 if (_nuevosCriteriosMulti.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A帽ade al menos un criterio para la votaci贸n Multicriterio')));
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A帽ade al menos un criterio para la Votación Multicriterio')));
                                   return;
                                 }
                                 final total = _totalPesoNuevo();
@@ -553,7 +553,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                                 puntos,
                               );
 
-                              // Enlaza los criterios si la mec谩nica es MULTICRITERIO
+                              // Enlaza los criterios si la Mecánica es MULTICRITERIO
                               if (_nuevaMecanica == 'MULTICRITERIO' && _nuevosCriteriosMulti.isNotEmpty) {
                                 final criterios = _nuevosCriteriosMulti.map((f) {
                                   final peso = double.tryParse(f.pesoController.text) ?? 0;
@@ -587,7 +587,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                           }
                         },
                         icon: const Icon(Icons.add),
-                        label: const Text('A帽adir'),
+                        label: const Text('Añadir'),
                       )
                     ],
                   )
@@ -666,8 +666,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        SwitchListTile(title: const Text('Permitir autovotaci贸n'), subtitle: const Text('Los participantes pueden votar por su propio proyecto.'), value: _permitirAutovoto, onChanged: _esFinalizado ? null : (val) { setState(() => _permitirAutovoto = val); _guardarReglas(); }),
-        SwitchListTile(title: const Text('Votaci贸n an贸nima'), subtitle: const Text('Oculta el nombre de los votantes.'), value: _votacionAnonima, onChanged: _esFinalizado ? null : (val) { setState(() => _votacionAnonima = val); _guardarReglas(); }),
+        SwitchListTile(title: const Text('Permitir autoVotación'), subtitle: const Text('Los participantes pueden votar por su propio proyecto.'), value: _permitirAutovoto, onChanged: _esFinalizado ? null : (val) { setState(() => _permitirAutovoto = val); _guardarReglas(); }),
+        SwitchListTile(title: const Text('Votación anónima'), subtitle: const Text('Oculta el nombre de los votantes.'), value: _votacionAnonima, onChanged: _esFinalizado ? null : (val) { setState(() => _votacionAnonima = val); _guardarReglas(); }),
         SwitchListTile(title: const Text('Comentarios obligatorios'), value: _comentariosObligatorios, onChanged: _esFinalizado ? null : (val) { setState(() => _comentariosObligatorios = val); _guardarReglas(); }),
       ],
     );
@@ -733,7 +733,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                         DataCell(Text(p.emailUsuario)),
                         DataCell(
                           DropdownButton<String>(
-                            underline: const SizedBox(), // Quita la l铆nea inferior para un dise帽o m谩s limpio en la tabla
+                            underline: const SizedBox(), // Quita la l铆nea inferior para un Diseño m谩s limpio en la tabla
                             value: ['ORGANIZADOR', 'JURADO', 'PARTICIPANTE', 'PUBLICO'].contains(p.rol) ? p.rol : 'PUBLICO',
                             items: const [
                               DropdownMenuItem(value: 'ORGANIZADOR', child: Text('Organizador')),
@@ -888,7 +888,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('A帽adir premio',
+                            const Text('Añadir premio',
                                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                             const SizedBox(height: 8),
                             TextFormField(
@@ -957,7 +957,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 }
               },
               icon: const Icon(Icons.add, color: Colors.white),
-              label: const Text('A帽adir', style: TextStyle(color: Colors.white)),
+              label: const Text('Añadir', style: TextStyle(color: Colors.white)),
             ),
           ],
         );
@@ -979,7 +979,7 @@ InputDecoration _inputDec(String label) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar Votaci贸n'),
+        title: const Text('Eliminar Votación'),
         content: const Text('驴Seguro? Todos los votos asociados se eliminar谩n.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
@@ -989,7 +989,7 @@ InputDecoration _inputDec(String label) {
               try {
                 await _votacionService.eliminarVotacion(idVotacion);
                 _cargarVotaciones(); 
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votaci贸n eliminada')));
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación eliminada')));
               } catch (e) {
                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
               }
@@ -1040,3 +1040,9 @@ InputDecoration _inputDec(String label) {
     );
   }
 }
+
+
+
+
+
+
