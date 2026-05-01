@@ -29,8 +29,12 @@ public class VotacionCriterio {
     public VotacionCriterio(Long idVotacion, Long idCriterio, Double peso) {
         this.idVotacion = idVotacion;
         this.idCriterio = idCriterio;
-        this.peso       = peso;
+        this.peso = peso;
     }
+
+
+
+    // --- GETTERS Y SETTERS ---
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
