@@ -1,6 +1,12 @@
 package com.votify.backend.controllers;
 
+import com.votify.backend.models.Criterio;
 import com.votify.backend.models.Votacion;
+import com.votify.backend.models.VotacionCriterio;
+import com.votify.backend.models.dto.CriterioAsignacionDTO;
+import com.votify.backend.models.dto.VotacionCriterioDetalladoDTO;
+import com.votify.backend.repositories.CriterioRepository;
+import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.repositories.VotoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @CrossOrigin(origins = "*")
 @RestController
@@ -18,6 +26,12 @@ public class VotacionController {
 
     @Autowired
     private VotoRepository votoRepository;
+
+    @Autowired
+    private CriterioRepository criterioRepository;
+
+    @Autowired
+    private VotacionCriterioRepository votacionCriterioRepository;
 
     public VotacionController(VotacionRepository votacionRepository) {
         this.votacionRepository = votacionRepository;
@@ -50,7 +64,56 @@ public class VotacionController {
     // ELIMINAR UNA VOTACIÓN
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarVotacion(@PathVariable Long id) {
+        votacionCriterioRepository.deleteByIdVotacion(id);
         votacionRepository.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // OBTENER LOS CRITERIOS CONFIGURADOS PARA UNA VOTACIÓN MULTICRITERIO
+    @GetMapping("/{id}/criterios")
+    public ResponseEntity<List<VotacionCriterioDetalladoDTO>> obtenerCriterios(@PathVariable Long id) {
+        List<VotacionCriterio> lista = votacionCriterioRepository.findByIdVotacion(id);
+        List<VotacionCriterioDetalladoDTO> resultado = lista.stream().map(vc -> {
+            Criterio criterio = criterioRepository.findById(vc.getIdCriterio())
+                    .orElseThrow(() -> new RuntimeException("Criterio no encontrado: " + vc.getIdCriterio()));
+            return new VotacionCriterioDetalladoDTO(
+                    vc.getId(), vc.getIdCriterio(),
+                    criterio.getNombre(), criterio.getValorMin(), criterio.getValorMax(),
+                    vc.getPeso()
+            );
+        }).collect(Collectors.toList());
+        return ResponseEntity.ok(resultado);
+    }
+
+    // ASIGNAR O REEMPLAZAR LOS CRITERIOS DE UNA VOTACIÓN MULTICRITERIO
+    @PostMapping("/{id}/criterios")
+    public ResponseEntity<?> asignarCriterios(@PathVariable Long id,
+                                               @RequestBody List<CriterioAsignacionDTO> criterios) {
+        try {
+            // Elimina los criterios previos de esta votación
+            votacionCriterioRepository.deleteByIdVotacion(id);
+
+            for (CriterioAsignacionDTO dto : criterios) {
+                Long idCriterio = dto.getIdCriterio();
+
+                // Si no tiene ID, es un criterio personalizado: lo crea primero
+                if (idCriterio == null) {
+                    Criterio nuevo = new Criterio();
+                    nuevo.setNombre(dto.getNombre());
+                    nuevo.setValorMin(dto.getValorMin() != null ? dto.getValorMin() : 0.0);
+                    nuevo.setValorMax(dto.getValorMax() != null ? dto.getValorMax() : 10.0);
+                    nuevo.setEsPredefinido(false);
+                    nuevo = criterioRepository.save(nuevo);
+                    idCriterio = nuevo.getId();
+                }
+
+                VotacionCriterio vc = new VotacionCriterio(id, idCriterio, dto.getPeso());
+                votacionCriterioRepository.save(vc);
+            }
+
+            return ResponseEntity.ok(Map.of("message", "Criterios asignados correctamente"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }
