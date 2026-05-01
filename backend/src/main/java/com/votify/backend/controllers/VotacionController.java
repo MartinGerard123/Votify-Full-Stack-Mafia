@@ -53,4 +53,23 @@ public class VotacionController {
         votacionRepository.deleteById(id);
         return ResponseEntity.noContent().build();
     }
+
+    // ACTUALIZAR PERMISO DE AUTOVOTO DE UNA VOTACIÓN (UT-2)
+    @PatchMapping("/{id}/autovoto")
+    public ResponseEntity<?> actualizarAutovoto(@PathVariable Long id,
+                                                 @RequestParam boolean permite) {
+        return votacionRepository.findById(id).map(votacion -> {
+            votacion.setPermiteAutovoto(permite);
+            votacionRepository.save(votacion);
+            return ResponseEntity.ok(votacion);
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // OBTENER UNA VOTACIÓN POR ID (necesario para leer permiteAutovoto en el frontend)
+    @GetMapping("/{id}")
+    public ResponseEntity<?> obtenerPorId(@PathVariable Long id) {
+        return votacionRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
 }
