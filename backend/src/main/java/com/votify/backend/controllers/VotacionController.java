@@ -83,4 +83,13 @@ public class VotacionController {
         return ResponseEntity.ok(guardada);
     }).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
 }
+
+    @GetMapping("/{idVotacion}/proyectos-votados/usuario/{idUsuario}")
+    public ResponseEntity<List<Long>> obtenerProyectosVotados(
+            @PathVariable Long idVotacion, 
+            @PathVariable Long idUsuario) {
+            
+        List<Long> proyectosIds = votacionRepository.obtenerProyectosVotadosPorUsuarioYVotacion(idUsuario, idVotacion);
+        return ResponseEntity.ok(proyectosIds);
+    }
 }

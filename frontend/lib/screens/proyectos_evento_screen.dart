@@ -27,7 +27,7 @@ class ProyectosEventoScreen extends StatefulWidget {
 class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   final ProyectoService _proyectoService = ProyectoService();
   final RankingService _rankingService = RankingService(); 
-
+  List<int> _proyectosVotadosIds = [];
   late Future<List<dynamic>> _proyectosFuture;
   
   List<VotacionDTO> _votaciones = [];
@@ -65,6 +65,27 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     if (widget.rolUsuario == 'PUBLICO' && widget.estadoEvento != 'ACTIVO') return false;
     return true;
   }
+
+  Future<void> _cargarProyectosVotados() async {
+  if (_votacionSeleccionada == null) return;
+
+  try {
+    final int? idUsuario = await SessionManager.idUsuario;
+    if (idUsuario == null) return;
+
+    // Supongamos que RankingService tiene un método para esto
+    final votados = await _proyectoService.obtenerProyectosVotadosPorUsuario(
+      idUsuario, 
+      _votacionSeleccionada!.id
+    );
+
+    setState(() {
+      _proyectosVotadosIds = votados.cast<int>();
+    });
+  } catch (e) {
+    debugPrint("Error al cargar proyectos votados: $e");
+  }
+}
 
   bool _puedeVotarEnCategoriaActual() {
     if (!_puedeVerInterfazVotacion() || _votacionSeleccionada == null) return false;
@@ -124,7 +145,9 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                       onChanged: (val) {
                         setState(() {
                           _votacionSeleccionada = val;
+                          _proyectosVotadosIds = [];
                         });
+                        _cargarProyectosVotados();
                       },
                     ),
                 ],
@@ -155,7 +178,8 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                   itemCount: proyectos.length,
                   itemBuilder: (context, index) {
                     final p = proyectos[index];
-                    
+                    final bool yaVotado = _proyectosVotadosIds.contains(p['id']);
+
                     return Card(
                       elevation: 2,
                       margin: const EdgeInsets.only(bottom: 12),
@@ -198,17 +222,20 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                 },
                               ),
                             ],
-                            
+
                             // Mostramos el botón de votar solo si tiene permiso en ESTA categoría
+                            
                             if (_puedeVotarEnCategoriaActual()) ...[
+                              
                               const SizedBox(width: 15),
+                              
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.blue,
+                                  backgroundColor: yaVotado ? Colors.green : Colors.blue,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
                                 ),
-                                onPressed: () {
+                                onPressed: yaVotado? null : () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
@@ -223,7 +250,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                   );
                                 },
                                 icon: const Icon(Icons.how_to_vote, size: 18),
-                                label: const Text('Votar'),
+                                label:  Text(yaVotado ? 'Ya ha votado' : 'Votar'),
                               )
                           ] else if (mostrarInterfaz && _votacionSeleccionada != null) ...[
                             // Si tiene la interfaz abierta pero no puede votar en esta categoría concreta

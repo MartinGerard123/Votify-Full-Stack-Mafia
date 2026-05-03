@@ -1,14 +1,22 @@
 package com.votify.backend.services;
 
-import com.votify.backend.models.*;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.votify.backend.factories.VotoFactory;
+import com.votify.backend.models.DetalleVoto;
+import com.votify.backend.models.Usuario;
+import com.votify.backend.models.Votacion;
+import com.votify.backend.models.Voto;
 import com.votify.backend.models.dto.RankingDTO;
 import com.votify.backend.models.dto.VotoBulkDTO;
 import com.votify.backend.models.dto.VotoSimpleDTO;
-import com.votify.backend.repositories.*;
-import com.votify.backend.factories.VotoFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import java.util.List;
+import com.votify.backend.repositories.DetalleVotoRepository;
+import com.votify.backend.repositories.UsuarioRepository;
+import com.votify.backend.repositories.VotacionRepository;
+import com.votify.backend.repositories.VotoRepository;
 
 @Service
 public class VotoService {
