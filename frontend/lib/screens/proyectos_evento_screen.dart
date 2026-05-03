@@ -69,6 +69,8 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   bool _puedeVotarEnCategoriaActual() {
     if (!_puedeVerInterfazVotacion() || _votacionSeleccionada == null) return false;
 
+    if(_votacionSeleccionada!.estado != 'ACTIVA') return false; // Solo se puede votar en categorías activas
+    
     // El Jurado solo puede votar en categorías de Votación Experta
     if (widget.rolUsuario == 'JURADO') {
       return _votacionSeleccionada!.votacionExperta;
@@ -145,6 +147,8 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                 }
 
                 final proyectos = snapshot.data!;
+
+                
 
                 return ListView.builder(
                   padding: const EdgeInsets.all(10),

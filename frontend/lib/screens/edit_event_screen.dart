@@ -846,6 +846,10 @@ Widget _buildBadgeEstado(String? estado) {
         bgColor = Colors.green.withOpacity(0.2);
         textColor = Colors.green;
         break;
+      case 'PROGRAMADA':
+        bgColor = Colors.blue.withOpacity(0.2);
+        textColor = Colors.blue;
+        break;
       case 'FINALIZADA':
       case 'TERMINADA':
         bgColor = Colors.red.withOpacity(0.2);
