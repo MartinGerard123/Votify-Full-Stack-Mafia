@@ -170,7 +170,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         // Validar ANTES de actualizar la interfaz
         DateTime? nuevaInicio = esInicio ? dateTimeCompleto : _fechaInicioVotacion;
         DateTime? nuevaFin = esInicio ? _fechaFinVotacion : dateTimeCompleto;
-                  print(dateTimeCompleto.toString() + ' - ' + (_fechaInicioVotacion ?? 'null').toString() + ' - ' + (_fechaFinVotacion ?? 'null').toString());
 
         
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
@@ -206,7 +205,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
 
     
-    print(fechaInicioVotacion.toString() + ' - ' + fechaFinVotacion.toString());
     if (pickedDate != null && mounted) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
@@ -246,11 +244,16 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
         }
 
-        votacion['inicio'] = fechaInicioVotacion != null ? (esInicio ? dateTimeCompleto.toIso8601String() : votacion['inicio']) : null;
-        votacion['fin'] = fechaFinVotacion != null ? (esInicio ? votacion['fin'] : dateTimeCompleto.toIso8601String()) : null;
+       
       
       setState(() {
-        if (esInicio) _fechaInicioVotacion = dateTimeCompleto; else _fechaFinVotacion = dateTimeCompleto;
+        if (esInicio) {
+          _fechaInicioVotacion = dateTimeCompleto;
+          votacion['inicio'] = dateTimeCompleto.toIso8601String();
+        } else {
+          _fechaFinVotacion = dateTimeCompleto;
+          votacion['fin'] = dateTimeCompleto.toIso8601String();
+        }
       });
       
       _guardarCambiosVotacion(votacion);
