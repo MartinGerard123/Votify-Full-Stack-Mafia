@@ -131,6 +131,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
         }
 
+        
+
         setState(() {
           if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
         });
@@ -168,16 +170,90 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         // Validar ANTES de actualizar la interfaz
         DateTime? nuevaInicio = esInicio ? dateTimeCompleto : _fechaInicioVotacion;
         DateTime? nuevaFin = esInicio ? _fechaFinVotacion : dateTimeCompleto;
+                  print(dateTimeCompleto.toString() + ' - ' + (_fechaInicioVotacion ?? 'null').toString() + ' - ' + (_fechaFinVotacion ?? 'null').toString());
+
         
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
           return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
         }
 
+        if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore( _fechaInicio!)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio de la votación no puede ser anterior a la del evento'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
+        if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter( _fechaFin!)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de fin de la votación no puede ser posterior a la del evento'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
         setState(() {
-          if (esInicio) _fechaInicioVotacion = dateTimeCompleto; else _fechaFinVotacion = dateTimeCompleto;
+          if (esInicio) _fechaInicioVotacion = dateTimeCompleto; else _fechaFinVotacion = dateTimeCompleto;         
         });
-      _guardarCambiosGeneral();
+      }
+    }
+  }
+
+  Future<void> _editarFechaVotacion(BuildContext context, bool esInicio, dynamic votacion) async {
+    DateTime? fechaInicioVotacion = votacion['inicio'] != null ? DateTime.parse(votacion['inicio']) : null;
+    DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.parse(votacion['fin']) : null;
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: (esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2101),
+    );
+
+    
+    print(fechaInicioVotacion.toString() + ' - ' + fechaFinVotacion.toString());
+    if (pickedDate != null && mounted) {
+      final TimeOfDay? pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime((esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now()),
+        builder: (BuildContext context, Widget? child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!,
+          );
+        },
+      );
+      
+      if (pickedTime != null) {
+        final dateTimeCompleto = DateTime(
+          pickedDate.year, pickedDate.month, pickedDate.day,
+          pickedTime.hour, pickedTime.minute,
+        );
+
+        // Validar ANTES de actualizar la interfaz
+        DateTime? nuevaInicio = esInicio ? dateTimeCompleto : fechaInicioVotacion;
+        DateTime? nuevaFin = esInicio ? fechaFinVotacion : dateTimeCompleto;
+        
+
+        // Validaciones específicas para fechas de votación
+        if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
+        if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore( _fechaInicio!)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio de la votación no puede ser anterior a la del evento'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
+        if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter( _fechaFin!)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de fin de la votación no puede ser posterior a la del evento'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
+        votacion['inicio'] = fechaInicioVotacion != null ? (esInicio ? dateTimeCompleto.toIso8601String() : votacion['inicio']) : null;
+        votacion['fin'] = fechaFinVotacion != null ? (esInicio ? votacion['fin'] : dateTimeCompleto.toIso8601String()) : null;
+      
+      setState(() {
+        if (esInicio) _fechaInicioVotacion = dateTimeCompleto; else _fechaFinVotacion = dateTimeCompleto;
+      });
+      
+      _guardarCambiosVotacion(votacion);
       }
     }
   }
@@ -205,8 +281,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
 void cargarFechasVotacionNueva(){
-  _fechaInicioVotacion = _fechaInicio ?? DateTime.now();
-  _fechaFinVotacion = _fechaFin ?? DateTime.now();
+  _fechaInicioVotacion = _fechaInicioVotacion ?? _fechaInicio ?? DateTime.now();
+  _fechaFinVotacion = _fechaFinVotacion ?? _fechaFin ?? DateTime.now();
 }
 
   Future<void> _cargarCriteriosPredefinados() async {
@@ -558,7 +634,7 @@ void cargarFechasVotacionNueva(){
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: (_esFinalizado || _esActivo) ? null : () => _seleccionarFechaVotacion(context, true), 
+                          onPressed: (_esFinalizado) ? null : () => _seleccionarFechaVotacion(context, true), 
                           icon: const Icon(Icons.calendar_today, size: 16), 
                           label: Text(_fechaInicioVotacion == null 
                             ? 'Inicio' 
@@ -713,6 +789,22 @@ void cargarFechasVotacionNueva(){
                                 decoration: BoxDecoration(color: Colors.purple.shade100, borderRadius: BorderRadius.circular(10)),
                                 child: const Text('Experta', style: TextStyle(fontSize: 10, color: Colors.purple)),
                               ),
+                            _buildBadgeEstado(votacion['estado'] ?? 'CREADA'),
+                                OutlinedButton.icon(
+                                    onPressed: (votacion['estado'] == 'FINALIZADA') ? null : () => _editarFechaVotacion(context, true, votacion), 
+                                    icon: const Icon(Icons.calendar_today, size: 16), 
+                                    label: Text(votacion['inicio'] == null 
+                                      ? 'Inicio' 
+                                      : '${DateTime.parse(votacion['inicio']).day.toString().padLeft(2, '0')}/${DateTime.parse(votacion['inicio']).month.toString().padLeft(2, '0')}/${DateTime.parse(votacion['inicio']).year} ${DateTime.parse(votacion['inicio']).hour.toString().padLeft(2, '0')}:${DateTime.parse(votacion['inicio']).minute.toString().padLeft(2, '0')}'),
+                                  ),
+                                const SizedBox(width: 10),
+                                  OutlinedButton.icon(
+                                    onPressed: (votacion['estado'] == 'FINALIZADA') ? null : () => _editarFechaVotacion(context, false, votacion), 
+                                    icon: const Icon(Icons.calendar_today, size: 16), 
+                                    label: Text(votacion['fin'] == null 
+                                      ? 'Fin' 
+                                      : '${DateTime.parse(votacion['fin']).day.toString().padLeft(2, '0')}/${DateTime.parse(votacion['fin']).month.toString().padLeft(2, '0')}/${DateTime.parse(votacion['fin']).year} ${DateTime.parse(votacion['fin']).hour.toString().padLeft(2, '0')}:${DateTime.parse(votacion['fin']).minute.toString().padLeft(2, '0')}'),
+                                  ),
                           ],
                         ),
                         trailing: Row(
@@ -767,7 +859,7 @@ Widget _buildBadgeEstado(String? estado) {
         color: bgColor,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(estado ?? 'CREADO', 
+      child: Text(estado ?? 'CREADA', 
         style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
     );
   }
@@ -896,6 +988,27 @@ Widget _buildBadgeEstado(String? estado) {
 
     try {
       await _eventoService.editarEvento(widget.idEvento, _nombreController.text, _descripcionController.text, null, _fechaInicio, _fechaFin);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 1)));
+    } catch (e) {
+      print('Error al guardar: $e');
+    }
+  }
+
+  Future<void> _guardarCambiosVotacion(dynamic votacion) async {
+    if (_esFinalizado) return;
+
+    DateTime? fechaInicioVotacion = votacion['inicio'] != null ? DateTime.parse(votacion['inicio']) : null;
+    DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.parse(votacion['fin']) : null;
+
+    if (fechaInicioVotacion != null && fechaFinVotacion != null && fechaInicioVotacion.isAfter(fechaFinVotacion)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+      }
+      return;
+    }
+
+    try {
+      await _votacionService.editarVotacion(votacion['id'], widget.idEvento, votacion['nombre'], fechaInicioVotacion, fechaFinVotacion, votacion['votacionExperta'], votacion['votacionPopular'], votacion['tipoMecanica'], votacion['puntosMaximos']);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 1)));
     } catch (e) {
       print('Error al guardar: $e');

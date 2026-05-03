@@ -1,9 +1,25 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'session_manager.dart';
 
 class VotacionService {
 
   final String baseUrl = 'http://localhost:8080/api/votaciones';
+
+Map<String, String> _getAuthHeaders() {
+    final token = SessionManager.token;
+
+    if (token == null) {
+      // Si no hay token, no podemos hacer peticiones seguras.
+      // Lanzamos una excepción para detener el flujo.
+      throw Exception('No se encontró token de autenticación. Inicie sesión de nuevo.');
+    }
+
+    return {
+      'Content-Type': 'application/json; charset=UTF-8',
+      'Authorization': 'Bearer $token',
+    };
+  }
 
   Future<List<dynamic>> obtenerVotacionesPorEvento(int idEvento) async {
     try {
@@ -22,6 +38,12 @@ class VotacionService {
     }
   }
 
+String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
+    final ahora = DateTime.now();
+    if (inicio != null && ahora.isBefore(inicio)) return 'PROGRAMADA';
+    if (fin != null && ahora.isAfter(fin)) return 'FINALIZADA';
+    return 'ACTIVA';
+  }
   // Devuelve el ID de la votación creada para poder enlazarle criterios si es MULTICRITERIO
   Future<int> crearVotacion(int idEvento, String nombre, DateTime fechaInicio, DateTime fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos) async {
     final response = await http.post(
@@ -32,6 +54,7 @@ class VotacionService {
         'nombre': nombre,
         'inicio': fechaInicio.toIso8601String(),
         'fin': fechaFin.toIso8601String(),
+        'estado': calcularEstadoVotacion(fechaInicio, fechaFin),
         'votacionPopular': popular,
         'votacionExperta': experta,
         'tipoMecanica': tipoMecanica,
@@ -63,4 +86,21 @@ class VotacionService {
       throw Exception('Error al asignar criterios a la votación');
     }
   }
+
+Future<void> editarVotacion(int idVotacion, int idEvento, String nombre, DateTime? fechaInicio, DateTime? fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos) async {
+    final url = Uri.parse('$baseUrl/$idVotacion');
+    final response = await http.put(url, headers: _getAuthHeaders(), body: jsonEncode({
+      'idEvento': idEvento,
+      'nombre': nombre,
+      'inicio': fechaInicio?.toIso8601String(),
+      'fin': fechaFin?.toIso8601String(),
+      'estado': calcularEstadoVotacion(fechaInicio, fechaFin),
+      'votacionPopular': popular,
+      'votacionExperta': experta,
+      'tipoMecanica': tipoMecanica,
+      'puntosMaximos': puntosMaximos,
+    }));
+    if (response.statusCode != 200) throw Exception('Error al editar votación');
+  }
+
 }
