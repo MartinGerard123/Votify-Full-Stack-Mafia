@@ -176,10 +176,39 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
     }
   }
 
+  void prueba(){
+    
+  }
+
   void _addCategoriaField() {
     setState(() {
       _categorias.add(CategoriaItem(controller: TextEditingController()));
     });
+  }
+
+  void _addCategoriaDesdePlantilla(String tipo) {
+    switch (tipo) {
+      case 'ESTANDAR':
+        setState(() {
+          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Innovación'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: true));
+          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Técnica'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true));
+          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Presentación'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: false));
+        });
+        break;
+      case 'DISEÑO':
+        setState(() {
+          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Estética'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: true));
+          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Experiencia de usuario (UX)'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true));
+        });
+        break;
+      case 'ACADEMICA':
+        setState(() {
+          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Eficiencia'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true));
+          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Diseño de código'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true));
+          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Impacto social'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: false));
+        });
+        break;
+    }
   }
 
   void _removeCategoriaField(int index) {
@@ -473,18 +502,52 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
             const SizedBox(height: 10),
 
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Votaciones / Categorías',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-                TextButton.icon(
-                  onPressed: _addCategoriaField,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Añadir'),
-                )
-              ],
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    const Text('Votaciones / Categorías',
+        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+
+        MenuAnchor(
+          builder: (context, controller, child) {
+            return ElevatedButton.icon(
+              onPressed: () {
+                if (controller.isOpen) controller.close();
+                else controller.open();
+              },
+              icon: const Icon(Icons.add),
+              label: const Text("Añadir"),
+            );
+          },
+
+          menuChildren: [
+            MenuItemButton(
+              onPressed: () => _addCategoriaField(),
+              child: const Text('Nueva'),
             ),
+            
+            SubmenuButton(
+              menuChildren: [
+                MenuItemButton(
+                  onPressed: () => _addCategoriaDesdePlantilla('ESTANDAR'),
+                  child: const Text('Estándar'),
+                ),
+                MenuItemButton(
+                  onPressed: () => _addCategoriaDesdePlantilla('DISEÑO'),
+                  child: const Text('Diseño'),
+                ),
+                MenuItemButton(
+                  onPressed: () => _addCategoriaDesdePlantilla('ACADEMICA'),
+                  child: const Text('Académica'),
+                ),
+              ],
+              child: const Text('Desde plantilla'),
+            ),
+          ],
+        ),
+      ],
+    ),
+
+            
             const Text(
                 'Configura quién puede votar en cada categoría',
                 style: TextStyle(fontSize: 12, color: Colors.grey)),
@@ -576,6 +639,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                   const SizedBox(height: 8),
                         Row(
                           children: [
+                            
                             Expanded(
                               child: DropdownButtonFormField<String>(
                                 value: _categorias[index].tipoMecanica,
