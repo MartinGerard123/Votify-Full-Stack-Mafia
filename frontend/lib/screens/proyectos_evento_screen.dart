@@ -4,6 +4,7 @@ import '../services/session_manager.dart';
 import '../services/RankingService.dart'; 
 import 'panel_evaluacion_screen.dart';
 import '../services/proyecto_service.dart';
+import '../services/votacion_service.dart';
 import 'VerComentariosScreen.dart';
 
 class ProyectosEventoScreen extends StatefulWidget {
@@ -28,11 +29,15 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   final ProyectoService _proyectoService = ProyectoService();
   final RankingService _rankingService = RankingService(); 
   List<int> _proyectosVotadosIds = [];
+  final VotacionService _votacionService = VotacionService();
+
   late Future<List<dynamic>> _proyectosFuture;
   
   List<VotacionDTO> _votaciones = [];
   VotacionDTO? _votacionSeleccionada;
   bool _isLoadingVotaciones = true;
+  // UT-2: indica si la votación seleccionada permite autovoto
+  bool _permiteAutovoto = true;
 
   @override
   void initState() {
@@ -51,6 +56,18 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
           _votacionSeleccionada = _votaciones.first;
         }
       });
+
+      // cargar permiteAutovoto de la votación inicial
+      if (_votaciones.isNotEmpty) {
+        try {
+          final datos = await _votacionService.obtenerPorId(_votaciones.first.id);
+          if (mounted) {
+            setState(() {
+              _permiteAutovoto = datos?['permiteAutovoto'] == true;
+            });
+          }
+        } catch (_) {}
+      }
     } catch (e) {
       setState(() {
         _isLoadingVotaciones = false;
@@ -142,12 +159,23 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                         value: v, 
                         child: Text(v.nombre)
                       )).toList(),
-                      onChanged: (val) {
+                      onChanged: (val) async {
                         setState(() {
                           _votacionSeleccionada = val;
                           _proyectosVotadosIds = [];
                         });
                         _cargarProyectosVotados();
+                        // UT-2: cargar permiteAutovoto de la votación seleccionada
+                        if (val != null) {
+                          try {
+                            final datos = await _votacionService.obtenerPorId(val.id);
+                            if (mounted) {
+                              setState(() {
+                                _permiteAutovoto = datos?['permiteAutovoto'] == true;
+                              });
+                            }
+                          } catch (_) {}
+                        }
                       },
                     ),
                 ],
@@ -228,30 +256,38 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                             if (_puedeVotarEnCategoriaActual()) ...[
                               
                               const SizedBox(width: 15),
-                              
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: yaVotado ? Colors.green : Colors.blue,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
-                                ),
-                                onPressed: yaVotado? null : () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => PanelEvaluacionScreen(
-                                        idProyecto: p['id'] as int,
-                                        idEvento: widget.idEvento,
-                                        idVotacion: _votacionSeleccionada!.id, 
-                                        tituloProyecto: p['titulo'] ?? 'Sin título',
-                                        descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
-                                      ),
+                              Builder(builder: (context) {
+                                final int idUsuario = SessionManager.idUsuario ?? -1;
+                                final List<dynamic> participantes = (p['participantes'] as List<dynamic>?) ?? [];
+
+                                final bool esSuPropio = participantes.any((part) => 
+                                  part['idUsuario']?.toString() == idUsuario.toString() ||
+                                  part['id']?.toString() == idUsuario.toString()
+                                );
+
+                                // FUSIÓN: El botón se bloquea si es su propio proyecto O si ya ha votado (lo de Laura)
+                                final bool bloqueadoPorAutovoto = esSuPropio && !_permiteAutovoto;
+                                final bool yaHaVotado = yaVotado; // Esta es la variable de Laura
+                                final bool botonDeshabilitado = bloqueadoPorAutovoto || yaHaVotado;
+
+                                return Tooltip(
+                                  message: yaHaVotado 
+                                      ? 'Ya has emitido tu voto' 
+                                      : (bloqueadoPorAutovoto ? 'No puedes votar tu propio proyecto' : ''),
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: yaHaVotado ? Colors.green : (bloqueadoPorAutovoto ? Colors.grey : Colors.blue),
+                                      foregroundColor: Colors.white,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
                                     ),
-                                  );
-                                },
-                                icon: const Icon(Icons.how_to_vote, size: 18),
-                                label:  Text(yaVotado ? 'Ya ha votado' : 'Votar'),
-                              )
+                                    onPressed: botonDeshabilitado ? null : () {
+                                      // ... (resto del código del Navigator que ya tienes)
+                                    },
+                                    icon: Icon(yaHaVotado ? Icons.check_circle : (bloqueadoPorAutovoto ? Icons.lock : Icons.how_to_vote), size: 18),
+                                    label: Text(yaHaVotado ? 'Ya ha votado' : (bloqueadoPorAutovoto ? 'Bloqueado' : 'Votar')),
+                                  ),
+                                );
+                              }),                 
                           ] else if (mostrarInterfaz && _votacionSeleccionada != null) ...[
                             // Si tiene la interfaz abierta pero no puede votar en esta categoría concreta
                             const SizedBox(width: 15),
