@@ -5,6 +5,9 @@ class VotacionDTO {
   final bool votacionExperta; 
   final String tipoMecanica;
   final double? puntosMaximos;
+  final DateTime? inicio;
+  final DateTime? fin;
+  final String estado;
 
   VotacionDTO({
     required this.id,
@@ -13,6 +16,9 @@ class VotacionDTO {
     required this.votacionExperta,
     required this.tipoMecanica,
     this.puntosMaximos,
+    this.inicio,
+    this.fin,
+    this.estado = 'CREADA', // Valor por defecto
   });
 
   factory VotacionDTO.fromJson(Map<String, dynamic> json) {
@@ -28,6 +34,9 @@ class VotacionDTO {
       votacionExperta: json['votacionExperta'] ?? false,
       tipoMecanica: json['tipoMecanica'] ?? 'ESTANDAR',
       puntosMaximos: pm != null ? (pm as num).toDouble() : null,
+      inicio: json['inicio'] != null ? DateTime.parse(json['inicio']) : null,
+      fin: json['fin'] != null ? DateTime.parse(json['fin']) : null,
+      estado: json['estado'] ?? 'CREADA',
     );
   }
 }

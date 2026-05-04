@@ -1,14 +1,15 @@
 package com.votify.backend.repositories;
 
-import com.votify.backend.models.Voto;
-import com.votify.backend.models.dto.RankingDTO;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import java.util.Optional;
 
-import java.util.List;
+import com.votify.backend.models.Voto;
+import com.votify.backend.models.dto.RankingDTO;
 
 @Repository
 public interface VotoRepository extends JpaRepository<Voto, Long> {
@@ -23,6 +24,7 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
                 "GROUP BY p.id, p.titulo " +
                 "ORDER BY puntuacionTotal DESC", 
         nativeQuery = true)
+
         List<Object[]> obtenerRankingSimplificadoRaw(@Param("idVotacion") Long idVotacion);
 
         @Query("SELECT new com.votify.backend.models.dto.RankingDTO(p.id, p.titulo, COALESCE(SUM(dv.valorNumerico), 0.0)) " +

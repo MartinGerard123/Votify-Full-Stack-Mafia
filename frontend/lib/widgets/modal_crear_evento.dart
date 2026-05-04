@@ -11,6 +11,8 @@ class CategoriaItem {
   TextEditingController controller;
   bool popularHabilitada;
   bool expertaHabilitada;
+  DateTime? fechaInicioVotacion;
+  DateTime? fechaFinVotacion;
   String tipoMecanica;
   TextEditingController puntosController;
   List<CriterioFilaData> criteriosMulti;
@@ -43,6 +45,8 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
 
   DateTime? _fechaInicio;
   DateTime? _fechaFin;
+  DateTime? _fechaInicioVotacion;
+  DateTime? _fechaFinVotacion;
 
   final List<CategoriaItem> _categorias = [];
   List<CriterioDTO> _criteriosPredefinidos = [];
@@ -114,6 +118,59 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
 
         setState(() {
           if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
+        });
+      }
+    }
+  }
+
+  Future<void> _seleccionarFechaVotacion(BuildContext context, bool esInicio, CategoriaItem cat) async {
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: (esInicio ? cat.fechaInicioVotacion : cat.fechaFinVotacion) ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2101),
+    );
+    
+    if (pickedDate != null && mounted) {
+      final TimeOfDay? pickedTime = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime((esInicio ? cat.fechaInicioVotacion ?? _fechaInicio : cat.fechaFinVotacion ?? _fechaFin) ?? DateTime.now()),
+        builder: (BuildContext context, Widget? child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+            child: child!,
+          );
+        },
+      );
+      
+      if (pickedTime != null) {
+        final dateTimeCompleto = DateTime(
+          pickedDate.year, pickedDate.month, pickedDate.day,
+          pickedTime.hour, pickedTime.minute,
+        );
+
+        // Validar ANTES de actualizar la interfaz
+        DateTime? nuevaInicio = esInicio ? dateTimeCompleto : cat.fechaInicioVotacion;
+        DateTime? nuevaFin = esInicio ? cat.fechaFinVotacion : dateTimeCompleto;
+
+        
+        if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
+        if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore( _fechaInicio!)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio de la votación no puede ser anterior a la del evento'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
+        if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter( _fechaFin!)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de fin de la votación no puede ser posterior a la del evento'), backgroundColor: Colors.red));
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+        }
+
+        setState(() {
+          if (esInicio) cat.fechaInicioVotacion = dateTimeCompleto; else cat.fechaFinVotacion = dateTimeCompleto;         
         });
       }
     }
@@ -491,6 +548,32 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                           ],
                         ),
                         const SizedBox(height: 8),
+                  const Text("Fechas de votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _seleccionarFechaVotacion(context, true, _categorias[index]), 
+                          icon: const Icon(Icons.calendar_today, size: 16), 
+                          label: Text(_categorias[index].fechaInicioVotacion == null 
+                            ? 'Inicio' 
+                            : '${_categorias[index].fechaInicioVotacion!.day.toString().padLeft(2, '0')}/${_categorias[index].fechaInicioVotacion!.month.toString().padLeft(2, '0')}/${_categorias[index].fechaInicioVotacion!.year} ${_categorias[index].fechaInicioVotacion!.hour.toString().padLeft(2, '0')}:${_categorias[index].fechaInicioVotacion!.minute.toString().padLeft(2, '0')}'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _seleccionarFechaVotacion(context, false, _categorias[index]), 
+                          icon: const Icon(Icons.calendar_today, size: 16), 
+                          label: Text(_categorias[index].fechaFinVotacion == null 
+                            ? 'Fin' 
+                            : '${_categorias[index].fechaFinVotacion!.day.toString().padLeft(2, '0')}/${_categorias[index].fechaFinVotacion!.month.toString().padLeft(2, '0')}/${_categorias[index].fechaFinVotacion!.year} ${_categorias[index].fechaFinVotacion!.hour.toString().padLeft(2, '0')}:${_categorias[index].fechaFinVotacion!.minute.toString().padLeft(2, '0')}'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                         Row(
                           children: [
                             Expanded(
@@ -625,6 +708,8 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                             final idVotacion = await _votacionService.crearVotacion(
                               nuevoEvento.id,
                               cat.controller.text.trim(),
+                              cat.fechaInicioVotacion ?? DateTime.now(),
+                              cat.fechaFinVotacion ?? DateTime.now(),
                               cat.popularHabilitada,
                               cat.expertaHabilitada,
                               cat.tipoMecanica,
