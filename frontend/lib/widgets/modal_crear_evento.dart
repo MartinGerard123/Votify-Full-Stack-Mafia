@@ -176,9 +176,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
     }
   }
 
-  void prueba(){
-    
-  }
 
   void _addCategoriaField() {
     setState(() {

@@ -7,21 +7,26 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.votify.backend.factories.VotoFactory;
 import com.votify.backend.models.DetalleVoto;
+import com.votify.backend.models.DetalleVotoMulticriterio;
+import com.votify.backend.models.Proyecto;
 import com.votify.backend.models.Usuario;
 import com.votify.backend.models.Votacion;
 import com.votify.backend.models.Voto;
+import com.votify.backend.models.dto.NotaCriterioDTO;
 import com.votify.backend.models.dto.RankingDTO;
 import com.votify.backend.models.dto.VotoBulkDTO;
 import com.votify.backend.models.dto.VotoMulticriterioDTO;
 import com.votify.backend.models.dto.VotoMulticriterioRequestDTO;
 import com.votify.backend.models.dto.VotoSimpleDTO;
+import com.votify.backend.repositories.CriterioRepository;
+import com.votify.backend.repositories.DetalleVotoMulticriterioRepository;
 import com.votify.backend.repositories.DetalleVotoRepository;
+import com.votify.backend.repositories.ProyectoRepository;
 import com.votify.backend.repositories.UsuarioRepository;
+import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
+import com.votify.backend.repositories.VotoCriterioDetalleRepository;
 import com.votify.backend.repositories.VotoRepository;
-
-import com.votify.backend.models.dto.VotoMulticriterioRequestDTO;
-import com.votify.backend.models.dto.NotaCriterioDTO;
 
 @Service
 public class VotoService {
