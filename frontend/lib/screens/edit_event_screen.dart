@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'dart:async';
 import '../services/evento_service.dart';
 import '../services/votacion_service.dart';
@@ -128,7 +128,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
-          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+          return; // Salimos de la funci贸n sin actualizar el texto del bot贸n ni intentar guardar
         }
 
         
@@ -263,7 +263,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
 
   void _onTextoCambiado(String _) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    // Retrasa la ejecución para guardar automáticamente tras modificar el texto.
+    // Retrasa la ejecuci贸n para guardar autom谩ticamente tras modificar el texto.
     _debounce = Timer(const Duration(milliseconds: 1000), () {
       _guardarCambiosGeneral();
     });
@@ -419,7 +419,7 @@ void cargarFechasVotacionNueva(){
                             controller: fila.valorMinController,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
-                                labelText: 'Mín',
+                                labelText: 'M铆n',
                                 border: OutlineInputBorder(),
                                 isDense: true),
                             style: const TextStyle(fontSize: 12),
@@ -432,7 +432,7 @@ void cargarFechasVotacionNueva(){
                             controller: fila.valorMaxController,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
-                                labelText: 'Máx',
+                                labelText: 'M谩x',
                                 border: OutlineInputBorder(),
                                 isDense: true),
                             style: const TextStyle(fontSize: 12),
@@ -528,7 +528,7 @@ void cargarFechasVotacionNueva(){
                   const SizedBox(height: 20),
                   TextField(controller: _descripcionController, enabled: !_esFinalizado, onChanged: _onTextoCambiado, maxLines: 4, decoration: const InputDecoration(labelText: 'Descripción del Evento', border: OutlineInputBorder())),
                   const SizedBox(height: 20),
-                  const Text("Fechas de votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                  const Text("Fechas de Votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -688,10 +688,10 @@ void cargarFechasVotacionNueva(){
                                 return;
                               }
 
-                              // Validación de pesos para MULTICRITERIO
+                              // Validaci贸n de pesos para MULTICRITERIO
                               if (_nuevaMecanica == 'MULTICRITERIO') {
                                 if (_nuevosCriteriosMulti.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añade al menos un criterio para la votación Multicriterio')));
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A帽ade al menos un criterio para la Votación Multicriterio')));
                                   return;
                                 }
                                 final total = _totalPesoNuevo();
@@ -712,7 +712,7 @@ void cargarFechasVotacionNueva(){
                                 puntos,
                               );
 
-                              // Enlaza los criterios si la mecánica es MULTICRITERIO
+                              // Enlaza los criterios si la Mecánica es MULTICRITERIO
                               if (_nuevaMecanica == 'MULTICRITERIO' && _nuevosCriteriosMulti.isNotEmpty) {
                                 final criterios = _nuevosCriteriosMulti.map((f) {
                                   final peso = double.tryParse(f.pesoController.text) ?? 0;
@@ -875,7 +875,7 @@ Widget _buildBadgeEstado(String? estado) {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        SwitchListTile(title: const Text('Permitir autovotación'), subtitle: const Text('Los participantes pueden votar por su propio proyecto.'), value: _permitirAutovoto, onChanged: _esFinalizado ? null : (val) { setState(() => _permitirAutovoto = val); _guardarReglas(); }),
+        SwitchListTile(title: const Text('Permitir autoVotación'), subtitle: const Text('Los participantes pueden votar por su propio proyecto.'), value: _permitirAutovoto, onChanged: _esFinalizado ? null : (val) { setState(() => _permitirAutovoto = val); _guardarReglas(); }),
         SwitchListTile(title: const Text('Votación anónima'), subtitle: const Text('Oculta el nombre de los votantes.'), value: _votacionAnonima, onChanged: _esFinalizado ? null : (val) { setState(() => _votacionAnonima = val); _guardarReglas(); }),
         SwitchListTile(title: const Text('Comentarios obligatorios'), value: _comentariosObligatorios, onChanged: _esFinalizado ? null : (val) { setState(() => _comentariosObligatorios = val); _guardarReglas(); }),
       ],
@@ -942,13 +942,13 @@ Widget _buildBadgeEstado(String? estado) {
                         DataCell(Text(p.emailUsuario)),
                         DataCell(
                           DropdownButton<String>(
-                            underline: const SizedBox(), // Quita la línea inferior para un diseño más limpio en la tabla
+                            underline: const SizedBox(), // Quita la l铆nea inferior para un Diseño m谩s limpio en la tabla
                             value: ['ORGANIZADOR', 'JURADO', 'PARTICIPANTE', 'PUBLICO'].contains(p.rol) ? p.rol : 'PUBLICO',
                             items: const [
                               DropdownMenuItem(value: 'ORGANIZADOR', child: Text('Organizador')),
                               DropdownMenuItem(value: 'JURADO', child: Text('Jurado')),
                               DropdownMenuItem(value: 'PARTICIPANTE', child: Text('Participante')),
-                              DropdownMenuItem(value: 'PUBLICO', child: Text('Público')),
+                              DropdownMenuItem(value: 'PUBLICO', child: Text('P煤blico')),
                             ],
                             onChanged: _esFinalizado ? null : (String? nuevoRol) async {
                               if (nuevoRol != null && nuevoRol != p.rol) {
@@ -956,7 +956,7 @@ Widget _buildBadgeEstado(String? estado) {
                                   await _eventoService.actualizarRolParticipante(p.id, nuevoRol);
                                   if (mounted) {
                                     setState(() { _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento); });
-                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rol actualizado con éxito')));
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rol actualizado con 茅xito')));
                                   }
                                 } catch (e) {
                                   if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
@@ -979,7 +979,7 @@ Widget _buildBadgeEstado(String? estado) {
   }
 
   void _guardarReglas() {
-    print("Guardando reglas automáticamente...");
+    print("Guardando reglas autom谩ticamente...");
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reglas actualizadas'), duration: Duration(seconds: 1)));
   }
 
@@ -995,7 +995,7 @@ Widget _buildBadgeEstado(String? estado) {
 
     try {
       await _eventoService.editarEvento(widget.idEvento, _nombreController.text, _descripcionController.text, null, _fechaInicio, _fechaFin);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 1)));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado autom谩ticamente'), duration: Duration(seconds: 1)));
     } catch (e) {
       print('Error al guardar: $e');
     }
@@ -1070,7 +1070,7 @@ Widget _buildBadgeEstado(String? estado) {
                       if (premios.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text('No hay premios todavía.',
+                          child: Text('No hay premios todav铆a.',
                               style: TextStyle(color: Colors.grey.shade500)),
                         )
                       else
@@ -1137,7 +1137,7 @@ Widget _buildBadgeEstado(String? estado) {
                                     keyboardType: TextInputType.number,
                                     validator: (v) {
                                       if (v == null || v.trim().isEmpty) return 'Obligatorio';
-                                      if (int.tryParse(v) == null || int.parse(v) < 1) return 'Número positivo';
+                                      if (int.tryParse(v) == null || int.parse(v) < 1) return 'N煤mero positivo';
                                       return null;
                                     },
                                   ),
@@ -1147,7 +1147,7 @@ Widget _buildBadgeEstado(String? estado) {
                                   flex: 3,
                                   child: TextFormField(
                                     controller: cuantiaCtrl,
-                                    decoration: _inputDec('Cuantía / Trofeo (opcional)'),
+                                    decoration: _inputDec('Cuant铆a / Trofeo (opcional)'),
                                   ),
                                 ),
                               ],
@@ -1210,7 +1210,7 @@ InputDecoration _inputDec(String label) {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Eliminar Votación'),
-        content: const Text('¿Seguro? Todos los votos asociados se eliminarán.'),
+        content: const Text('驴Seguro? Todos los votos asociados se eliminar谩n.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           TextButton(
@@ -1246,8 +1246,8 @@ InputDecoration _inputDec(String label) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('¿Eliminar participante?'),
-        content: Text('¿Estás seguro de que quieres quitar a $nombre del evento?'),
+        title: const Text('驴Eliminar participante?'),
+        content: Text('驴Est谩s seguro de que quieres quitar a $nombre del evento?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           TextButton(
@@ -1270,3 +1270,9 @@ InputDecoration _inputDec(String label) {
     );
   }
 }
+
+
+
+
+
+
