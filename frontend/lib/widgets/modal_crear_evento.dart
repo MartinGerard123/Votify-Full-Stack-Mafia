@@ -21,6 +21,8 @@ class CategoriaItem {
     required this.controller,
     this.popularHabilitada = true,
     this.expertaHabilitada = false,
+    this.fechaInicioVotacion,
+    this.fechaFinVotacion,
     this.tipoMecanica = 'ESTANDAR',
     TextEditingController? puntosController,
     List<CriterioFilaData>? criteriosMulti,
@@ -179,33 +181,37 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
 
   void _addCategoriaField() {
     setState(() {
-      _categorias.add(CategoriaItem(controller: TextEditingController()));
+      _categorias.insert(0, CategoriaItem(controller: TextEditingController(),fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin));
     });
   }
 
   void _addCategoriaDesdePlantilla(String tipo) {
+    List<CategoriaItem> plantilla = [];
     switch (tipo) {
       case 'ESTANDAR':
-        setState(() {
-          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Innovación'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: true));
-          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Técnica'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true));
-          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Presentación'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: false));
-        });
+          plantilla = [
+          CategoriaItem(controller: TextEditingController(text: 'Innovación'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: true, fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin),
+          CategoriaItem(controller: TextEditingController(text: 'Técnica'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true, fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin),
+          CategoriaItem(controller: TextEditingController(text: 'Presentación'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: false, fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin),
+          ];
         break;
       case 'DISEÑO':
-        setState(() {
-          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Estética'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: true));
-          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Experiencia de usuario (UX)'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true));
-        });
+          plantilla = [
+          CategoriaItem(controller: TextEditingController(text: 'Estética'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: true, fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin),
+          CategoriaItem(controller: TextEditingController(text: 'Experiencia de usuario (UX)'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true, fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin),
+          ];
         break;
       case 'ACADEMICA':
-        setState(() {
-          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Eficiencia'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true));
-          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Diseño de código'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true));
-          _categorias.add(CategoriaItem(controller: TextEditingController(text: 'Impacto social'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: false));
-        });
-        break;
+          plantilla = [
+          CategoriaItem(controller: TextEditingController(text: 'Eficiencia'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true, fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin),
+          CategoriaItem(controller: TextEditingController(text: 'Diseño de código'), tipoMecanica: 'ESTANDAR', popularHabilitada: false, expertaHabilitada: true, fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin),
+          CategoriaItem(controller: TextEditingController(text: 'Impacto social'), tipoMecanica: 'ESTANDAR', popularHabilitada: true, expertaHabilitada: false, fechaInicioVotacion: _fechaInicio, fechaFinVotacion: _fechaFin),
+          ];
+      break;
     }
+      setState(() {
+        _categorias.insertAll(0, plantilla);
+      });
   }
 
   void _removeCategoriaField(int index) {
