@@ -64,6 +64,16 @@ public class VotoService {
         this.votoCriterioDetalleRepository = votoCriterioDetalleRepository;
     }
 
+    private void validarVotacionActiva(Votacion votacion) {
+        String estadoReal = votacion.calcularEstadoReal();
+        if ("CERRADA".equals(estadoReal)) {
+            throw new RuntimeException("La votación está cerrada");
+        }
+        if ("PROGRAMADA".equals(estadoReal)) {
+            throw new RuntimeException("La votación aún no ha comenzado");
+        }
+    }
+
     private void validarAutovoto(Long idUsuario, Long idProyecto, Votacion votacion) {
         if (!votacion.getPermiteAutovoto()) {
             Proyecto proyecto = proyectoRepository.findById(idProyecto)
@@ -82,6 +92,7 @@ public class VotoService {
         Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
             .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
 
+        validarVotacionActiva(votacion);
         validarAutovoto(dto.getIdUsuario(), dto.getIdProyecto(), votacion);
 
         if (votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(
@@ -116,6 +127,7 @@ public class VotoService {
         Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
             .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
 
+        validarVotacionActiva(votacion);
         validarAutovoto(dto.getIdUsuario(), dto.getIdProyecto(), votacion);
 
         if (votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(
@@ -153,6 +165,7 @@ public class VotoService {
         Votacion votacion = votacionRepository.findById(idVotacion)
             .orElseThrow(() -> new RuntimeException("Error: La votación no existe"));
 
+        validarVotacionActiva(votacion);
         validarAutovoto(idUsuario, idProyecto, votacion);
 
         Usuario usuario = usuarioRepository.findById(idUsuario)

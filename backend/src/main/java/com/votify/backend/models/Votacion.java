@@ -2,6 +2,7 @@ package com.votify.backend.models;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import com.votify.backend.models.TipoMecanica;
 
 @Entity
@@ -87,5 +88,13 @@ public class Votacion {
 
     public Long getIdCategoria() { return idCategoria; }
     public void setIdCategoria(Long idCategoria) { this.idCategoria = idCategoria; }
+
+    public String calcularEstadoReal() {
+        if ("CERRADA".equals(estado)) return "CERRADA";
+        LocalDateTime ahora = LocalDateTime.now(ZoneOffset.UTC);
+        if (inicio != null && ahora.isBefore(inicio)) return "PROGRAMADA";
+        if (fin != null && ahora.isAfter(fin)) return "CERRADA";
+        return "ABIERTA";
+    }
 
 }

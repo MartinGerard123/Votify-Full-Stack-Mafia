@@ -123,6 +123,16 @@ public class VotacionController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // CAMBIO MANUAL DE ESTADO POR EL ORGANIZADOR (ABIERTA / CERRADA / PROGRAMADA)
+    @PatchMapping("/{id}/estado")
+    public ResponseEntity<?> cambiarEstado(@PathVariable Long id, @RequestParam String estado) {
+        return votacionRepository.findById(id).map(votacion -> {
+            votacion.setEstado(estado);
+            votacionRepository.save(votacion);
+            return ResponseEntity.ok(votacion);
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
     // UT-2: ACTUALIZAR PERMISO DE AUTOVOTO
     @PatchMapping("/{id}/autovoto")
     public ResponseEntity<?> actualizarAutovoto(@PathVariable Long id,
