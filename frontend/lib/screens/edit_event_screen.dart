@@ -948,7 +948,7 @@ Widget _buildBadgeEstado(String? estado) {
                               DropdownMenuItem(value: 'ORGANIZADOR', child: Text('Organizador')),
                               DropdownMenuItem(value: 'JURADO', child: Text('Jurado')),
                               DropdownMenuItem(value: 'PARTICIPANTE', child: Text('Participante')),
-                              DropdownMenuItem(value: 'PUBLICO', child: Text('P煤blico')),
+                              DropdownMenuItem(value: 'PUBLICO', child: Text('Público')),
                             ],
                             onChanged: _esFinalizado ? null : (String? nuevoRol) async {
                               if (nuevoRol != null && nuevoRol != p.rol) {
@@ -956,7 +956,7 @@ Widget _buildBadgeEstado(String? estado) {
                                   await _eventoService.actualizarRolParticipante(p.id, nuevoRol);
                                   if (mounted) {
                                     setState(() { _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento); });
-                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rol actualizado con 茅xito')));
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rol actualizado con Exito')));
                                   }
                                 } catch (e) {
                                   if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
@@ -995,7 +995,7 @@ Widget _buildBadgeEstado(String? estado) {
 
     try {
       await _eventoService.editarEvento(widget.idEvento, _nombreController.text, _descripcionController.text, null, _fechaInicio, _fechaFin);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado autom谩ticamente'), duration: Duration(seconds: 1)));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 1)));
     } catch (e) {
       print('Error al guardar: $e');
     }
@@ -1137,7 +1137,7 @@ Widget _buildBadgeEstado(String? estado) {
                                     keyboardType: TextInputType.number,
                                     validator: (v) {
                                       if (v == null || v.trim().isEmpty) return 'Obligatorio';
-                                      if (int.tryParse(v) == null || int.parse(v) < 1) return 'N煤mero positivo';
+                                      if (int.tryParse(v) == null || int.parse(v) < 1) return 'Número positivo';
                                       return null;
                                     },
                                   ),
@@ -1210,7 +1210,7 @@ InputDecoration _inputDec(String label) {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Eliminar Votación'),
-        content: const Text('驴Seguro? Todos los votos asociados se eliminar谩n.'),
+        content: const Text('¿Seguro? Todos los votos asociados se eliminarán.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           TextButton(
@@ -1246,8 +1246,8 @@ InputDecoration _inputDec(String label) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('驴Eliminar participante?'),
-        content: Text('驴Est谩s seguro de que quieres quitar a $nombre del evento?'),
+        title: const Text('¿Eliminar participante?'),
+        content: Text('¿Estás seguro de que quieres quitar a $nombre del evento?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           TextButton(
