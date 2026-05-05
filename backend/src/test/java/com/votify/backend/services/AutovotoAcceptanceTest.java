@@ -74,7 +74,10 @@ public class AutovotoAcceptanceTest {
             proyectoRepository,
             criterioRepository,
             votacionCriterioRepository,
-            votoCriterioDetalleRepository
+            votoCriterioDetalleRepository,
+            new com.votify.backend.strategies.ValidacionEstandar(),
+            new com.votify.backend.strategies.ValidacionReparto(votoRepository),
+            new com.votify.backend.strategies.ValidacionRanking()
         );
     }
 
