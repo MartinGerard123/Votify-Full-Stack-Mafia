@@ -128,7 +128,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
-          return; // Salimos de la funci贸n sin actualizar el texto del bot贸n ni intentar guardar
+          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
         }
 
         
@@ -263,7 +263,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
 
   void _onTextoCambiado(String _) {
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    // Retrasa la ejecuci贸n para guardar autom谩ticamente tras modificar el texto.
+    // Retrasa la ejecución para guardar autom谩ticamente tras modificar el texto.
     _debounce = Timer(const Duration(milliseconds: 1000), () {
       _guardarCambiosGeneral();
     });
@@ -419,7 +419,7 @@ void cargarFechasVotacionNueva(){
                             controller: fila.valorMinController,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
-                                labelText: 'M铆n',
+                                labelText: 'Mín',
                                 border: OutlineInputBorder(),
                                 isDense: true),
                             style: const TextStyle(fontSize: 12),
@@ -688,10 +688,10 @@ void cargarFechasVotacionNueva(){
                                 return;
                               }
 
-                              // Validaci贸n de pesos para MULTICRITERIO
+                              // Validación de pesos para MULTICRITERIO
                               if (_nuevaMecanica == 'MULTICRITERIO') {
                                 if (_nuevosCriteriosMulti.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A帽ade al menos un criterio para la Votación Multicriterio')));
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añade al menos un criterio para la Votación Multicriterio')));
                                   return;
                                 }
                                 final total = _totalPesoNuevo();
@@ -942,7 +942,7 @@ Widget _buildBadgeEstado(String? estado) {
                         DataCell(Text(p.emailUsuario)),
                         DataCell(
                           DropdownButton<String>(
-                            underline: const SizedBox(), // Quita la l铆nea inferior para un Diseño m谩s limpio en la tabla
+                            underline: const SizedBox(), // Quita la línea inferior para un Diseño más limpio en la tabla
                             value: ['ORGANIZADOR', 'JURADO', 'PARTICIPANTE', 'PUBLICO'].contains(p.rol) ? p.rol : 'PUBLICO',
                             items: const [
                               DropdownMenuItem(value: 'ORGANIZADOR', child: Text('Organizador')),
@@ -1270,6 +1270,8 @@ InputDecoration _inputDec(String label) {
     );
   }
 }
+
+
 
 
 
