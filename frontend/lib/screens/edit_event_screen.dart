@@ -1070,7 +1070,7 @@ Widget _buildBadgeEstado(String? estado) {
                       if (premios.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text('No hay premios todav铆a.',
+                          child: Text('No hay premios todavía.',
                               style: TextStyle(color: Colors.grey.shade500)),
                         )
                       else
@@ -1147,7 +1147,7 @@ Widget _buildBadgeEstado(String? estado) {
                                   flex: 3,
                                   child: TextFormField(
                                     controller: cuantiaCtrl,
-                                    decoration: _inputDec('Cuant铆a / Trofeo (opcional)'),
+                                    decoration: _inputDec('Cuantía / Trofeo (opcional)'),
                                   ),
                                 ),
                               ],
@@ -1270,6 +1270,7 @@ InputDecoration _inputDec(String label) {
     );
   }
 }
+
 
 
 
