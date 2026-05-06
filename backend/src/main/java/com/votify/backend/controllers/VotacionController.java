@@ -29,6 +29,7 @@ import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.repositories.VotoRepository;
 import com.votify.backend.services.VotacionCriterioService;
+import com.votify.backend.services.VotacionService;
 
 @CrossOrigin(origins = "*")
 @RestController
@@ -36,6 +37,7 @@ import com.votify.backend.services.VotacionCriterioService;
 public class VotacionController {
 
     private final VotacionRepository         votacionRepository;
+    private final VotacionService            votacionService;
     private final VotacionCriterioService    votacionCriterioService;
     private final VotacionCriterioRepository votacionCriterioRepository;
     private final CriterioRepository         criterioRepository;
@@ -44,10 +46,12 @@ public class VotacionController {
     private VotoRepository votoRepository;
 
     public VotacionController(VotacionRepository votacionRepository,
+                               VotacionService votacionService,
                                VotacionCriterioService votacionCriterioService,
                                VotacionCriterioRepository votacionCriterioRepository,
                                CriterioRepository criterioRepository) {
         this.votacionRepository         = votacionRepository;
+        this.votacionService            = votacionService;
         this.votacionCriterioService    = votacionCriterioService;
         this.votacionCriterioRepository = votacionCriterioRepository;
         this.criterioRepository         = criterioRepository;
@@ -70,12 +74,13 @@ public class VotacionController {
 
     // CREAR UNA NUEVA VOTACIÓN
     @PostMapping
-    public ResponseEntity<Votacion> crearVotacion(@RequestBody Votacion nuevaVotacion) {
-        if (nuevaVotacion.getEstado() == null) {
-            nuevaVotacion.setEstado("CREADO");
+    public ResponseEntity<?> crearVotacion(@RequestBody Votacion nuevaVotacion) {
+        try {
+            Votacion guardada = votacionService.crearVotacion(nuevaVotacion);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
-        Votacion guardada = votacionRepository.save(nuevaVotacion);
-        return ResponseEntity.ok(guardada);
     }
 
     // ELIMINAR UNA VOTACIÓN
