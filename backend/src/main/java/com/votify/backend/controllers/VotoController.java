@@ -1,7 +1,6 @@
 package com.votify.backend.controllers;
 
 import com.votify.backend.models.Voto;
-import com.votify.backend.models.dto.VotoMulticriterioDTO;
 import com.votify.backend.models.dto.VotoRequestDTO;
 import com.votify.backend.models.dto.VotoBulkDTO;
 import com.votify.backend.models.dto.VotoMulticriterioRequestDTO;

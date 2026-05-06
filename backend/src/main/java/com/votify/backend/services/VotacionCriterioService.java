@@ -1,7 +1,7 @@
 package com.votify.backend.services;
 
 import com.votify.backend.models.VotacionCriterio;
-import com.votify.backend.models.dto.AsignarCriterioDTO;
+import com.votify.backend.models.dto.CriterioAsignacionDTO;
 import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
 import org.springframework.stereotype.Service;
@@ -28,13 +28,13 @@ public class VotacionCriterioService {
 
     // ASIGNAR CRITERIOS A UNA VOTACIÓN
     @Transactional
-    public List<VotacionCriterio> asignarCriterios(Long idVotacion, List<AsignarCriterioDTO> dtos) {
+    public List<VotacionCriterio> asignarCriterios(Long idVotacion, List<CriterioAsignacionDTO> dtos) {
         if (!votacionRepo.existsById(idVotacion)) {
             throw new RuntimeException("Votación no encontrada: " + idVotacion);
         }
 
         // Validar que los pesos sumen 100%
-        double sumaPesos = dtos.stream().mapToDouble(AsignarCriterioDTO::getPeso).sum();
+        double sumaPesos = dtos.stream().mapToDouble(CriterioAsignacionDTO::getPeso).sum();
         if (Math.abs(sumaPesos - 100.0) > 0.01) {
             throw new IllegalArgumentException(
                 "La suma de pesos debe ser 100%. Actual: " + sumaPesos + "%"
@@ -46,12 +46,9 @@ public class VotacionCriterioService {
         criterioRepo.deleteAll(anteriores);
 
         // Guardar los nuevos criterios
-        List<VotacionCriterio> nuevos = dtos.stream().map(dto -> {
-            String nombre = dto.getNombre() != null ? dto.getNombre() : "Criterio";
-            Double valorMin = dto.getValorMin() != null ? dto.getValorMin() : 0.0;
-            Double valorMax = dto.getValorMax() != null ? dto.getValorMax() : 10.0;
-            return new VotacionCriterio(idVotacion, dto.getIdCriterio(), dto.getPeso());
-        }).toList();
+        List<VotacionCriterio> nuevos = dtos.stream()
+            .map(dto -> new VotacionCriterio(idVotacion, dto.getIdCriterio(), dto.getPeso()))
+            .toList();
 
         return criterioRepo.saveAll(nuevos);
     }

@@ -17,7 +17,6 @@ import com.votify.backend.repositories.ProyectoRepository;
 import com.votify.backend.repositories.UsuarioRepository;
 import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
-import com.votify.backend.repositories.VotoCriterioDetalleRepository;
 import com.votify.backend.repositories.VotoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,7 +50,6 @@ public class VotoDuplicadoAcceptanceTest {
     @Mock private ProyectoRepository proyectoRepository;
     @Mock private CriterioRepository criterioRepository;
     @Mock private VotacionCriterioRepository votacionCriterioRepository;
-    @Mock private VotoCriterioDetalleRepository votoCriterioDetalleRepository;
 
     private VotoService votoService;
 
@@ -73,7 +71,6 @@ public class VotoDuplicadoAcceptanceTest {
             proyectoRepository,
             criterioRepository,
             votacionCriterioRepository,
-            votoCriterioDetalleRepository,
             new com.votify.backend.strategies.ValidacionEstandar(),
             new com.votify.backend.strategies.ValidacionReparto(votoRepository),
             new com.votify.backend.strategies.ValidacionRanking()
