@@ -284,8 +284,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
 void cargarFechasVotacionNueva(){
-  _fechaInicioVotacion = _fechaInicioVotacion ?? _fechaInicio ?? DateTime.now();
-  _fechaFinVotacion = _fechaFinVotacion ?? _fechaFin ?? DateTime.now();
+  _fechaInicioVotacion = _fechaInicioVotacion ?? _fechaInicio;
+  _fechaFinVotacion = _fechaFinVotacion ?? _fechaFin;
 }
 
   Future<void> _cargarCriteriosPredefinados() async {
