@@ -27,6 +27,7 @@ import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.repositories.VotoRepository;
 import com.votify.backend.strategies.EstrategiaValidacionVoto;
 import com.votify.backend.strategies.ValidacionEstandar;
+import com.votify.backend.strategies.ValidacionMulticriterio;
 import com.votify.backend.strategies.ValidacionReparto;
 import com.votify.backend.strategies.ValidacionRanking;
 import com.votify.backend.template.ProcesadorDesdeVotoMulticriterioRequestDTO;
@@ -58,7 +59,8 @@ public class VotoService {
                        VotacionCriterioRepository votacionCriterioRepository,
                        ValidacionEstandar validacionEstandar,
                        ValidacionReparto validacionReparto,
-                       ValidacionRanking validacionRanking) {
+                       ValidacionRanking validacionRanking,
+                       ValidacionMulticriterio validacionMulticriterio) {
         this.votoRepository = votoRepository;
         this.detalleVotoRepository = detalleVotoRepository;
         this.detalleVotoMulticriterioRepository = detalleVotoMulticriterioRepository;
@@ -73,7 +75,7 @@ public class VotoService {
         this.estrategiasValidacion.put(TipoMecanica.ESTANDAR,      validacionEstandar);
         this.estrategiasValidacion.put(TipoMecanica.REPARTO,        validacionReparto);
         this.estrategiasValidacion.put(TipoMecanica.RANKING,        validacionRanking);
-        this.estrategiasValidacion.put(TipoMecanica.MULTICRITERIO,  validacionEstandar);
+        this.estrategiasValidacion.put(TipoMecanica.MULTICRITERIO,  validacionMulticriterio);
     }
 
     private void validarVotacionActiva(Votacion votacion) {
