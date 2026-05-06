@@ -7,7 +7,14 @@ import static org.mockito.Mockito.*;
 import com.votify.backend.factories.VotoFactory;
 import com.votify.backend.models.Votacion;
 import com.votify.backend.models.Voto;
-import com.votify.backend.repositories.*;
+import com.votify.backend.repositories.CriterioRepository;
+import com.votify.backend.repositories.DetalleVotoMulticriterioRepository;
+import com.votify.backend.repositories.DetalleVotoRepository;
+import com.votify.backend.repositories.ProyectoRepository;
+import com.votify.backend.repositories.UsuarioRepository;
+import com.votify.backend.repositories.VotacionCriterioRepository;
+import com.votify.backend.repositories.VotacionRepository;
+import com.votify.backend.repositories.VotoRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -30,7 +37,6 @@ public class CategoriaTimingAcceptanceTest {
     @Mock private ProyectoRepository proyectoRepository;
     @Mock private CriterioRepository criterioRepository;
     @Mock private VotacionCriterioRepository votacionCriterioRepository;
-    @Mock private VotoCriterioDetalleRepository votoCriterioDetalleRepository;
 
     @InjectMocks private VotoService votoService;
 
