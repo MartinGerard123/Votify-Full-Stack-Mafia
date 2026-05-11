@@ -53,6 +53,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
   final List<CategoriaItem> _categorias = [];
   List<CriterioDTO> _criteriosPredefinidos = [];
   bool _cargandoCriterios = false;
+  bool _guardando = false; // Nueva bandera para evitar doble envío
 
   @override
   void dispose() {
@@ -713,7 +714,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                         style: TextStyle(color: Colors.grey))),
                 const SizedBox(width: 10),
                 ElevatedButton(
-                  onPressed: () async {
+                  onPressed: _guardando ? null : () async {
                     if (_nombreController.text.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                           content: Text('El nombre del evento es requerido')));
@@ -749,6 +750,8 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       }
                     }
 
+                    setState(() { _guardando = true; });
+
                     try {
                       final nuevoEvento = await _eventoService.crearEvento(
                           _nombreController.text,
@@ -769,6 +772,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                                   const SnackBar(
                                       content: Text(
                                           'Debe indicar los puntos para la categoría de Reparto')));
+                              setState(() { _guardando = false; });
                               return;
                             }
 
@@ -818,12 +822,16 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                             content: Text('Error: $e'),
                             backgroundColor: Colors.red));
                       }
+                    } finally {
+                      if (mounted) setState(() { _guardando = false; });
                     }
                   },
                   style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
                       foregroundColor: Colors.white),
-                  child: const Text('Guardar Evento'),
+                  child: _guardando 
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Text('Guardar Evento'),
                 ),
               ],
             ),

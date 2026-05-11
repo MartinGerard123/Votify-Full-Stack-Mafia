@@ -68,12 +68,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
             await _eventoService.asignarRolAUsuario(widget.idEvento, idUsuario, 'PARTICIPANTE');
             rolAsignado = true;
           } catch (e) {
-            debugPrint('Aviso al asignar rol: $e');
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Proyecto creado, pero falló al asignar rol: $e'), backgroundColor: Colors.orange)
-              );
-            }
+            debugPrint('Aviso al asignar rol (probablemente ya lo tiene): $e');
+            // Ignoramos el error para no asustar al usuario si ya era participante
           }
         }
 

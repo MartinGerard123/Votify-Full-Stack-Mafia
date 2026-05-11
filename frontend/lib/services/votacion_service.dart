@@ -60,8 +60,8 @@ String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
         'puntosMaximos': puntosMaximos,
       }),
     );
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Error al crear votación');
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Error al crear votación: ${response.statusCode}');
     }
     final data = jsonDecode(response.body);
     return data['id'] as int;
