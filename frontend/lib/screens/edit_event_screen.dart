@@ -195,8 +195,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _editarFechaVotacion(BuildContext context, bool esInicio, dynamic votacion) async {
-    DateTime? fechaInicioVotacion = votacion['inicio'] != null ? DateTime.parse(votacion['inicio']) : null;
-    DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.parse(votacion['fin']) : null;
+    DateTime? fechaInicioVotacion = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
+    DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
     final DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: (esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now(),
@@ -776,38 +776,48 @@ void cargarFechasVotacionNueva(){
                     return Card(
                       child: ListTile(
                         title: Text('${votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre'} (${votacion['tipoMecanica'] ?? votacion['tipo_mecanica'] ?? 'ESTANDAR'})', style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Row(
+                        subtitle: Wrap(
+                          spacing: 8.0,
+                          runSpacing: 4.0,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (votacion['votacionPopular'] == true) 
                               Container(
-                                margin: const EdgeInsets.only(right: 5, top: 5),
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(color: Colors.blue.shade100, borderRadius: BorderRadius.circular(10)),
                                 child: const Text('Popular', style: TextStyle(fontSize: 10, color: Colors.blue)),
                               ),
                             if (votacion['votacionExperta'] == true)
                               Container(
-                                margin: const EdgeInsets.only(top: 5),
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(color: Colors.purple.shade100, borderRadius: BorderRadius.circular(10)),
                                 child: const Text('Experta', style: TextStyle(fontSize: 10, color: Colors.purple)),
                               ),
                             _buildBadgeEstado(votacion['estado'] ?? 'CREADA'),
-                                OutlinedButton.icon(
-                                    onPressed: (votacion['estado'] == 'FINALIZADA') ? null : () => _editarFechaVotacion(context, true, votacion), 
-                                    icon: const Icon(Icons.calendar_today, size: 16), 
-                                    label: Text(votacion['inicio'] == null 
+                            OutlinedButton.icon(
+                                onPressed: (votacion['estado'] == 'FINALIZADA') ? null : () => _editarFechaVotacion(context, true, votacion), 
+                                icon: const Icon(Icons.calendar_today, size: 16), 
+                                label: Builder(
+                                  builder: (context) {
+                                    final d = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
+                                    return Text(d == null 
                                       ? 'Inicio' 
-                                      : '${DateTime.parse(votacion['inicio']).day.toString().padLeft(2, '0')}/${DateTime.parse(votacion['inicio']).month.toString().padLeft(2, '0')}/${DateTime.parse(votacion['inicio']).year} ${DateTime.parse(votacion['inicio']).hour.toString().padLeft(2, '0')}:${DateTime.parse(votacion['inicio']).minute.toString().padLeft(2, '0')}'),
-                                  ),
-                                const SizedBox(width: 10),
-                                  OutlinedButton.icon(
-                                    onPressed: (votacion['estado'] == 'FINALIZADA') ? null : () => _editarFechaVotacion(context, false, votacion), 
-                                    icon: const Icon(Icons.calendar_today, size: 16), 
-                                    label: Text(votacion['fin'] == null 
+                                      : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
+                                  }
+                                ),
+                              ),
+                            OutlinedButton.icon(
+                                onPressed: (votacion['estado'] == 'FINALIZADA') ? null : () => _editarFechaVotacion(context, false, votacion), 
+                                icon: const Icon(Icons.calendar_today, size: 16), 
+                                label: Builder(
+                                  builder: (context) {
+                                    final d = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
+                                    return Text(d == null 
                                       ? 'Fin' 
-                                      : '${DateTime.parse(votacion['fin']).day.toString().padLeft(2, '0')}/${DateTime.parse(votacion['fin']).month.toString().padLeft(2, '0')}/${DateTime.parse(votacion['fin']).year} ${DateTime.parse(votacion['fin']).hour.toString().padLeft(2, '0')}:${DateTime.parse(votacion['fin']).minute.toString().padLeft(2, '0')}'),
-                                  ),
+                                      : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
+                                  }
+                                ),
+                              ),
                           ],
                         ),
                         trailing: Row(

@@ -62,6 +62,7 @@ public class VotoServiceStrategyTest {
         ValidacionEstandar validacionEstandar = new ValidacionEstandar();
         ValidacionReparto validacionReparto = new ValidacionReparto(votoRepository);
         ValidacionRanking validacionRanking = new ValidacionRanking();
+        com.votify.backend.strategies.ValidacionMulticriterio validacionMulticriterio = new com.votify.backend.strategies.ValidacionMulticriterio();
 
         votoService = new VotoService(
             votoRepository,
@@ -75,7 +76,8 @@ public class VotoServiceStrategyTest {
             votacionCriterioRepository,
             validacionEstandar,
             validacionReparto,
-            validacionRanking
+            validacionRanking,
+            validacionMulticriterio
         );
     }
 

@@ -47,10 +47,12 @@ class RankingService {
         List<dynamic> jsonList = json.decode(response.body);
         return jsonList.map((json) => VotacionDTO.fromJson(json)).toList();
       } else {
-        throw Exception('Error al cargar votaciones');
+        print('Error en el servidor (${response.statusCode}) al cargar votaciones para evento $idEvento');
+        return []; // Retorna lista vacía en vez de lanzar excepción
       }
     } catch (e) {
-      throw Exception('Error de conexión: $e');
+      print('Error de conexión al cargar votaciones: $e');
+      return []; // Retorna lista vacía en vez de lanzar excepción
     }
   }
 }

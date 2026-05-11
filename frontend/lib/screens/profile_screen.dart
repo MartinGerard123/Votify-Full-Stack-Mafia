@@ -138,6 +138,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             // Si es Web usamos NetworkImage, si es móvil usamos FileImage
                             ? (kIsWeb ? NetworkImage(_imageFile!.path) : FileImage(File(_imageFile!.path))) as ImageProvider
                             : (_avatarUrl != null && _avatarUrl!.isNotEmpty ? NetworkImage(_avatarUrl!) : const NetworkImage('https://ui-avatars.com/api/?name=User')),
+                        onBackgroundImageError: (error, stackTrace) {
+                          // Ignore image loading errors to prevent crash
+                        },
                       ),
                       Container(
                         decoration: const BoxDecoration(color: Colors.blue, shape: BoxShape.circle),

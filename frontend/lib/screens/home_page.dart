@@ -168,6 +168,12 @@ class _HomePageState extends State<HomePage> {
               backgroundImage: SessionManager.avatarUrl != null && SessionManager.avatarUrl!.isNotEmpty
                   ? NetworkImage(SessionManager.avatarUrl!)
                   : const NetworkImage('https://ui-avatars.com/api/?name=User&background=random'),
+              onBackgroundImageError: (error, stackTrace) {
+                // Silently handle image load errors to prevent app freeze
+              },
+              child: SessionManager.avatarUrl == null || SessionManager.avatarUrl!.isEmpty 
+                ? const Icon(Icons.person, color: Colors.blue) 
+                : null,
             ),
           ),
         ],

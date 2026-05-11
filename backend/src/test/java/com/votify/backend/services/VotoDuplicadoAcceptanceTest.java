@@ -73,7 +73,8 @@ public class VotoDuplicadoAcceptanceTest {
             votacionCriterioRepository,
             new com.votify.backend.strategies.ValidacionEstandar(),
             new com.votify.backend.strategies.ValidacionReparto(votoRepository),
-            new com.votify.backend.strategies.ValidacionRanking()
+            new com.votify.backend.strategies.ValidacionRanking(),
+            new com.votify.backend.strategies.ValidacionMulticriterio()
         );
     }
 

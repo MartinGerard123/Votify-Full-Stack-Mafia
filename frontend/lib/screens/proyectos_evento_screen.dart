@@ -258,12 +258,17 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                               const SizedBox(width: 15),
                               Builder(builder: (context) {
                                 final int idUsuario = SessionManager.idUsuario ?? -1;
-                                final List<dynamic> participantes = (p['participantes'] as List<dynamic>?) ?? [];
+                                
+                                final rawParticipantes = p['participantes'];
+                                final List<dynamic> participantes = (rawParticipantes is List) ? rawParticipantes : [];
 
-                                final bool esSuPropio = participantes.any((part) => 
-                                  part['idUsuario']?.toString() == idUsuario.toString() ||
-                                  part['id']?.toString() == idUsuario.toString()
-                                );
+                                final bool esSuPropio = participantes.any((part) {
+                                  if (part is Map) {
+                                    return part['idUsuario']?.toString() == idUsuario.toString() ||
+                                           part['id']?.toString() == idUsuario.toString();
+                                  }
+                                  return part?.toString() == idUsuario.toString();
+                                });
 
                                 // FUSIÓN: El botón se bloquea si es su propio proyecto O si ya ha votado (lo de Laura)
                                 final bool bloqueadoPorAutovoto = esSuPropio && !_permiteAutovoto;
