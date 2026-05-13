@@ -143,6 +143,8 @@ public class VotoService {
         Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
                 .orElseThrow(() -> new RuntimeException("La sesión de votación no existe"));
 
+        validarVotacionActiva(votacion);
+
         for (var vDto : dto.getVotos()) {
             validarAutovoto(dto.getIdUsuario(), vDto.getIdProyecto(), votacion);
         }

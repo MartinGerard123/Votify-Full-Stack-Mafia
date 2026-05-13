@@ -129,7 +129,10 @@ class _RankingScreenState extends State<RankingScreen> {
   Widget _buildFiltersCard() {
     VotacionDTO? votacionActiva;
     if (_votacionSeleccionada != null) {
-      votacionActiva = _votaciones.firstWhere((v) => v.id == _votacionSeleccionada);
+      votacionActiva = _votaciones.firstWhere(
+        (v) => v.id == _votacionSeleccionada,
+        orElse: () => VotacionDTO(id: 0, nombre: '', votacionPopular: false, votacionExperta: false, tipoMecanica: ''),
+      );
     }
 
     return Container(
