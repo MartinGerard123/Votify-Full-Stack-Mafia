@@ -286,7 +286,18 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
                                     ),
                                     onPressed: botonDeshabilitado ? null : () {
-                                      // ... (resto del código del Navigator que ya tienes)
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => PanelEvaluacionScreen(
+                                            idProyecto: p['id'] as int,
+                                            idEvento: widget.idEvento,
+                                            idVotacion: _votacionSeleccionada!.id,
+                                            tituloProyecto: p['titulo'] ?? 'Sin título',
+                                            descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                                          ),
+                                        ),
+                                      );
                                     },
                                     icon: Icon(yaHaVotado ? Icons.check_circle : (bloqueadoPorAutovoto ? Icons.lock : Icons.how_to_vote), size: 18),
                                     label: Text(yaHaVotado ? 'Ya ha votado' : (bloqueadoPorAutovoto ? 'Bloqueado' : 'Votar')),
