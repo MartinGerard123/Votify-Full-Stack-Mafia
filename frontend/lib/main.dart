@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:frontend/screens/home_page.dart';
 import 'package:frontend/screens/RegistrarProyectoScreen.dart';
 import 'package:frontend/screens/VerComentariosScreen.dart';
@@ -25,6 +26,14 @@ class MyApp extends StatelessWidget {
       title: 'Votify',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(primarySwatch: Colors.blue),
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('es', 'ES'),
+      ],
       home: const LoginScreen(),
       routes: {
         '/registrar-proyecto': (context) => const RegistrarProyectoScreen(

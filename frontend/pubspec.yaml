@@ -32,7 +32,7 @@ dependencies:
   # Utilidades de datos e imágenes
   cached_network_image: 3.4.1
   collection: 1.19.1
-  intl: 0.20.2
+  intl: ^0.20.2
   timeago: 3.7.1
   json_path: 0.7.2
   
@@ -46,6 +46,8 @@ dependencies:
   data_table_2: 2.5.10
   page_transition: 2.1.0
   image_picker: ^1.2.1
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:

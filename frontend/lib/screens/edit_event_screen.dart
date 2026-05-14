@@ -142,18 +142,26 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     }
   }
 
-    Future<void> _seleccionarFechaVotacion(BuildContext context, bool esInicio) async {
+  Future<void> _seleccionarFechaVotacion(BuildContext context, bool esInicio) async {
+    DateTime firstDate = _fechaInicio ?? DateTime(2000);
+    DateTime lastDate = _fechaFin ?? DateTime(2101);
+    DateTime initDate = (esInicio ? _fechaInicioVotacion : _fechaFinVotacion) ?? DateTime.now();
+
+    if (initDate.isBefore(firstDate)) initDate = firstDate;
+    if (initDate.isAfter(lastDate)) initDate = lastDate;
+
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: (esInicio ? _fechaInicioVotacion : _fechaFinVotacion) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2101),
+      initialDate: initDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      locale: const Locale('es', 'ES'),
     );
     
     if (pickedDate != null && mounted) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
-        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicioVotacion : _fechaFinVotacion) ?? DateTime.now()),
+        initialTime: TimeOfDay.fromDateTime(initDate),
         builder: (BuildContext context, Widget? child) {
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
@@ -196,20 +204,29 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _editarFechaVotacion(BuildContext context, bool esInicio, dynamic votacion) async {
+    DateTime firstDate = _fechaInicio ?? DateTime(2000);
+    DateTime lastDate = _fechaFin ?? DateTime(2101);
+    
     DateTime? fechaInicioVotacion = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
     DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
+    DateTime initDate = (esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now();
+
+    if (initDate.isBefore(firstDate)) initDate = firstDate;
+    if (initDate.isAfter(lastDate)) initDate = lastDate;
+
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: (esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2101),
+      initialDate: initDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      locale: const Locale('es', 'ES'),
     );
 
     
     if (pickedDate != null && mounted) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
-        initialTime: TimeOfDay.fromDateTime((esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now()),
+        initialTime: TimeOfDay.fromDateTime(initDate),
         builder: (BuildContext context, Widget? child) {
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
@@ -257,7 +274,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         }
       });
       
-      _guardarCambiosVotacion(votacion);
+      await _guardarCambiosVotacion(votacion);
+      _cargarVotaciones();
       }
     }
   }
