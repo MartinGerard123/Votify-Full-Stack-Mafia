@@ -241,13 +241,20 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => VerComentariosScreen(
-                                        idProyecto: p['id'] as int,
-                                        tituloProyecto: p['titulo'] ?? 'Sin título',
-                                      ),
+                                      builder: (context) {
+                                        int parsedId = 0;
+                                        if (p['id'] is int) {
+                                          parsedId = p['id'];
+                                        } else if (p['id'] != null) {
+                                          parsedId = int.tryParse(p['id'].toString()) ?? 0;
+                                        }
+                                        return VerComentariosScreen(
+                                          idProyecto: parsedId,
+                                          tituloProyecto: p['titulo'] ?? 'Sin título',
+                                        );
+                                      },
                                     ),
-                                  );
-                                },
+                                  );                                },
                               ),
                             ],
 
@@ -289,13 +296,21 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (context) => PanelEvaluacionScreen(
-                                            idProyecto: p['id'] as int,
-                                            idEvento: widget.idEvento,
-                                            idVotacion: _votacionSeleccionada!.id,
-                                            tituloProyecto: p['titulo'] ?? 'Sin título',
-                                            descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
-                                          ),
+                                          builder: (context) {
+                                            int parsedId = 0;
+                                            if (p['id'] is int) {
+                                              parsedId = p['id'];
+                                            } else if (p['id'] != null) {
+                                              parsedId = int.tryParse(p['id'].toString()) ?? 0;
+                                            }
+                                            return PanelEvaluacionScreen(
+                                              idProyecto: parsedId,
+                                              idEvento: widget.idEvento,
+                                              idVotacion: _votacionSeleccionada!.id,
+                                              tituloProyecto: p['titulo'] ?? 'Sin título',
+                                              descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                                            );
+                                          },
                                         ),
                                       );
                                     },

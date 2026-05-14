@@ -23,9 +23,16 @@ class VotacionDTO {
 
   factory VotacionDTO.fromJson(Map<String, dynamic> json) {
     dynamic pm = json['puntosMaximos'] ?? json['puntos_maximos'];
+    
+    int idVotacion = 0;
+    if (json['id'] is int) {
+      idVotacion = json['id'];
+    } else if (json['id'] != null) {
+      idVotacion = int.tryParse(json['id'].toString()) ?? 0;
+    }
 
     return VotacionDTO(
-      id: json['id'] as int,
+      id: idVotacion,
       // Asigna un valor de respaldo si existe la clave antigua.
       nombre: json['nombre'] ?? json['tipo'] ?? 'Sin categoría', 
       
@@ -34,8 +41,8 @@ class VotacionDTO {
       votacionExperta: json['votacionExperta'] ?? false,
       tipoMecanica: json['tipoMecanica'] ?? 'ESTANDAR',
       puntosMaximos: pm != null ? (pm as num).toDouble() : null,
-      inicio: json['inicio'] != null ? DateTime.parse(json['inicio']) : null,
-      fin: json['fin'] != null ? DateTime.parse(json['fin']) : null,
+      inicio: json['inicio'] != null ? DateTime.tryParse(json['inicio'].toString()) : null,
+      fin: json['fin'] != null ? DateTime.tryParse(json['fin'].toString()) : null,
       estado: json['estado'] ?? 'CREADA',
     );
   }
