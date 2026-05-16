@@ -248,8 +248,11 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
 
         // Validaciones específicas para fechas de votación
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
-          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+          if (esInicio) {
+            nuevaFin = nuevaInicio.add(const Duration(hours: 1));
+          } else {
+            nuevaInicio = nuevaFin.subtract(const Duration(hours: 1));
+          }
         }
 
         if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore( _fechaInicio!)) {
@@ -265,13 +268,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
        
       
       setState(() {
-        if (esInicio) {
-          _fechaInicioVotacion = dateTimeCompleto;
-          votacion['inicio'] = dateTimeCompleto.toIso8601String();
-        } else {
-          _fechaFinVotacion = dateTimeCompleto;
-          votacion['fin'] = dateTimeCompleto.toIso8601String();
-        }
+        votacion['inicio'] = nuevaInicio?.toIso8601String();
+        votacion['fin'] = nuevaFin?.toIso8601String();
       });
       
       await _guardarCambiosVotacion(votacion);
@@ -928,7 +926,7 @@ void cargarFechasVotacionNueva(){
         bool esExperta = votacion['votacionExperta'] == true;
 
         return StatefulBuilder(
-          builder: (context, setStateSheet) {
+          builder: (modalContext, setStateSheet) {
             final inicioD = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
             final finD = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
             final bool isFinalizada = votacion['estado'] == 'FINALIZADA';
