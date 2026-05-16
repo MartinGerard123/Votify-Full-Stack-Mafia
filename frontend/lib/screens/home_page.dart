@@ -622,21 +622,20 @@ class _HomePageState extends State<HomePage> {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
           TextButton(
             onPressed: () async {
+              final scaffoldMessenger = ScaffoldMessenger.of(context);
+              Navigator.pop(ctx);
               try {
                 await _eventoService.eliminarEvento(id);
-                if (context.mounted) {
-                  Navigator.pop(ctx);
-                  setState(() {
-                    _futureEventos = _eventoService.obtenerTodos();
-                  });
-                }
+                setState(() {
+                  _futureEventos = _eventoService.obtenerTodos();
+                });
+                scaffoldMessenger.showSnackBar(
+                  const SnackBar(content: Text('Evento eliminado exitosamente')),
+                );
               } catch (e) {
-                if (context.mounted) {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error al eliminar: $e')),
-                  );
-                }
+                scaffoldMessenger.showSnackBar(
+                  SnackBar(content: Text('Error al eliminar: $e'), backgroundColor: Colors.red),
+                );
               }
             }, 
             child: const Text('Eliminar', style: TextStyle(color: Colors.red))

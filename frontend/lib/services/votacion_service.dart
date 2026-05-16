@@ -23,10 +23,12 @@ Map<String, String> _getAuthHeaders() {
 
   Future<List<dynamic>> obtenerVotacionesPorEvento(int idEvento) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/evento/$idEvento'));
+      final response = await http.get(Uri.parse('$baseUrl/evento/$idEvento'), headers: _getAuthHeaders());
       if (response.statusCode == 200) {
         if (response.body.isEmpty) return [];
-        final data = jsonDecode(response.body);
+        final decodedBody = utf8.decode(response.bodyBytes).trim();
+        if (decodedBody.isEmpty) return [];
+        final data = jsonDecode(decodedBody);
         return data is List ? data : [];
       }
       print('Advertencia: El servidor devolvió código ${response.statusCode} al pedir votaciones.');
@@ -47,7 +49,7 @@ String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
   Future<int> crearVotacion(int idEvento, String nombre, DateTime fechaInicio, DateTime fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos) async {
     final response = await http.post(
       Uri.parse(baseUrl),
-      headers: {'Content-Type': 'application/json'},
+      headers: _getAuthHeaders(),
       body: jsonEncode({
         'idEvento': idEvento,
         'nombre': nombre,
@@ -63,12 +65,12 @@ String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('Error al crear votación: ${response.statusCode}');
     }
-    final data = jsonDecode(response.body);
+    final data = jsonDecode(utf8.decode(response.bodyBytes));
     return data['id'] as int;
   }
 
   Future<void> eliminarVotacion(int idVotacion) async {
-    final response = await http.delete(Uri.parse('$baseUrl/$idVotacion'));
+    final response = await http.delete(Uri.parse('$baseUrl/$idVotacion'), headers: _getAuthHeaders());
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception('Error al eliminar votación');
     }
@@ -78,7 +80,7 @@ String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
   Future<void> actualizarAutovoto(int idVotacion, bool permite) async {
     final response = await http.patch(
       Uri.parse('$baseUrl/$idVotacion/autovoto?permite=$permite'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _getAuthHeaders(),
     );
     if (response.statusCode != 200) {
       throw Exception('Error al actualizar autovoto: ${response.statusCode}');
@@ -87,9 +89,9 @@ String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
 
   // UT-2: Obtener una votación por ID (para leer permiteAutovoto)
   Future<Map<String, dynamic>?> obtenerPorId(int idVotacion) async {
-    final response = await http.get(Uri.parse('$baseUrl/$idVotacion'));
+    final response = await http.get(Uri.parse('$baseUrl/$idVotacion'), headers: _getAuthHeaders());
     if (response.statusCode == 200) {
-      return jsonDecode(response.body) as Map<String, dynamic>;
+      return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     }
     return null;
   }
@@ -97,7 +99,7 @@ String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
   Future<void> asignarCriterios(int idVotacion, List<Map<String, dynamic>> criterios) async {
     final response = await http.post(
       Uri.parse('$baseUrl/$idVotacion/criterios'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _getAuthHeaders(),
       body: jsonEncode(criterios),
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
@@ -118,7 +120,7 @@ Future<void> editarVotacion(int idVotacion, int idEvento, String nombre, DateTim
       'tipoMecanica': tipoMecanica,
       'puntosMaximos': puntosMaximos,
     }));
-    if (response.statusCode != 200) throw Exception('Error al editar votación');
+    if (response.statusCode != 200) throw Exception('Error al editar votación: ${response.statusCode} - ${response.body}');
   }
 
 }

@@ -42,6 +42,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   Future<List<ParticipanteDTO>>? _futureParticipantes;
   
   Future<List<dynamic>>? _futureVotaciones;
+  bool _mostrarFormularioNuevaVotacion = false;
   final TextEditingController _nuevaVotacionController = TextEditingController();
   bool _nuevaEsPopular = true;
   bool _nuevaEsExperta = false;
@@ -141,18 +142,26 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     }
   }
 
-    Future<void> _seleccionarFechaVotacion(BuildContext context, bool esInicio) async {
+  Future<void> _seleccionarFechaVotacion(BuildContext context, bool esInicio) async {
+    DateTime firstDate = _fechaInicio ?? DateTime(2000);
+    DateTime lastDate = _fechaFin ?? DateTime(2101);
+    DateTime initDate = (esInicio ? _fechaInicioVotacion : _fechaFinVotacion) ?? DateTime.now();
+
+    if (initDate.isBefore(firstDate)) initDate = firstDate;
+    if (initDate.isAfter(lastDate)) initDate = lastDate;
+
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: (esInicio ? _fechaInicioVotacion : _fechaFinVotacion) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2101),
+      initialDate: initDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      locale: const Locale('es', 'ES'),
     );
     
     if (pickedDate != null && mounted) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
-        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicioVotacion : _fechaFinVotacion) ?? DateTime.now()),
+        initialTime: TimeOfDay.fromDateTime(initDate),
         builder: (BuildContext context, Widget? child) {
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
@@ -195,20 +204,29 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _editarFechaVotacion(BuildContext context, bool esInicio, dynamic votacion) async {
+    DateTime firstDate = _fechaInicio ?? DateTime(2000);
+    DateTime lastDate = _fechaFin ?? DateTime(2101);
+    
     DateTime? fechaInicioVotacion = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
     DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
+    DateTime initDate = (esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now();
+
+    if (initDate.isBefore(firstDate)) initDate = firstDate;
+    if (initDate.isAfter(lastDate)) initDate = lastDate;
+
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: (esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2101),
+      initialDate: initDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      locale: const Locale('es', 'ES'),
     );
 
     
     if (pickedDate != null && mounted) {
       final TimeOfDay? pickedTime = await showTimePicker(
         context: context,
-        initialTime: TimeOfDay.fromDateTime((esInicio ? fechaInicioVotacion : fechaFinVotacion) ?? DateTime.now()),
+        initialTime: TimeOfDay.fromDateTime(initDate),
         builder: (BuildContext context, Widget? child) {
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
@@ -230,8 +248,11 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
 
         // Validaciones específicas para fechas de votación
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
-          return; // Salimos de la función sin actualizar el texto del botón ni intentar guardar
+          if (esInicio) {
+            nuevaFin = nuevaInicio.add(const Duration(hours: 1));
+          } else {
+            nuevaInicio = nuevaFin.subtract(const Duration(hours: 1));
+          }
         }
 
         if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore( _fechaInicio!)) {
@@ -247,16 +268,12 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
        
       
       setState(() {
-        if (esInicio) {
-          _fechaInicioVotacion = dateTimeCompleto;
-          votacion['inicio'] = dateTimeCompleto.toIso8601String();
-        } else {
-          _fechaFinVotacion = dateTimeCompleto;
-          votacion['fin'] = dateTimeCompleto.toIso8601String();
-        }
+        votacion['inicio'] = nuevaInicio?.toIso8601String();
+        votacion['fin'] = nuevaFin?.toIso8601String();
       });
       
-      _guardarCambiosVotacion(votacion);
+      await _guardarCambiosVotacion(votacion);
+      _cargarVotaciones();
       }
     }
   }
@@ -569,195 +586,217 @@ void cargarFechasVotacionNueva(){
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Votaciones del Evento', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Votaciones del Evento', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              if (!_esFinalizado)
+                ElevatedButton.icon(
+                  onPressed: () => setState(() => _mostrarFormularioNuevaVotacion = !_mostrarFormularioNuevaVotacion),
+                  icon: Icon(_mostrarFormularioNuevaVotacion ? Icons.close : Icons.add),
+                  label: Text(_mostrarFormularioNuevaVotacion ? 'Cancelar' : 'Añadir Votación'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _mostrarFormularioNuevaVotacion ? Colors.grey.shade200 : Colors.blue,
+                    foregroundColor: _mostrarFormularioNuevaVotacion ? Colors.black87 : Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(height: 10),
           
-          if (!_esFinalizado)
-          Card(
-            elevation: 2,
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Añadir nueva categoría', style: TextStyle(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _nuevaVotacionController,
-                          decoration: const InputDecoration(
-                            hintText: 'Nombre (ej. Mejor Diseño)',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          value: _nuevaMecanica,
-                          decoration: const InputDecoration(labelText: 'Mecánica', border: OutlineInputBorder(), isDense: true),
-                          items: const [
-                            DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
-                            DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
-                            DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
-                            DropdownMenuItem(value: 'MULTICRITERIO', child: Text('Multicriterio', style: TextStyle(fontSize: 13))),
-                          ],
-                          onChanged: (val) {
-                            setState(() => _nuevaMecanica = val!);
-                            if (val == 'MULTICRITERIO') _cargarCriteriosPredefinados();
-                          },
-                        ),
-                      ),
-                      if (_nuevaMecanica == 'REPARTO') ...[
-                        const SizedBox(width: 10),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 300),
+            crossFadeState: _mostrarFormularioNuevaVotacion ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            firstChild: const SizedBox(width: double.infinity, height: 0),
+            secondChild: Card(
+              elevation: 2,
+              margin: const EdgeInsets.only(bottom: 10),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Añadir nueva categoría', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
                         Expanded(
                           child: TextField(
-                            controller: _nuevosPuntosController,
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Puntos Max', border: OutlineInputBorder(), isDense: true),
+                            controller: _nuevaVotacionController,
+                            decoration: const InputDecoration(
+                              hintText: 'Nombre (ej. Mejor Diseño)',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
                           ),
                         ),
-                      ]
-                    ],
-                  ),
-                  if (_nuevaMecanica == 'MULTICRITERIO')
-                    _buildPanelMulticriterioNuevo(),
-                                
-                  const SizedBox(height: 10),
-                  const Text("Fechas de votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: (_esFinalizado) ? null : () => _seleccionarFechaVotacion(context, true), 
-                          icon: const Icon(Icons.calendar_today, size: 16), 
-                          label: Text(_fechaInicioVotacion == null 
-                            ? 'Inicio' 
-                            : '${_fechaInicioVotacion!.day.toString().padLeft(2, '0')}/${_fechaInicioVotacion!.month.toString().padLeft(2, '0')}/${_fechaInicioVotacion!.year} ${_fechaInicioVotacion!.hour.toString().padLeft(2, '0')}:${_fechaInicioVotacion!.minute.toString().padLeft(2, '0')}'),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value: _nuevaMecanica,
+                            decoration: const InputDecoration(labelText: 'Mecánica', border: OutlineInputBorder(), isDense: true),
+                            items: const [
+                              DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
+                              DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
+                              DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
+                              DropdownMenuItem(value: 'MULTICRITERIO', child: Text('Multicriterio', style: TextStyle(fontSize: 13))),
+                            ],
+                            onChanged: (val) {
+                              setState(() => _nuevaMecanica = val!);
+                              if (val == 'MULTICRITERIO') _cargarCriteriosPredefinados();
+                            },
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _esFinalizado ? null : () => _seleccionarFechaVotacion(context, false), 
-                          icon: const Icon(Icons.calendar_today, size: 16), 
-                          label: Text(_fechaFinVotacion == null 
-                            ? 'Fin' 
-                            : '${_fechaFinVotacion!.day.toString().padLeft(2, '0')}/${_fechaFinVotacion!.month.toString().padLeft(2, '0')}/${_fechaFinVotacion!.year} ${_fechaFinVotacion!.hour.toString().padLeft(2, '0')}:${_fechaFinVotacion!.minute.toString().padLeft(2, '0')}'),
+                        if (_nuevaMecanica == 'REPARTO') ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: _nuevosPuntosController,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(labelText: 'Puntos Max', border: OutlineInputBorder(), isDense: true),
+                            ),
+                          ),
+                        ]
+                      ],
+                    ),
+                    if (_nuevaMecanica == 'MULTICRITERIO')
+                      _buildPanelMulticriterioNuevo(),
+                                  
+                    const SizedBox(height: 10),
+                    const Text("Fechas de votación", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: (_esFinalizado) ? null : () => _seleccionarFechaVotacion(context, true), 
+                            icon: const Icon(Icons.calendar_today, size: 16), 
+                            label: Text(_fechaInicioVotacion == null 
+                              ? 'Inicio' 
+                              : '${_fechaInicioVotacion!.day.toString().padLeft(2, '0')}/${_fechaInicioVotacion!.month.toString().padLeft(2, '0')}/${_fechaInicioVotacion!.year} ${_fechaInicioVotacion!.hour.toString().padLeft(2, '0')}:${_fechaInicioVotacion!.minute.toString().padLeft(2, '0')}'),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CheckboxListTile(
-                          title: const Text('Popular', style: TextStyle(fontSize: 13)),
-                          value: _nuevaEsPopular,
-                          dense: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          onChanged: (val) => setState(() => _nuevaEsPopular = val!),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _esFinalizado ? null : () => _seleccionarFechaVotacion(context, false), 
+                            icon: const Icon(Icons.calendar_today, size: 16), 
+                            label: Text(_fechaFinVotacion == null 
+                              ? 'Fin' 
+                              : '${_fechaFinVotacion!.day.toString().padLeft(2, '0')}/${_fechaFinVotacion!.month.toString().padLeft(2, '0')}/${_fechaFinVotacion!.year} ${_fechaFinVotacion!.hour.toString().padLeft(2, '0')}:${_fechaFinVotacion!.minute.toString().padLeft(2, '0')}'),
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: CheckboxListTile(
-                          title: const Text('Experta (Jurado)', style: TextStyle(fontSize: 13)),
-                          value: _nuevaEsExperta,
-                          dense: true,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          onChanged: (val) => setState(() => _nuevaEsExperta = val!),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CheckboxListTile(
+                            title: const Text('Popular', style: TextStyle(fontSize: 13)),
+                            value: _nuevaEsPopular,
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            onChanged: (val) => setState(() => _nuevaEsPopular = val!),
+                          ),
                         ),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () async {
-                          if (_nuevaVotacionController.text.isNotEmpty) {
-                            try {
-                              int? puntos = _nuevaMecanica == 'REPARTO' ? int.tryParse(_nuevosPuntosController.text) : null;
+                        Expanded(
+                          child: CheckboxListTile(
+                            title: const Text('Experta (Jurado)', style: TextStyle(fontSize: 13)),
+                            value: _nuevaEsExperta,
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            onChanged: (val) => setState(() => _nuevaEsExperta = val!),
+                          ),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            if (_nuevaVotacionController.text.isNotEmpty) {
+                              try {
+                                int? puntos = _nuevaMecanica == 'REPARTO' ? int.tryParse(_nuevosPuntosController.text) : null;
 
-                              if (_nuevaMecanica == 'REPARTO' && (puntos == null || puntos <= 0)) {
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Debe indicar los puntos a repartir (ej. 100)')));
-                                return;
-                              }
-
-                              // Validación de pesos para MULTICRITERIO
-                              if (_nuevaMecanica == 'MULTICRITERIO') {
-                                if (_nuevosCriteriosMulti.isEmpty) {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añade al menos un criterio para la Votación Multicriterio')));
+                                if (_nuevaMecanica == 'REPARTO' && (puntos == null || puntos <= 0)) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Debe indicar los puntos a repartir (ej. 100)')));
                                   return;
                                 }
-                                final total = _totalPesoNuevo();
-                                if ((total - 100.0).abs() > 0.01) {
-                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Los pesos deben sumar 100% (actual: ${total.toStringAsFixed(0)}%)')));
-                                  return;
-                                }
-                              }
 
-                              final idVotacion = await _votacionService.crearVotacion(
-                                widget.idEvento,
-                                _nuevaVotacionController.text,
-                                _fechaInicioVotacion ?? DateTime.now(),
-                                _fechaFinVotacion ?? DateTime.now(),
-                                _nuevaEsPopular,
-                                _nuevaEsExperta,
-                                _nuevaMecanica,
-                                puntos,
-                              );
-
-                              // Enlaza los criterios si la Mecánica es MULTICRITERIO
-                              if (_nuevaMecanica == 'MULTICRITERIO' && _nuevosCriteriosMulti.isNotEmpty) {
-                                final criterios = _nuevosCriteriosMulti.map((f) {
-                                  final peso = double.tryParse(f.pesoController.text) ?? 0;
-                                  if (f.esPersonalizado) {
-                                    return {
-                                      'nombre': f.nombreController.text.trim(),
-                                      'valorMin': double.tryParse(f.valorMinController.text) ?? 0,
-                                      'valorMax': double.tryParse(f.valorMaxController.text) ?? 10,
-                                      'peso': peso,
-                                    };
-                                  } else {
-                                    return {'idCriterio': f.idCriterio, 'peso': peso};
+                                // Validación de pesos para MULTICRITERIO
+                                if (_nuevaMecanica == 'MULTICRITERIO') {
+                                  if (_nuevosCriteriosMulti.isEmpty) {
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añade al menos un criterio para la Votación Multicriterio')));
+                                    return;
                                   }
-                                }).toList();
-                                await _votacionService.asignarCriterios(idVotacion, criterios);
-                              }
+                                  final total = _totalPesoNuevo();
+                                  if ((total - 100.0).abs() > 0.01) {
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Los pesos deben sumar 100% (actual: ${total.toStringAsFixed(0)}%)')));
+                                    return;
+                                  }
+                                }
 
-                              _nuevaVotacionController.clear();
-                              setState(() {
-                                _nuevaEsPopular = true;
-                                _nuevaEsExperta = false;
-                                _nuevaMecanica = 'ESTANDAR';
-                                _nuevosPuntosController.clear();
-                                for (var f in _nuevosCriteriosMulti) { f.dispose(); }
-                                _nuevosCriteriosMulti = [];
-                              });
-                              _cargarVotaciones();
-                            } catch (e) {
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                final idVotacion = await _votacionService.crearVotacion(
+                                  widget.idEvento,
+                                  _nuevaVotacionController.text,
+                                  _fechaInicioVotacion ?? DateTime.now(),
+                                  _fechaFinVotacion ?? DateTime.now(),
+                                  _nuevaEsPopular,
+                                  _nuevaEsExperta,
+                                  _nuevaMecanica,
+                                  puntos,
+                                );
+
+                                // Enlaza los criterios si la Mecánica es MULTICRITERIO
+                                if (_nuevaMecanica == 'MULTICRITERIO' && _nuevosCriteriosMulti.isNotEmpty) {
+                                  final criterios = _nuevosCriteriosMulti.map((f) {
+                                    final peso = double.tryParse(f.pesoController.text) ?? 0;
+                                    if (f.esPersonalizado) {
+                                      return {
+                                        'nombre': f.nombreController.text.trim(),
+                                        'valorMin': double.tryParse(f.valorMinController.text) ?? 0,
+                                        'valorMax': double.tryParse(f.valorMaxController.text) ?? 10,
+                                        'peso': peso,
+                                      };
+                                    } else {
+                                      return {'idCriterio': f.idCriterio, 'peso': peso};
+                                    }
+                                  }).toList();
+                                  await _votacionService.asignarCriterios(idVotacion, criterios);
+                                }
+
+                                _nuevaVotacionController.clear();
+                                setState(() {
+                                  _nuevaEsPopular = true;
+                                  _nuevaEsExperta = false;
+                                  _nuevaMecanica = 'ESTANDAR';
+                                  _nuevosPuntosController.clear();
+                                  for (var f in _nuevosCriteriosMulti) { f.dispose(); }
+                                  _nuevosCriteriosMulti = [];
+                                  _mostrarFormularioNuevaVotacion = false;
+                                });
+                                _cargarVotaciones();
+                              } catch (e) {
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                              }
                             }
-                          }
-                        },
-                        icon: const Icon(Icons.add),
-                        label: const Text('Añadir'),
-                      )
-                    ],
-                  )
-                ],
+                          },
+                          icon: const Icon(Icons.add),
+                          label: const Text('Añadir'),
+                        )
+                      ],
+                    )
+                  ],
+                ),
               ),
             ),
           ),
           
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 10),
+          if (_mostrarFormularioNuevaVotacion) const SizedBox(height: 20),
+          if (_mostrarFormularioNuevaVotacion) const Divider(),
+          if (_mostrarFormularioNuevaVotacion) const SizedBox(height: 10),
           
           Expanded(
             child: FutureBuilder<List<dynamic>>(
@@ -769,74 +808,16 @@ void cargarFechasVotacionNueva(){
                 final votaciones = snapshot.data ?? [];
                 if (votaciones.isEmpty) return const Center(child: Text('No hay votaciones registradas.'));
 
-                return ListView.builder(
+                return GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 300,
+                    mainAxisSpacing: 16,
+                    crossAxisSpacing: 16,
+                    childAspectRatio: 1.15,
+                  ),
                   itemCount: votaciones.length,
                   itemBuilder: (context, index) {
-                    final votacion = votaciones[index];
-                    return Card(
-                      child: ListTile(
-                        title: Text('${votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre'} (${votacion['tipoMecanica'] ?? votacion['tipo_mecanica'] ?? 'ESTANDAR'})', style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Wrap(
-                          spacing: 8.0,
-                          runSpacing: 4.0,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (votacion['votacionPopular'] == true) 
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(color: Colors.blue.shade100, borderRadius: BorderRadius.circular(10)),
-                                child: const Text('Popular', style: TextStyle(fontSize: 10, color: Colors.blue)),
-                              ),
-                            if (votacion['votacionExperta'] == true)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(color: Colors.purple.shade100, borderRadius: BorderRadius.circular(10)),
-                                child: const Text('Experta', style: TextStyle(fontSize: 10, color: Colors.purple)),
-                              ),
-                            _buildBadgeEstado(votacion['estado'] ?? 'CREADA'),
-                            OutlinedButton.icon(
-                                onPressed: (votacion['estado'] == 'FINALIZADA') ? null : () => _editarFechaVotacion(context, true, votacion), 
-                                icon: const Icon(Icons.calendar_today, size: 16), 
-                                label: Builder(
-                                  builder: (context) {
-                                    final d = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
-                                    return Text(d == null 
-                                      ? 'Inicio' 
-                                      : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
-                                  }
-                                ),
-                              ),
-                            OutlinedButton.icon(
-                                onPressed: (votacion['estado'] == 'FINALIZADA') ? null : () => _editarFechaVotacion(context, false, votacion), 
-                                icon: const Icon(Icons.calendar_today, size: 16), 
-                                label: Builder(
-                                  builder: (context) {
-                                    final d = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
-                                    return Text(d == null 
-                                      ? 'Fin' 
-                                      : '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
-                                  }
-                                ),
-                              ),
-                          ],
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TextButton.icon(
-                              onPressed: () => _mostrarDialogoPremios(context, votacion),
-                              icon: const Icon(Icons.emoji_events, color: Colors.orange, size: 18),
-                              label: const Text('Premios', style: TextStyle(color: Colors.orange, fontSize: 12)),
-                            ),
-                            if (!_esFinalizado)
-                              IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.red),
-                                onPressed: () => _confirmarEliminacionVotacion(context, votacion['id']),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
+                    return _buildVotacionCard(votaciones[index]);
                   },
                 );
               },
@@ -844,6 +825,233 @@ void cargarFechasVotacionNueva(){
           )
         ],
       ),
+    );
+  }
+
+  Widget _buildVotacionCard(dynamic votacion) {
+    final nombre = votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre';
+    final mecanica = votacion['tipoMecanica'] ?? votacion['tipo_mecanica'] ?? 'ESTANDAR';
+    final esPopular = votacion['votacionPopular'] == true;
+    final esExperta = votacion['votacionExperta'] == true;
+    final estado = votacion['estado'] ?? 'CREADA';
+
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        onTap: () => _mostrarOpcionesVotacion(context, votacion),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          nombre,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const Icon(Icons.more_vert, size: 18, color: Colors.grey),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    mecanica,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 4.0,
+                    runSpacing: 4.0,
+                    children: [
+                      if (esPopular)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.blue.shade200)),
+                          child: const Text('Popular', style: TextStyle(fontSize: 10, color: Colors.blue, fontWeight: FontWeight.bold)),
+                        ),
+                      if (esExperta)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(color: Colors.purple.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.purple.shade200)),
+                          child: const Text('Experta', style: TextStyle(fontSize: 10, color: Colors.purple, fontWeight: FontWeight.bold)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _buildBadgeEstado(estado),
+                ],
+              ),
+              Center(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _mostrarDialogoPremios(context, votacion),
+                    icon: const Icon(Icons.emoji_events, color: Colors.orange, size: 16),
+                    label: const Text('Premios', style: TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold)),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Colors.orange),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _mostrarOpcionesVotacion(BuildContext context, dynamic votacion) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        final TextEditingController nombreCtrl = TextEditingController(text: votacion['nombre'] ?? votacion['tipo'] ?? '');
+        bool esPopular = votacion['votacionPopular'] == true;
+        bool esExperta = votacion['votacionExperta'] == true;
+
+        return StatefulBuilder(
+          builder: (modalContext, setStateSheet) {
+            final inicioD = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
+            final finD = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
+            final bool isFinalizada = votacion['estado'] == 'FINALIZADA';
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(ctx).viewInsets.bottom,
+                top: 24, left: 24, right: 24
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Configuración de la Votación',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 20),
+                    if (!_esFinalizado && !isFinalizada) ...[
+                      Focus(
+                        onFocusChange: (hasFocus) async {
+                          if (!hasFocus) {
+                            if (votacion['nombre'] != nombreCtrl.text.trim()) {
+                              votacion['nombre'] = nombreCtrl.text.trim();
+                              await _guardarCambiosVotacion(votacion);
+                              _cargarVotaciones();
+                            }
+                          }
+                        },
+                        child: TextField(
+                          controller: nombreCtrl,
+                          decoration: const InputDecoration(labelText: 'Nombre', border: OutlineInputBorder(), isDense: true),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: CheckboxListTile(
+                              title: const Text('Popular', style: TextStyle(fontSize: 13)),
+                              value: esPopular,
+                              dense: true,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              contentPadding: EdgeInsets.zero,
+                              onChanged: (val) async {
+                                setStateSheet(() => esPopular = val!);
+                                votacion['votacionPopular'] = esPopular;
+                                await _guardarCambiosVotacion(votacion);
+                                _cargarVotaciones();
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: CheckboxListTile(
+                              title: const Text('Experta (Jurado)', style: TextStyle(fontSize: 13)),
+                              value: esExperta,
+                              dense: true,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              contentPadding: EdgeInsets.zero,
+                              onChanged: (val) async {
+                                setStateSheet(() => esExperta = val!);
+                                votacion['votacionExperta'] = esExperta;
+                                await _guardarCambiosVotacion(votacion);
+                                _cargarVotaciones();
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 30),
+                    ] else ...[
+                      Text(
+                        votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.play_arrow, color: Colors.green),
+                      title: const Text('Modificar fecha de inicio'),
+                      subtitle: Text(inicioD == null 
+                        ? 'Sin definir' 
+                        : '${inicioD.day.toString().padLeft(2, '0')}/${inicioD.month.toString().padLeft(2, '0')}/${inicioD.year} ${inicioD.hour.toString().padLeft(2, '0')}:${inicioD.minute.toString().padLeft(2, '0')}'),
+                      enabled: !isFinalizada,
+                      onTap: () async {
+                        Navigator.pop(ctx);
+                        await _editarFechaVotacion(context, true, votacion);
+                      },
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.stop, color: Colors.red),
+                      title: const Text('Modificar fecha de fin'),
+                      subtitle: Text(finD == null 
+                        ? 'Sin definir' 
+                        : '${finD.day.toString().padLeft(2, '0')}/${finD.month.toString().padLeft(2, '0')}/${finD.year} ${finD.hour.toString().padLeft(2, '0')}:${finD.minute.toString().padLeft(2, '0')}'),
+                      enabled: !isFinalizada,
+                      onTap: () async {
+                        Navigator.pop(ctx);
+                        await _editarFechaVotacion(context, false, votacion);
+                      },
+                    ),
+                    if (!_esFinalizado) ...[
+                      const Divider(),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.delete, color: Colors.red),
+                        title: const Text('Eliminar votación', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _confirmarEliminacionVotacion(context, votacion['id']);
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            );
+          }
+        );
+      },
     );
   }
 
@@ -1014,21 +1222,40 @@ Widget _buildBadgeEstado(String? estado) {
   Future<void> _guardarCambiosVotacion(dynamic votacion) async {
     if (_esFinalizado) return;
 
-    DateTime? fechaInicioVotacion = votacion['inicio'] != null ? DateTime.parse(votacion['inicio']) : null;
-    DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.parse(votacion['fin']) : null;
-
-    if (fechaInicioVotacion != null && fechaFinVotacion != null && fechaInicioVotacion.isAfter(fechaFinVotacion)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
-      }
-      return;
-    }
-
     try {
-      await _votacionService.editarVotacion(votacion['id'], widget.idEvento, votacion['nombre'], fechaInicioVotacion, fechaFinVotacion, votacion['votacionExperta'], votacion['votacionPopular'], votacion['tipoMecanica'], votacion['puntosMaximos']);
+      DateTime? fechaInicioVotacion = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
+      DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
+
+      if (fechaInicioVotacion != null && fechaFinVotacion != null && fechaInicioVotacion.isAfter(fechaFinVotacion)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+        }
+        return;
+      }
+
+      final bool esPopular = votacion['votacionPopular'] == true || votacion['votacion_popular'] == true;
+      final bool esExperta = votacion['votacionExperta'] == true || votacion['votacion_experta'] == true;
+      final String mecanica = votacion['tipoMecanica'] ?? votacion['tipo_mecanica'] ?? 'ESTANDAR';
+      final int idVotacion = votacion['id'] is int ? votacion['id'] : int.parse(votacion['id'].toString());
+      final int? puntos = votacion['puntosMaximos'] != null ? int.tryParse(votacion['puntosMaximos'].toString()) : null;
+
+      await _votacionService.editarVotacion(
+        idVotacion, 
+        widget.idEvento, 
+        votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre', 
+        fechaInicioVotacion, 
+        fechaFinVotacion, 
+        esPopular, 
+        esExperta, 
+        mecanica, 
+        puntos
+      );
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 1)));
     } catch (e) {
-      print('Error al guardar: $e');
+      print('Error al guardar votación: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al guardar: $e'), backgroundColor: Colors.red));
+      }
     }
   }
 
@@ -1215,7 +1442,10 @@ InputDecoration _inputDec(String label) {
   );
 }
 
-  void _confirmarEliminacionVotacion(BuildContext context, int idVotacion) {
+  void _confirmarEliminacionVotacion(BuildContext context, dynamic idVotacionObj) {
+    if (idVotacionObj == null) return;
+    final int idVotacion = idVotacionObj is int ? idVotacionObj : int.parse(idVotacionObj.toString());
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1228,8 +1458,10 @@ InputDecoration _inputDec(String label) {
               Navigator.pop(ctx);
               try {
                 await _votacionService.eliminarVotacion(idVotacion);
-                _cargarVotaciones(); 
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación eliminada')));
+                if (mounted) {
+                  _cargarVotaciones(); 
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación eliminada')));
+                }
               } catch (e) {
                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
               }

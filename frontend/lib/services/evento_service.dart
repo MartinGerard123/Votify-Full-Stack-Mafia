@@ -55,7 +55,7 @@ class EventoService {
     final response = await http.delete(url, headers: headers);
 
     if (response.statusCode != 204 && response.statusCode != 200) {
-      throw Exception('Error al eliminar el evento: ${response.statusCode}');
+      throw Exception('Error al eliminar el evento: ${response.statusCode} - ${response.body}');
     }
   }
 
