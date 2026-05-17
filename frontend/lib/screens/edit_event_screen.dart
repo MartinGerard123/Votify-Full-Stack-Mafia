@@ -929,7 +929,10 @@ void cargarFechasVotacionNueva(){
           builder: (modalContext, setStateSheet) {
             final inicioD = votacion['inicio'] != null ? DateTime.tryParse(votacion['inicio'].toString()) : null;
             final finD = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
-            final bool isFinalizada = votacion['estado'] == 'FINALIZADA';
+            final String estadoVotacion = votacion['estado'] ?? 'CREADA';
+            final bool isFinalizada = estadoVotacion == 'FINALIZADA' || estadoVotacion == 'TERMINADA';
+            final bool isActivaOPausada = estadoVotacion == 'ACTIVA' || estadoVotacion == 'PAUSADA';
+            final bool isCreada = estadoVotacion == 'CREADA' || estadoVotacion == 'PROGRAMADA';
 
             return Padding(
               padding: EdgeInsets.only(
@@ -946,7 +949,7 @@ void cargarFechasVotacionNueva(){
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 20),
-                    if (!_esFinalizado && !isFinalizada) ...[
+                    if (!_esFinalizado && isCreada) ...[
                       Focus(
                         onFocusChange: (hasFocus) async {
                           if (!hasFocus) {
@@ -1013,7 +1016,7 @@ void cargarFechasVotacionNueva(){
                       subtitle: Text(inicioD == null 
                         ? 'Sin definir' 
                         : '${inicioD.day.toString().padLeft(2, '0')}/${inicioD.month.toString().padLeft(2, '0')}/${inicioD.year} ${inicioD.hour.toString().padLeft(2, '0')}:${inicioD.minute.toString().padLeft(2, '0')}'),
-                      enabled: !isFinalizada,
+                      enabled: !_esFinalizado && isCreada,
                       onTap: () async {
                         Navigator.pop(ctx);
                         await _editarFechaVotacion(context, true, votacion);
@@ -1026,13 +1029,13 @@ void cargarFechasVotacionNueva(){
                       subtitle: Text(finD == null 
                         ? 'Sin definir' 
                         : '${finD.day.toString().padLeft(2, '0')}/${finD.month.toString().padLeft(2, '0')}/${finD.year} ${finD.hour.toString().padLeft(2, '0')}:${finD.minute.toString().padLeft(2, '0')}'),
-                      enabled: !isFinalizada,
+                      enabled: !_esFinalizado && (isCreada || isActivaOPausada),
                       onTap: () async {
                         Navigator.pop(ctx);
                         await _editarFechaVotacion(context, false, votacion);
                       },
                     ),
-                    if (!_esFinalizado) ...[
+                    if (!_esFinalizado && isCreada) ...[
                       const Divider(),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -1064,7 +1067,12 @@ Widget _buildBadgeEstado(String? estado) {
         bgColor = Colors.green.withOpacity(0.2);
         textColor = Colors.green;
         break;
+      case 'PAUSADA':
+        bgColor = Colors.orange.withOpacity(0.2);
+        textColor = Colors.orange;
+        break;
       case 'PROGRAMADA':
+      case 'CREADA':
         bgColor = Colors.blue.withOpacity(0.2);
         textColor = Colors.blue;
         break;
