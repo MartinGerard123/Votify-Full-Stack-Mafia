@@ -36,6 +36,15 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
             "ORDER BY COALESCE(SUM(dv.valorNumerico), 0.0) DESC")
         List<RankingDTO> obtenerRankingSimplificado(@Param("idVotacion") Long idVotacion);
 
+    @Query("SELECT new com.votify.backend.models.dto.RankingDTO(p.id, p.titulo, COALESCE(AVG(dv.valorNumerico), 0.0)) " +
+        "FROM Voto v " +
+        "JOIN Proyecto p ON v.idProyecto = p.id " +
+        "LEFT JOIN DetalleVoto dv ON dv.idVoto = v.id " +
+        "WHERE v.idVotacion = :idVotacion " +
+        "GROUP BY p.id, p.titulo " +
+        "ORDER BY COALESCE(AVG(dv.valorNumerico), 0.0) DESC")
+    List<RankingDTO> obtenerRankingPromedio(@Param("idVotacion") Long idVotacion);
+
     @Query("SELECT new com.votify.backend.models.dto.RankingDTO(p.id, p.titulo, COALESCE(SUM(dv.valorNumerico), 0.0)) " +
         "FROM Voto v " +
         "JOIN Proyecto p ON v.idProyecto = p.id " +
@@ -62,6 +71,6 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
                "WHERE v.idUsuario = :idUsuario AND v.idVotacion = :idVotacion")
         Double sumarPuntosRepartoPorUsuarioYVotacion(@Param("idUsuario") Long idUsuario, @Param("idVotacion") Long idVotacion);
 
+    @Query("SELECT COUNT(DISTINCT v.idUsuario) FROM Voto v WHERE v.idVotacion = :idVotacion")
+    int contarParticipacionPorVotacion(@Param("idVotacion") Long idVotacion);
 }
-
-

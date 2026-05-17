@@ -3,6 +3,7 @@ import 'package:frontend/models/EventoDTO.dart';
 import 'package:frontend/models/VotacionDTO.dart';
 import 'package:http/http.dart' as http;
 import 'package:frontend/models/RankingDTO.dart';
+import 'package:frontend/models/ProgresoVotacionDTO.dart';
 import 'session_manager.dart';
 
 class RankingService {
@@ -33,6 +34,20 @@ class RankingService {
       }
     } catch (e) {
       throw Exception('No se pudo conectar con el backend: $e');
+    }
+  }
+
+  Future<ProgresoVotacionDTO> obtenerProgresoVotacion(int idVotacion) async {
+    final url = Uri.parse('$baseUrl/votaciones/$idVotacion/progreso');
+    try {
+      final response = await http.get(url, headers: _getAuthHeaders());
+      if (response.statusCode == 200) {
+        return ProgresoVotacionDTO.fromJson(json.decode(utf8.decode(response.bodyBytes)));
+      } else {
+        throw Exception('Error al cargar progreso: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Error de conexión: $e');
     }
   }
 
