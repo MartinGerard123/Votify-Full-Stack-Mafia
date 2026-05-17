@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import '../models/VotacionDTO.dart';
 import '../services/session_manager.dart';
 import '../services/RankingService.dart'; 
@@ -90,15 +92,19 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     final int? idUsuario = await SessionManager.idUsuario;
     if (idUsuario == null) return;
 
-    // Supongamos que RankingService tiene un método para esto
-    final votados = await _proyectoService.obtenerProyectosVotadosPorUsuario(
-      idUsuario, 
-      _votacionSeleccionada!.id
-    );
-
-    setState(() {
-      _proyectosVotadosIds = votados.cast<int>();
+    // Llamamos directamente al endpoint que filtra por Usuario y por Votación (Categoría) específica
+    final url = Uri.parse('http://127.0.0.1:8080/api/votaciones/${_votacionSeleccionada!.id}/proyectos-votados/usuario/$idUsuario');
+    final response = await http.get(url, headers: {
+      'Content-Type': 'application/json; charset=UTF-8',
+      'Authorization': 'Bearer ${SessionManager.token}',
     });
+
+    if (response.statusCode == 200) {
+      final List<dynamic> datos = json.decode(response.body);
+      setState(() {
+        _proyectosVotadosIds = datos.map((e) => (e as num).toInt()).toList();
+      });
+    }
   } catch (e) {
     debugPrint("Error al cargar proyectos votados: $e");
   }
@@ -281,15 +287,16 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                 final bool bloqueadoPorAutovoto = esSuPropio && !_permiteAutovoto;
                                 final bool yaHaVotado = yaVotado; // Esta es la variable de Laura
                                 final bool esPausada = _votacionSeleccionada?.estado == 'PAUSADA';
-                                final bool botonDeshabilitado = bloqueadoPorAutovoto || yaHaVotado || esPausada;
+                                final bool todosVotosRankingGastados = _votacionSeleccionada?.tipoMecanica == 'RANKING' && _proyectosVotadosIds.length >= 3;
+                                final bool botonDeshabilitado = bloqueadoPorAutovoto || yaHaVotado || esPausada || todosVotosRankingGastados;
 
                                 return Tooltip(
                                   message: esPausada ? 'La votación está en pausa' : (yaHaVotado 
                                       ? 'Ya has emitido tu voto' 
-                                      : (bloqueadoPorAutovoto ? 'No puedes votar tu propio proyecto' : '')),
+                                      : (bloqueadoPorAutovoto ? 'No puedes votar tu propio proyecto' : (todosVotosRankingGastados ? 'Ya has asignado el 1º, 2º y 3º puesto' : ''))),
                                   child: ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: esPausada ? Colors.orange : (yaHaVotado ? Colors.green : (bloqueadoPorAutovoto ? Colors.grey : Colors.blue)),
+                                      backgroundColor: esPausada ? Colors.orange : (yaHaVotado ? Colors.green : (bloqueadoPorAutovoto ? Colors.grey : (todosVotosRankingGastados ? Colors.grey : Colors.blue))),
                                       foregroundColor: Colors.white,
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
                                     ),
@@ -313,10 +320,13 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                             );
                                           },
                                         ),
-                                      );
+                                      ).then((_) {
+                                        _cargarProyectosVotados();
+                                        _cargarVotaciones();
+                                      });
                                     },
-                                    icon: Icon(esPausada ? Icons.ac_unit : (yaHaVotado ? Icons.check_circle : (bloqueadoPorAutovoto ? Icons.lock : Icons.how_to_vote)), size: 18),
-                                    label: Text(esPausada ? 'Votación congelada' : (yaHaVotado ? 'Ya ha votado' : (bloqueadoPorAutovoto ? 'Bloqueado' : 'Votar'))),
+                                    icon: Icon(esPausada ? Icons.ac_unit : (yaHaVotado ? Icons.check_circle : (bloqueadoPorAutovoto ? Icons.lock : (todosVotosRankingGastados ? Icons.lock_clock : Icons.how_to_vote))), size: 18),
+                                    label: Text(esPausada ? 'Votación congelada' : (yaHaVotado ? 'Ya ha votado' : (bloqueadoPorAutovoto ? 'Bloqueado' : (todosVotosRankingGastados ? 'Votos Agotados' : 'Votar')))),
                                   ),
                                 );
                               }),                 

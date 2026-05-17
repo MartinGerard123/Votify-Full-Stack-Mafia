@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import '../services/session_manager.dart';
 import '../services/voto_service.dart';
 import '../services/criterio_service.dart';
@@ -42,6 +44,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   // Estado para MULTICRITERIO
   List<VotacionCriterioDTO> _criteriosMulticriterio = [];
   Map<int, double> _notasMulticriterio = {};
+  List<double> _puntuacionesEmitidasRanking = [];
 
   @override
   void initState() {
@@ -68,6 +71,9 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
       if (_obtenerMecanicaActual() == 'MULTICRITERIO') {
         await _cargarCriteriosMulticriterio(widget.idVotacion);
       }
+      if (_obtenerMecanicaActual() == 'RANKING') {
+        await _cargarPuntuacionesEmitidasRanking(widget.idVotacion);
+      }
     } catch (e) {
       setState(() => _cargandoSesiones = false);
     }
@@ -82,6 +88,27 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
         if (mounted) setState(() => _puntosGastadosAnteriormente = gastados);
       } catch (e) {
       }
+    }
+  }
+
+  Future<void> _cargarPuntuacionesEmitidasRanking(int idVotacion) async {
+    try {
+      final int idUsr = SessionManager.idUsuario ?? 0;
+      final url = Uri.parse('http://127.0.0.1:8080/api/votaciones/$idVotacion/puntuaciones-emitidas/usuario/$idUsr');
+      final response = await http.get(url, headers: {
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Bearer ${SessionManager.token}',
+      });
+      if (response.statusCode == 200) {
+        final List<dynamic> datos = json.decode(response.body);
+        if (mounted) {
+          setState(() {
+            _puntuacionesEmitidasRanking = datos.map((e) => (e as num).toDouble()).toList();
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error obteniendo puntuaciones ranking: $e');
     }
   }
 
@@ -362,26 +389,53 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> {
   }
 
   Widget _buildSelectorRanking() {
-    return Wrap(
-      spacing: 8,
+    final bool usado1 = _puntuacionesEmitidasRanking.contains(10.0);
+    final bool usado2 = _puntuacionesEmitidasRanking.contains(5.0);
+    final bool usado3 = _puntuacionesEmitidasRanking.contains(3.0);
+
+    int restantes = 3 - _puntuacionesEmitidasRanking.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ChoiceChip(
-          label: const Text('1º Lugar (10 pts)'),
-          selected: _posicionRanking == 1,
-          onSelected: (val) => setState(() => _posicionRanking = val ? 1 : null),
-          selectedColor: Colors.amber.shade300,
+        Container(
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: restantes > 0 ? Colors.amber.shade50 : Colors.grey.shade200,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: restantes > 0 ? Colors.amber.shade200 : Colors.grey.shade400),
+          ),
+          child: Text(
+            'Te quedan $restantes posiciones por asignar en el podio.',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: restantes > 0 ? Colors.amber.shade800 : Colors.grey.shade700),
+          ),
         ),
-        ChoiceChip(
-          label: const Text('2º Lugar (5 pts)'),
-          selected: _posicionRanking == 2,
-          onSelected: (val) => setState(() => _posicionRanking = val ? 2 : null),
-          selectedColor: Colors.grey.shade400,
-        ),
-        ChoiceChip(
-          label: const Text('3º Lugar (3 pts)'),
-          selected: _posicionRanking == 3,
-          onSelected: (val) => setState(() => _posicionRanking = val ? 3 : null),
-          selectedColor: Colors.brown.shade300,
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(
+              label: Text(usado1 ? '1º Lugar (Usado)' : '1º Lugar (10 pts)'),
+              selected: _posicionRanking == 1,
+              onSelected: usado1 ? null : (val) => setState(() => _posicionRanking = val ? 1 : null),
+              selectedColor: Colors.amber.shade300,
+              disabledColor: Colors.grey.shade200,
+            ),
+            ChoiceChip(
+              label: Text(usado2 ? '2º Lugar (Usado)' : '2º Lugar (5 pts)'),
+              selected: _posicionRanking == 2,
+              onSelected: usado2 ? null : (val) => setState(() => _posicionRanking = val ? 2 : null),
+              selectedColor: Colors.grey.shade400,
+              disabledColor: Colors.grey.shade200,
+            ),
+            ChoiceChip(
+              label: Text(usado3 ? '3º Lugar (Usado)' : '3º Lugar (3 pts)'),
+              selected: _posicionRanking == 3,
+              onSelected: usado3 ? null : (val) => setState(() => _posicionRanking = val ? 3 : null),
+              selectedColor: Colors.brown.shade300,
+              disabledColor: Colors.grey.shade200,
+            ),
+          ],
         ),
       ],
     );

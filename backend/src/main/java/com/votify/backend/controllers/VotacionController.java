@@ -113,6 +113,15 @@ public class VotacionController {
         return ResponseEntity.ok(proyectosIds);
     }
   
+    // OBTENER LAS PUNTUACIONES YA EMITIDAS POR UN USUARIO EN UNA VOTACIÓN
+    @GetMapping("/{idVotacion}/puntuaciones-emitidas/usuario/{idUsuario}")
+    public ResponseEntity<List<Double>> obtenerPuntuacionesEmitidas(
+            @PathVariable Long idVotacion, 
+            @PathVariable Long idUsuario) {
+        List<Double> puntuaciones = votoRepository.obtenerPuntuacionesEmitidasPorUsuarioYVotacion(idUsuario, idVotacion);
+        return ResponseEntity.ok(puntuaciones);
+    }
+
     // OBTENER UNA VOTACIÓN POR ID (necesario para leer permiteAutovoto en el frontend)
     @GetMapping("/{id}")
     public ResponseEntity<?> obtenerPorId(@PathVariable Long id) {
