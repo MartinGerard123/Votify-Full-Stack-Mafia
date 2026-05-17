@@ -1097,19 +1097,9 @@ void cargarFechasVotacionNueva(){
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.stop_circle, color: Colors.red),
                         title: const Text('Finalizar votación', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-                        onTap: () async {
+                        onTap: () {
                           Navigator.pop(ctx);
-                          try {
-                            await _votacionService.finalizarVotacion(votacion['id']);
-                            _cargarVotaciones();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación finalizada')));
-                            }
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al finalizar: $e')));
-                            }
-                          }
+                          _confirmarFinalizacionVotacion(context, votacion);
                         },
                       ),
                     ],
@@ -1515,6 +1505,37 @@ InputDecoration _inputDec(String label) {
     isDense: true,
   );
 }
+
+  void _confirmarFinalizacionVotacion(BuildContext context, dynamic votacion) {
+    if (votacion == null || votacion['id'] == null) return;
+    final int idVotacion = votacion['id'] is int ? votacion['id'] : int.parse(votacion['id'].toString());
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Finalizar Votación'),
+        content: const Text('¿Estás seguro de que quieres finalizar la votación?\n\nEsta acción no se puede deshacer y no se permitirán más votos.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await _votacionService.finalizarVotacion(idVotacion);
+                if (mounted) {
+                  _cargarVotaciones();
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación finalizada')));
+                }
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al finalizar: $e'), backgroundColor: Colors.red));
+              }
+            },
+            child: const Text('Finalizar', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _confirmarEliminacionVotacion(BuildContext context, dynamic idVotacionObj) {
     if (idVotacionObj == null) return;
