@@ -42,6 +42,9 @@ public class Votacion {
     @Column(name = "id_categoria")
     private Long idCategoria; 
 
+    @Column(name = "fecha_pausa")
+    private LocalDateTime fechaPausa;
+
 
 
     // --- CONSTRUCTORES ---
@@ -88,11 +91,16 @@ public class Votacion {
     public Long getIdCategoria() { return idCategoria; }
     public void setIdCategoria(Long idCategoria) { this.idCategoria = idCategoria; }
 
+    public LocalDateTime getFechaPausa() { return fechaPausa; }
+    public void setFechaPausa(LocalDateTime fechaPausa) { this.fechaPausa = fechaPausa; }
+
     public String calcularEstadoReal() {
-        if ("CERRADA".equals(estado)) return "CERRADA";
+        if ("FINALIZADA".equals(estado) || "CERRADA".equals(estado)) return "FINALIZADA";
+        if ("PAUSADA".equals(estado)) return "PAUSADA";
         LocalDateTime ahora = LocalDateTime.now();
-        if (inicio != null && ahora.isBefore(inicio)) return "PROGRAMADA";
-        if (fin != null && ahora.isAfter(fin)) return "CERRADA";
+        if (inicio != null && ahora.isBefore(inicio)) return "CREADA";
+        if (fin != null && ahora.isAfter(fin)) return "FINALIZADA";
+        if (inicio == null && fin == null) return "CREADA";
         return "ACTIVA";
     }
 

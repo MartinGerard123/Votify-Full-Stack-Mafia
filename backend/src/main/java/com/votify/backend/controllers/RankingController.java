@@ -1,6 +1,7 @@
     package com.votify.backend.controllers;
 
     import com.votify.backend.models.dto.RankingDTO;
+    import com.votify.backend.models.dto.ProgresoVotacionDTO;
     import com.votify.backend.services.RankingService;
     import org.springframework.beans.factory.annotation.Autowired;
     import org.springframework.http.ResponseEntity;
@@ -25,5 +26,10 @@ import java.util.Map;
             List<RankingDTO> rankingFinal = rankingService.calcularRanking(idVotacion, filtro);
             
             return ResponseEntity.ok(rankingFinal);
+        }
+
+        @GetMapping("/{idVotacion}/progreso")
+        public ResponseEntity<ProgresoVotacionDTO> obtenerProgresoVotacion(@PathVariable Long idVotacion) {
+            return ResponseEntity.ok(rankingService.obtenerProgresoVotacion(idVotacion));
         }
     }

@@ -39,12 +39,6 @@ Map<String, String> _getAuthHeaders() {
     }
   }
 
-String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
-    final ahora = DateTime.now();
-    if (inicio != null && ahora.isBefore(inicio)) return 'PROGRAMADA';
-    if (fin != null && ahora.isAfter(fin)) return 'FINALIZADA';
-    return 'ACTIVA';
-  }
   // Devuelve el ID de la votación creada para poder enlazarle criterios si es MULTICRITERIO
   Future<int> crearVotacion(int idEvento, String nombre, DateTime fechaInicio, DateTime fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos) async {
     final response = await http.post(
@@ -55,7 +49,6 @@ String calcularEstadoVotacion(DateTime? inicio, DateTime? fin) {
         'nombre': nombre,
         'inicio': fechaInicio.toIso8601String(),
         'fin': fechaFin.toIso8601String(),
-        'estado': calcularEstadoVotacion(fechaInicio, fechaFin),
         'votacionPopular': popular,
         'votacionExperta': experta,
         'tipoMecanica': tipoMecanica,
@@ -114,13 +107,33 @@ Future<void> editarVotacion(int idVotacion, int idEvento, String nombre, DateTim
       'nombre': nombre,
       'inicio': fechaInicio?.toIso8601String(),
       'fin': fechaFin?.toIso8601String(),
-      'estado': calcularEstadoVotacion(fechaInicio, fechaFin),
       'votacionPopular': popular,
       'votacionExperta': experta,
       'tipoMecanica': tipoMecanica,
       'puntosMaximos': puntosMaximos,
     }));
     if (response.statusCode != 200) throw Exception('Error al editar votación: ${response.statusCode} - ${response.body}');
+  }
+
+  Future<void> pausarVotacion(int idVotacion) async {
+    final response = await http.patch(Uri.parse('$baseUrl/$idVotacion/pausar'), headers: _getAuthHeaders());
+    if (response.statusCode != 200) {
+      throw Exception('Error al pausar votación: ${response.statusCode} - ${response.body}');
+    }
+  }
+
+  Future<void> reanudarVotacion(int idVotacion) async {
+    final response = await http.patch(Uri.parse('$baseUrl/$idVotacion/reanudar'), headers: _getAuthHeaders());
+    if (response.statusCode != 200) {
+      throw Exception('Error al reanudar votación: ${response.statusCode} - ${response.body}');
+    }
+  }
+
+  Future<void> finalizarVotacion(int idVotacion) async {
+    final response = await http.patch(Uri.parse('$baseUrl/$idVotacion/finalizar'), headers: _getAuthHeaders());
+    if (response.statusCode != 200) {
+      throw Exception('Error al finalizar votación: ${response.statusCode} - ${response.body}');
+    }
   }
 
 }

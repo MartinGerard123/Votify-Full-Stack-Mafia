@@ -80,10 +80,13 @@ public class VotoService {
 
     private void validarVotacionActiva(Votacion votacion) {
         String estadoReal = votacion.calcularEstadoReal();
-        if ("CERRADA".equals(estadoReal)) {
+        if ("CERRADA".equals(estadoReal) || "FINALIZADA".equals(estadoReal)) {
             throw new RuntimeException("La votación está cerrada");
         }
-        if ("PROGRAMADA".equals(estadoReal)) {
+        if ("PAUSADA".equals(estadoReal)) {
+            throw new RuntimeException("La votación está congelada/pausada");
+        }
+        if ("PROGRAMADA".equals(estadoReal) || "CREADA".equals(estadoReal)) {
             throw new RuntimeException("La votación aún no ha comenzado");
         }
     }
@@ -120,6 +123,18 @@ public class VotoService {
 
         validarVotacionActiva(votacion);
         validarAutovoto(idUsuario, idProyecto, votacion);
+
+        // AÑADIMOS VALIDACIÓN DE SEGURIDAD PARA MECÁNICA RANKING
+        if (votacion.getTipoMecanica() == TipoMecanica.RANKING) {
+            List<Double> permitidos = List.of(10.0, 5.0, 3.0);
+            if (!permitidos.contains(puntuacion)) {
+                throw new RuntimeException("Puntuación no válida para Ranking. Solo se permite 10, 5 o 3.");
+            }
+            List<Double> usadas = votoRepository.obtenerPuntuacionesEmitidasPorUsuarioYVotacion(idUsuario, idVotacion);
+            if (usadas.contains(puntuacion)) {
+                throw new RuntimeException("Ya has asignado esta posición a otro proyecto en esta categoría.");
+            }
+        }
 
         Usuario usuario = usuarioRepository.findById(idUsuario)
             .orElseThrow(() -> new RuntimeException("Error: El usuario no existe"));

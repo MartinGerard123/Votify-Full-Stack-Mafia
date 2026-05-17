@@ -11,6 +11,7 @@ import 'RegistrarProyectoScreen.dart';
 import 'RegistrarCompetidorScreen.dart';
 import 'AsociarEventoScreen.dart';
 import 'profile_screen.dart'; // Importamos la nueva pantalla
+import 'panel_progreso_screen.dart';
 
 
 class HomePage extends StatefulWidget {
@@ -534,6 +535,24 @@ class _HomePageState extends State<HomePage> {
 
     // 3. Acciones específicas del ORGANIZADOR
     if (rol == 'ORGANIZADOR') {
+      acciones.add(
+        IconButton(
+          icon: const Icon(Icons.bar_chart, color: Colors.purple),
+          tooltip: 'Panel de Progreso',
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => PanelProgresoScreen(
+                  idEvento: evento.id,
+                  nombreEvento: evento.nombre,
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      
       acciones.add(
         IconButton(
           icon: const Icon(Icons.edit, color: Colors.blue),

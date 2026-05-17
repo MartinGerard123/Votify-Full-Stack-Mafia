@@ -94,22 +94,15 @@ public class VotacionController {
     // EDITAR UNA VOTACIÓN
     @PutMapping("/{id}")
     public ResponseEntity<?> editarVotacion(@PathVariable Long id, @RequestBody Votacion votacionNuevosDatos) {
-    return votacionRepository.findById(id).map(votacionExistente -> {
-        // Actualizamos los campos manualmente para asegurar que el ID no cambie
-        votacionExistente.setNombre(votacionNuevosDatos.getNombre());
-        votacionExistente.setIdEvento(votacionNuevosDatos.getIdEvento());
-        votacionExistente.setVotacionPopular(votacionNuevosDatos.isVotacionPopular());
-        votacionExistente.setVotacionExperta(votacionNuevosDatos.isVotacionExperta());
-        votacionExistente.setInicio(votacionNuevosDatos.getInicio());
-        votacionExistente.setFin(votacionNuevosDatos.getFin());
-        votacionExistente.setEstado(votacionNuevosDatos.getEstado());
-        votacionExistente.setTipoMecanica(votacionNuevosDatos.getTipoMecanica());
-        votacionExistente.setPuntosMaximos(votacionNuevosDatos.getPuntosMaximos());
-        
-        Votacion guardada = votacionRepository.save(votacionExistente);
-        return ResponseEntity.ok(guardada);
-    }).orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
-}
+        try {
+            Votacion guardada = votacionService.editarVotacion(id, votacionNuevosDatos);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
 
     @GetMapping("/{idVotacion}/proyectos-votados/usuario/{idUsuario}")
     public ResponseEntity<List<Long>> obtenerProyectosVotados(
@@ -120,6 +113,15 @@ public class VotacionController {
         return ResponseEntity.ok(proyectosIds);
     }
   
+    // OBTENER LAS PUNTUACIONES YA EMITIDAS POR UN USUARIO EN UNA VOTACIÓN
+    @GetMapping("/{idVotacion}/puntuaciones-emitidas/usuario/{idUsuario}")
+    public ResponseEntity<List<Double>> obtenerPuntuacionesEmitidas(
+            @PathVariable Long idVotacion, 
+            @PathVariable Long idUsuario) {
+        List<Double> puntuaciones = votoRepository.obtenerPuntuacionesEmitidasPorUsuarioYVotacion(idUsuario, idVotacion);
+        return ResponseEntity.ok(puntuaciones);
+    }
+
     // OBTENER UNA VOTACIÓN POR ID (necesario para leer permiteAutovoto en el frontend)
     @GetMapping("/{id}")
     public ResponseEntity<?> obtenerPorId(@PathVariable Long id) {
@@ -192,6 +194,45 @@ public class VotacionController {
             return ResponseEntity.ok(Map.of("message", "Criterios asignados correctamente"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // PAUSAR VOTACIÓN
+    @PatchMapping("/{id}/pausar")
+    public ResponseEntity<?> pausarVotacion(@PathVariable Long id) {
+        try {
+            Votacion guardada = votacionService.pausarVotacion(id);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // REANUDAR VOTACIÓN
+    @PatchMapping("/{id}/reanudar")
+    public ResponseEntity<?> reanudarVotacion(@PathVariable Long id) {
+        try {
+            Votacion guardada = votacionService.reanudarVotacion(id);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // FINALIZAR VOTACIÓN
+    @PatchMapping("/{id}/finalizar")
+    public ResponseEntity<?> finalizarVotacion(@PathVariable Long id) {
+        try {
+            Votacion guardada = votacionService.finalizarVotacion(id);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
         }
     }
 }

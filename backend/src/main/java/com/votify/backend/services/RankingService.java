@@ -1,7 +1,13 @@
 package com.votify.backend.services;
 
 import com.votify.backend.models.dto.RankingDTO;
+import com.votify.backend.models.dto.ProgresoVotacionDTO;
+import com.votify.backend.models.dto.ItemProgresoDTO;
+import com.votify.backend.models.dto.RankingPonderadoDTO;
+import com.votify.backend.models.Votacion;
+import com.votify.backend.models.TipoMecanica;
 import com.votify.backend.repositories.VotoRepository;
+import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.models.Rol;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,6 +22,12 @@ public class RankingService {
 
     @Autowired
     private VotoRepository votoRepository;
+
+    @Autowired
+    private VotacionRepository votacionRepository;
+
+    @Autowired
+    private RankingPonderadoService rankingPonderadoService;
 
     public List<RankingDTO> calcularRanking(Long idVotacion, String filtro) {
         if ("POPULAR".equalsIgnoreCase(filtro)) {
@@ -39,5 +51,58 @@ public class RankingService {
             comentarios.add(map);
         }
         return comentarios;
+    }
+
+    public ProgresoVotacionDTO obtenerProgresoVotacion(Long idVotacion) {
+        Votacion votacion = votacionRepository.findById(idVotacion)
+            .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
+            
+        int participacion = votoRepository.contarParticipacionPorVotacion(idVotacion);
+        
+        ProgresoVotacionDTO dto = new ProgresoVotacionDTO();
+        dto.setEstado(votacion.calcularEstadoReal());
+        dto.setFechaCierre(votacion.getFin());
+        dto.setParticipacionTotal(participacion);
+        dto.setMecanica(votacion.getTipoMecanica().name());
+        dto.setEsPopular(votacion.isVotacionPopular());
+        dto.setEsExperta(votacion.isVotacionExperta());
+
+        dto.setRankingPopular(new ArrayList<>());
+        dto.setRankingExperto(new ArrayList<>());
+
+        TipoMecanica mecanica = votacion.getTipoMecanica();
+
+        if (votacion.isVotacionPopular()) {
+            List<Rol> rolesPopular = Arrays.asList(Rol.PUBLICO, Rol.PARTICIPANTE);
+            dto.setRankingPopular(obtenerItemsProgreso(idVotacion, mecanica, rolesPopular));
+        }
+
+        if (votacion.isVotacionExperta()) {
+            List<Rol> rolesExperto = Arrays.asList(Rol.JURADO);
+            dto.setRankingExperto(obtenerItemsProgreso(idVotacion, mecanica, rolesExperto));
+        }
+        
+        return dto;
+    }
+
+    private List<ItemProgresoDTO> obtenerItemsProgreso(Long idVotacion, TipoMecanica mecanica, List<Rol> roles) {
+        List<ItemProgresoDTO> items = new ArrayList<>();
+        if (mecanica == TipoMecanica.MULTICRITERIO) {
+            List<RankingPonderadoDTO> ponderado = rankingPonderadoService.calcularRankingPonderado(idVotacion);
+            for (RankingPonderadoDTO r : ponderado) {
+                items.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getNotaFinalPonderada()));
+            }
+        } else if (mecanica == TipoMecanica.ESTANDAR) {
+            List<RankingDTO> promedios = votoRepository.obtenerRankingPromedioPorRoles(idVotacion, roles);
+            for (RankingDTO r : promedios) {
+                items.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getPuntuacionTotal()));
+            }
+        } else {
+            List<RankingDTO> sumas = votoRepository.obtenerRankingPorRoles(idVotacion, roles);
+            for (RankingDTO r : sumas) {
+                items.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getPuntuacionTotal()));
+            }
+        }
+        return items;
     }
 }
