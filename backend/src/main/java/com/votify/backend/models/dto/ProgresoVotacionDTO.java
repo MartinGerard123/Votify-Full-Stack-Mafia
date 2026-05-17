@@ -8,7 +8,10 @@ public class ProgresoVotacionDTO {
     private LocalDateTime fechaCierre;
     private int participacionTotal;
     private String mecanica;
-    private List<ItemProgresoDTO> ranking;
+    private boolean esPopular;
+    private boolean esExperta;
+    private List<ItemProgresoDTO> rankingPopular;
+    private List<ItemProgresoDTO> rankingExperto;
 
     public ProgresoVotacionDTO() {}
 
@@ -20,6 +23,12 @@ public class ProgresoVotacionDTO {
     public void setParticipacionTotal(int participacionTotal) { this.participacionTotal = participacionTotal; }
     public String getMecanica() { return mecanica; }
     public void setMecanica(String mecanica) { this.mecanica = mecanica; }
-    public List<ItemProgresoDTO> getRanking() { return ranking; }
-    public void setRanking(List<ItemProgresoDTO> ranking) { this.ranking = ranking; }
+    public boolean isEsPopular() { return esPopular; }
+    public void setEsPopular(boolean esPopular) { this.esPopular = esPopular; }
+    public boolean isEsExperta() { return esExperta; }
+    public void setEsExperta(boolean esExperta) { this.esExperta = esExperta; }
+    public List<ItemProgresoDTO> getRankingPopular() { return rankingPopular; }
+    public void setRankingPopular(List<ItemProgresoDTO> rankingPopular) { this.rankingPopular = rankingPopular; }
+    public List<ItemProgresoDTO> getRankingExperto() { return rankingExperto; }
+    public void setRankingExperto(List<ItemProgresoDTO> rankingExperto) { this.rankingExperto = rankingExperto; }
 }

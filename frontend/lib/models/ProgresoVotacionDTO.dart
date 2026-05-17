@@ -3,14 +3,20 @@ class ProgresoVotacionDTO {
   final DateTime? fechaCierre;
   final int participacionTotal;
   final String mecanica;
-  final List<ItemProgresoDTO> ranking;
+  final bool esPopular;
+  final bool esExperta;
+  final List<ItemProgresoDTO> rankingPopular;
+  final List<ItemProgresoDTO> rankingExperto;
 
   ProgresoVotacionDTO({
     required this.estado,
     this.fechaCierre,
     required this.participacionTotal,
     required this.mecanica,
-    required this.ranking,
+    required this.esPopular,
+    required this.esExperta,
+    required this.rankingPopular,
+    required this.rankingExperto,
   });
 
   factory ProgresoVotacionDTO.fromJson(Map<String, dynamic> json) {
@@ -19,7 +25,13 @@ class ProgresoVotacionDTO {
       fechaCierre: json['fechaCierre'] != null ? DateTime.parse(json['fechaCierre']) : null,
       participacionTotal: json['participacionTotal'] ?? 0,
       mecanica: json['mecanica'] ?? 'MULTICRITERIO',
-      ranking: (json['ranking'] as List?)
+      esPopular: json['esPopular'] ?? false,
+      esExperta: json['esExperta'] ?? false,
+      rankingPopular: (json['rankingPopular'] as List?)
+              ?.map((e) => ItemProgresoDTO.fromJson(e))
+              .toList() ??
+          [],
+      rankingExperto: (json['rankingExperto'] as List?)
               ?.map((e) => ItemProgresoDTO.fromJson(e))
               .toList() ??
           [],

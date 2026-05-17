@@ -55,6 +55,16 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
         "ORDER BY COALESCE(SUM(dv.valorNumerico), 0.0) DESC")
     List<RankingDTO> obtenerRankingPorRoles(@Param("idVotacion") Long idVotacion, @Param("roles") List<com.votify.backend.models.Rol> roles);
 
+    @Query("SELECT new com.votify.backend.models.dto.RankingDTO(p.id, p.titulo, COALESCE(AVG(dv.valorNumerico), 0.0)) " +
+        "FROM Voto v " +
+        "JOIN Proyecto p ON v.idProyecto = p.id " +
+        "LEFT JOIN DetalleVoto dv ON dv.idVoto = v.id " +
+        "JOIN ParticipanteEvento pe ON pe.usuario.id = v.idUsuario AND pe.evento.id = p.idEvento " +
+        "WHERE v.idVotacion = :idVotacion AND pe.rol IN :roles " +
+        "GROUP BY p.id, p.titulo " +
+        "ORDER BY COALESCE(AVG(dv.valorNumerico), 0.0) DESC")
+    List<RankingDTO> obtenerRankingPromedioPorRoles(@Param("idVotacion") Long idVotacion, @Param("roles") List<com.votify.backend.models.Rol> roles);
+
         @Query(value = """
             SELECT vt.nombre, v.comentario
             FROM voto v

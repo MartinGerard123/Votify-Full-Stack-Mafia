@@ -59,33 +59,50 @@ public class RankingService {
             
         int participacion = votoRepository.contarParticipacionPorVotacion(idVotacion);
         
-        List<ItemProgresoDTO> rankingItems = new ArrayList<>();
-        
-        TipoMecanica mecanica = votacion.getTipoMecanica();
-        if (mecanica == TipoMecanica.MULTICRITERIO) {
-            List<RankingPonderadoDTO> ponderado = rankingPonderadoService.calcularRankingPonderado(idVotacion);
-            for (RankingPonderadoDTO r : ponderado) {
-                rankingItems.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getNotaFinalPonderada()));
-            }
-        } else if (mecanica == TipoMecanica.ESTANDAR) {
-            List<RankingDTO> promedios = votoRepository.obtenerRankingPromedio(idVotacion);
-            for (RankingDTO r : promedios) {
-                rankingItems.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getPuntuacionTotal()));
-            }
-        } else {
-            List<RankingDTO> sumas = votoRepository.obtenerRankingSimplificado(idVotacion);
-            for (RankingDTO r : sumas) {
-                rankingItems.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getPuntuacionTotal()));
-            }
-        }
-        
         ProgresoVotacionDTO dto = new ProgresoVotacionDTO();
         dto.setEstado(votacion.calcularEstadoReal());
         dto.setFechaCierre(votacion.getFin());
         dto.setParticipacionTotal(participacion);
-        dto.setMecanica(mecanica.name());
-        dto.setRanking(rankingItems);
+        dto.setMecanica(votacion.getTipoMecanica().name());
+        dto.setEsPopular(votacion.isVotacionPopular());
+        dto.setEsExperta(votacion.isVotacionExperta());
+
+        dto.setRankingPopular(new ArrayList<>());
+        dto.setRankingExperto(new ArrayList<>());
+
+        TipoMecanica mecanica = votacion.getTipoMecanica();
+
+        if (votacion.isVotacionPopular()) {
+            List<Rol> rolesPopular = Arrays.asList(Rol.PUBLICO, Rol.PARTICIPANTE);
+            dto.setRankingPopular(obtenerItemsProgreso(idVotacion, mecanica, rolesPopular));
+        }
+
+        if (votacion.isVotacionExperta()) {
+            List<Rol> rolesExperto = Arrays.asList(Rol.JURADO);
+            dto.setRankingExperto(obtenerItemsProgreso(idVotacion, mecanica, rolesExperto));
+        }
         
         return dto;
+    }
+
+    private List<ItemProgresoDTO> obtenerItemsProgreso(Long idVotacion, TipoMecanica mecanica, List<Rol> roles) {
+        List<ItemProgresoDTO> items = new ArrayList<>();
+        if (mecanica == TipoMecanica.MULTICRITERIO) {
+            List<RankingPonderadoDTO> ponderado = rankingPonderadoService.calcularRankingPonderado(idVotacion);
+            for (RankingPonderadoDTO r : ponderado) {
+                items.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getNotaFinalPonderada()));
+            }
+        } else if (mecanica == TipoMecanica.ESTANDAR) {
+            List<RankingDTO> promedios = votoRepository.obtenerRankingPromedioPorRoles(idVotacion, roles);
+            for (RankingDTO r : promedios) {
+                items.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getPuntuacionTotal()));
+            }
+        } else {
+            List<RankingDTO> sumas = votoRepository.obtenerRankingPorRoles(idVotacion, roles);
+            for (RankingDTO r : sumas) {
+                items.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getPuntuacionTotal()));
+            }
+        }
+        return items;
     }
 }

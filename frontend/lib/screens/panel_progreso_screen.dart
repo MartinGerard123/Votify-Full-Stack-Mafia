@@ -27,6 +27,7 @@ class _PanelProgresoScreenState extends State<PanelProgresoScreen> {
   List<VotacionDTO> _votaciones = [];
   VotacionDTO? _votacionSeleccionada;
   ProgresoVotacionDTO? _progresoActual;
+  bool _verRankingExperto = false;
 
   @override
   void initState() {
@@ -57,6 +58,10 @@ class _PanelProgresoScreenState extends State<PanelProgresoScreen> {
       final progreso = await _rankingService.obtenerProgresoVotacion(votacion.id);
       setState(() {
         _progresoActual = progreso;
+        _verRankingExperto = progreso.esExperta && !progreso.esPopular;
+        if (progreso.esExperta && progreso.esPopular) {
+          _verRankingExperto = false; // Por defecto popular si es mixta
+        }
       });
     } catch (e) {
       debugPrint('Error cargando progreso: $e');
@@ -77,14 +82,14 @@ class _PanelProgresoScreenState extends State<PanelProgresoScreen> {
     return '${valor.toStringAsFixed(2)} pts';
   }
 
-  double _obtenerMaximoRanking() {
-    if (_progresoActual == null || _progresoActual!.ranking.isEmpty) return 1.0;
+  double _obtenerMaximoRanking(List<ItemProgresoDTO> ranking) {
+    if (_progresoActual == null || ranking.isEmpty) return 1.0;
     final mecA = _progresoActual!.mecanica.toUpperCase();
     
     // Para multicriterio el máximo es 10. Para puntos, es la nota más alta + 10% margen.
     if (mecA.contains('MULTICRITERIO') || mecA.contains('PUNTUACION')) return 10.0;
     
-    double max = _progresoActual!.ranking.map((e) => e.valor).reduce((a, b) => a > b ? a : b);
+    double max = ranking.map((e) => e.valor).reduce((a, b) => a > b ? a : b);
     return max == 0 ? 1.0 : max * 1.1; 
   }
 
@@ -155,10 +160,7 @@ class _PanelProgresoScreenState extends State<PanelProgresoScreen> {
                                 children: [
                                   _buildGlobalIndicators(),
                                   const SizedBox(height: 24),
-                                  const Text('Ranking Provisional',
-                                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                                  const SizedBox(height: 16),
-                                  _buildRankingList(),
+                                _buildRankingSection(),
                                 ],
                               ),
                             ),
@@ -172,46 +174,121 @@ class _PanelProgresoScreenState extends State<PanelProgresoScreen> {
     final estado = _progresoActual!.estado;
     final fechaCierre = _progresoActual!.fechaCierre;
     final total = _progresoActual!.participacionTotal;
+    final esPop = _progresoActual!.esPopular;
+    final esExp = _progresoActual!.esExperta;
+    
+    String tipoVotacion = 'Desconocido';
+    if (esPop && esExp) tipoVotacion = 'Mixta (Público y Jurado)';
+    else if (esPop) tipoVotacion = 'Solo Público';
+    else if (esExp) tipoVotacion = 'Solo Jurado';
 
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _IndicatorCard(
-            icon: Icons.info_outline,
-            title: 'Estado Actual',
-            value: estado,
-            valueColor: _getColorEstado(estado),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _IndicatorCard(
+                icon: Icons.info_outline,
+                title: 'Estado Actual',
+                value: estado,
+                valueColor: _getColorEstado(estado),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _IndicatorCard(
+                icon: Icons.timer_outlined,
+                title: 'Cierre Programado',
+                value: fechaCierre != null ? DateFormat('dd/MM HH:mm').format(fechaCierre) : 'Sin cierre',
+                valueColor: Colors.blueAccent,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _IndicatorCard(
-            icon: Icons.timer_outlined,
-            title: 'Cierre Programado',
-            value: fechaCierre != null ? DateFormat('dd/MM HH:mm').format(fechaCierre) : 'Sin cierre',
-            valueColor: Colors.blueAccent,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _IndicatorCard(
-            icon: Icons.how_to_vote_outlined,
-            title: 'Participación',
-            value: '$total votos',
-            valueColor: Colors.purple,
-          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _IndicatorCard(
+                icon: Icons.how_to_vote_outlined,
+                title: 'Participación',
+                value: '$total votos',
+                valueColor: Colors.purple,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _IndicatorCard(
+                icon: Icons.groups_outlined,
+                title: 'Tipo Votación',
+                value: tipoVotacion,
+                valueColor: Colors.teal,
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildRankingList() {
-    final ranking = _progresoActual!.ranking;
+  Widget _buildRankingSection() {
+    final mixta = _progresoActual!.esPopular && _progresoActual!.esExperta;
+    final currentList = _verRankingExperto ? _progresoActual!.rankingExperto : _progresoActual!.rankingPopular;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Ranking Provisional',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            if (mixta)
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[200],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _buildTabButton('Popular', !_verRankingExperto),
+                    _buildTabButton('Experto', _verRankingExperto),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _buildRankingList(currentList),
+      ],
+    );
+  }
+
+  Widget _buildTabButton(String title, bool isSelected) {
+    return InkWell(
+      onTap: () => setState(() => _verRankingExperto = title == 'Experto'),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: isSelected ? [const BoxShadow(color: Colors.black12, blurRadius: 4)] : [],
+        ),
+        child: Text(title, style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, fontSize: 13)),
+      ),
+    );
+  }
+
+  Widget _buildRankingList(List<ItemProgresoDTO> ranking) {
     if (ranking.isEmpty) {
-      return const Text('Aún no hay votos para mostrar en esta categoría.');
+      return const Padding(
+        padding: EdgeInsets.all(20.0),
+        child: Text('Aún no hay votos para mostrar en este ranking.'),
+      );
     }
 
-    final maxValor = _obtenerMaximoRanking();
+    final maxValor = _obtenerMaximoRanking(ranking);
 
     return Card(
       elevation: 2,
