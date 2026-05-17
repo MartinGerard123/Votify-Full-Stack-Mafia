@@ -80,10 +80,13 @@ public class VotoService {
 
     private void validarVotacionActiva(Votacion votacion) {
         String estadoReal = votacion.calcularEstadoReal();
-        if ("CERRADA".equals(estadoReal)) {
+        if ("CERRADA".equals(estadoReal) || "FINALIZADA".equals(estadoReal)) {
             throw new RuntimeException("La votación está cerrada");
         }
-        if ("PROGRAMADA".equals(estadoReal)) {
+        if ("PAUSADA".equals(estadoReal)) {
+            throw new RuntimeException("La votación está congelada/pausada");
+        }
+        if ("PROGRAMADA".equals(estadoReal) || "CREADA".equals(estadoReal)) {
             throw new RuntimeException("La votación aún no ha comenzado");
         }
     }

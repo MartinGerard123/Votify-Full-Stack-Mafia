@@ -107,7 +107,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   bool _puedeVotarEnCategoriaActual() {
     if (!_puedeVerInterfazVotacion() || _votacionSeleccionada == null) return false;
 
-    if(_votacionSeleccionada!.estado != 'ACTIVA') return false; // Solo se puede votar en categorías activas
+    if(_votacionSeleccionada!.estado != 'ACTIVA' && _votacionSeleccionada!.estado != 'PAUSADA') return false; 
     
     // El Jurado solo puede votar en categorías de Votación Experta
     if (widget.rolUsuario == 'JURADO') {
@@ -280,15 +280,16 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                 // FUSIÓN: El botón se bloquea si es su propio proyecto O si ya ha votado (lo de Laura)
                                 final bool bloqueadoPorAutovoto = esSuPropio && !_permiteAutovoto;
                                 final bool yaHaVotado = yaVotado; // Esta es la variable de Laura
-                                final bool botonDeshabilitado = bloqueadoPorAutovoto || yaHaVotado;
+                                final bool esPausada = _votacionSeleccionada?.estado == 'PAUSADA';
+                                final bool botonDeshabilitado = bloqueadoPorAutovoto || yaHaVotado || esPausada;
 
                                 return Tooltip(
-                                  message: yaHaVotado 
+                                  message: esPausada ? 'La votación está en pausa' : (yaHaVotado 
                                       ? 'Ya has emitido tu voto' 
-                                      : (bloqueadoPorAutovoto ? 'No puedes votar tu propio proyecto' : ''),
+                                      : (bloqueadoPorAutovoto ? 'No puedes votar tu propio proyecto' : '')),
                                   child: ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: yaHaVotado ? Colors.green : (bloqueadoPorAutovoto ? Colors.grey : Colors.blue),
+                                      backgroundColor: esPausada ? Colors.orange : (yaHaVotado ? Colors.green : (bloqueadoPorAutovoto ? Colors.grey : Colors.blue)),
                                       foregroundColor: Colors.white,
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
                                     ),
@@ -314,8 +315,8 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                         ),
                                       );
                                     },
-                                    icon: Icon(yaHaVotado ? Icons.check_circle : (bloqueadoPorAutovoto ? Icons.lock : Icons.how_to_vote), size: 18),
-                                    label: Text(yaHaVotado ? 'Ya ha votado' : (bloqueadoPorAutovoto ? 'Bloqueado' : 'Votar')),
+                                    icon: Icon(esPausada ? Icons.ac_unit : (yaHaVotado ? Icons.check_circle : (bloqueadoPorAutovoto ? Icons.lock : Icons.how_to_vote)), size: 18),
+                                    label: Text(esPausada ? 'Votación congelada' : (yaHaVotado ? 'Ya ha votado' : (bloqueadoPorAutovoto ? 'Bloqueado' : 'Votar'))),
                                   ),
                                 );
                               }),                 

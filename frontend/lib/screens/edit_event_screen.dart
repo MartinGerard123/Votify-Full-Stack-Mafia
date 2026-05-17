@@ -1047,6 +1047,72 @@ void cargarFechasVotacionNueva(){
                         },
                       ),
                     ],
+                    if (estadoVotacion == 'ACTIVA') ...[
+                      const Divider(),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.pause, color: Colors.orange),
+                        title: const Text('Pausar votación', style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          try {
+                            await _votacionService.pausarVotacion(votacion['id']);
+                            _cargarVotaciones();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación pausada')));
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al pausar: $e')));
+                            }
+                          }
+                        },
+                      ),
+                    ],
+                    if (estadoVotacion == 'PAUSADA') ...[
+                      const Divider(),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.play_arrow, color: Colors.green),
+                        title: const Text('Reanudar votación', style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          try {
+                            await _votacionService.reanudarVotacion(votacion['id']);
+                            _cargarVotaciones();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación reanudada')));
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al reanudar: $e')));
+                            }
+                          }
+                        },
+                      ),
+                    ],
+                    if (isActivaOPausada) ...[
+                      const Divider(),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.stop_circle, color: Colors.red),
+                        title: const Text('Finalizar votación', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                        onTap: () async {
+                          Navigator.pop(ctx);
+                          try {
+                            await _votacionService.finalizarVotacion(votacion['id']);
+                            _cargarVotaciones();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación finalizada')));
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al finalizar: $e')));
+                            }
+                          }
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 20),
                   ],
                 ),

@@ -115,4 +115,25 @@ Future<void> editarVotacion(int idVotacion, int idEvento, String nombre, DateTim
     if (response.statusCode != 200) throw Exception('Error al editar votación: ${response.statusCode} - ${response.body}');
   }
 
+  Future<void> pausarVotacion(int idVotacion) async {
+    final response = await http.patch(Uri.parse('$baseUrl/$idVotacion/pausar'), headers: _getAuthHeaders());
+    if (response.statusCode != 200) {
+      throw Exception('Error al pausar votación: ${response.statusCode} - ${response.body}');
+    }
+  }
+
+  Future<void> reanudarVotacion(int idVotacion) async {
+    final response = await http.patch(Uri.parse('$baseUrl/$idVotacion/reanudar'), headers: _getAuthHeaders());
+    if (response.statusCode != 200) {
+      throw Exception('Error al reanudar votación: ${response.statusCode} - ${response.body}');
+    }
+  }
+
+  Future<void> finalizarVotacion(int idVotacion) async {
+    final response = await http.patch(Uri.parse('$baseUrl/$idVotacion/finalizar'), headers: _getAuthHeaders());
+    if (response.statusCode != 200) {
+      throw Exception('Error al finalizar votación: ${response.statusCode} - ${response.body}');
+    }
+  }
+
 }

@@ -187,4 +187,43 @@ public class VotacionController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
+
+    // PAUSAR VOTACIÓN
+    @PatchMapping("/{id}/pausar")
+    public ResponseEntity<?> pausarVotacion(@PathVariable Long id) {
+        try {
+            Votacion guardada = votacionService.pausarVotacion(id);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // REANUDAR VOTACIÓN
+    @PatchMapping("/{id}/reanudar")
+    public ResponseEntity<?> reanudarVotacion(@PathVariable Long id) {
+        try {
+            Votacion guardada = votacionService.reanudarVotacion(id);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // FINALIZAR VOTACIÓN
+    @PatchMapping("/{id}/finalizar")
+    public ResponseEntity<?> finalizarVotacion(@PathVariable Long id) {
+        try {
+            Votacion guardada = votacionService.finalizarVotacion(id);
+            return ResponseEntity.ok(guardada);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));
+        }
+    }
 }
