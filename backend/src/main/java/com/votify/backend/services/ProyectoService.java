@@ -1,14 +1,24 @@
 package com.votify.backend.services;
 
 import com.votify.backend.models.Proyecto;
+import com.votify.backend.models.Rol;
+import com.votify.backend.models.TipoMecanica;
 import com.votify.backend.models.Usuario;
+import com.votify.backend.models.Votacion;
+import com.votify.backend.models.dto.ProyectoFeedbackDTO;
+import com.votify.backend.models.dto.RankingDTO;
+import com.votify.backend.models.dto.RankingPonderadoDTO;
 import com.votify.backend.repositories.EventoRepository;
 import com.votify.backend.repositories.ProyectoRepository;
 import com.votify.backend.repositories.UsuarioRepository;
+import com.votify.backend.repositories.VotacionRepository;
+import com.votify.backend.repositories.VotoRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -18,16 +28,83 @@ public class ProyectoService {
     private final ProyectoRepository proyectoRepository;
     private final EventoRepository eventoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final VotacionRepository votacionRepository;
+    private final VotoRepository votoRepository;
+    private final RankingPonderadoService rankingPonderadoService;
 
     public ProyectoService(ProyectoRepository proyectoRepository,
                            EventoRepository eventoRepository,
-                           UsuarioRepository usuarioRepository) {
+                           UsuarioRepository usuarioRepository,
+                           VotacionRepository votacionRepository,
+                           VotoRepository votoRepository,
+                           RankingPonderadoService rankingPonderadoService) {
         this.proyectoRepository = proyectoRepository;
         this.eventoRepository = eventoRepository;
         this.usuarioRepository = usuarioRepository;
+        this.votacionRepository = votacionRepository;
+        this.votoRepository = votoRepository;
+        this.rankingPonderadoService = rankingPonderadoService;
     }
 
+    public List<ProyectoFeedbackDTO> obtenerFeedback(Long idProyecto, String filtro) {
+        Proyecto proyecto = obtenerPorId(idProyecto);
+        List<Votacion> votaciones = votacionRepository.findByIdEvento(proyecto.getIdEvento());
+        List<ProyectoFeedbackDTO> feedbacks = new ArrayList<>();
+
+        List<Rol> rolesFiltro = null;
+        if ("POPULAR".equalsIgnoreCase(filtro)) {
+            rolesFiltro = Arrays.asList(Rol.PUBLICO, Rol.PARTICIPANTE);
+        } else if ("EXPERTA".equalsIgnoreCase(filtro)) {
+            rolesFiltro = Arrays.asList(Rol.JURADO);
+        }
+
+        for (Votacion v : votaciones) {
+            ProyectoFeedbackDTO fb = new ProyectoFeedbackDTO();
+            fb.setIdVotacion(v.getId());
+            fb.setMecanica(v.getTipoMecanica().name());
+
+            if (v.getTipoMecanica() == TipoMecanica.MULTICRITERIO) {
+                List<RankingPonderadoDTO> rankingMulti = rankingPonderadoService.calcularRankingPonderado(v.getId(), filtro);
+                rankingMulti.stream()
+                        .filter(r -> r.getIdProyecto().equals(idProyecto))
+                        .findFirst()
+                        .ifPresent(rp -> {
+                            fb.setPuntuacionTotal(rp.getNotaFinalPonderada());
+                            fb.setDesgloseCriterios(rp.getDesglose());
+                        });
+            } else {
+                List<RankingDTO> rankingNormal;
+                if (v.getTipoMecanica() == TipoMecanica.ESTANDAR) {
+                    if (rolesFiltro != null) {
+                        rankingNormal = votoRepository.obtenerRankingPromedioPorRoles(v.getId(), rolesFiltro);
+                    } else {
+                        rankingNormal = votoRepository.obtenerRankingPromedio(v.getId());
+                    }
+                } else {
+                    if (rolesFiltro != null) {
+                        rankingNormal = votoRepository.obtenerRankingPorRoles(v.getId(), rolesFiltro);
+                    } else {
+                        rankingNormal = votoRepository.obtenerRankingSimplificado(v.getId());
+                    }
+                }
+                rankingNormal.stream()
+                        .filter(r -> r.getIdProyecto().equals(idProyecto))
+                        .findFirst()
+                        .ifPresent(r -> {
+                            fb.setPuntuacionTotal(r.getPuntuacionTotal());
+                        });
+            }
+            // Only add if there is feedback (i.e., puntuacionTotal is set)
+            if (fb.getPuntuacionTotal() != null) {
+                feedbacks.add(fb);
+            }
+        }
+        return feedbacks;
+    }
+
+
     // REGISTRAR UN PROYECTO CON SUS PARTICIPANTES DE GOLPE
+
     @Transactional
     public Proyecto registrarProyectoConParticipantes(Proyecto proyecto) {
         // Validar emails de los participantes

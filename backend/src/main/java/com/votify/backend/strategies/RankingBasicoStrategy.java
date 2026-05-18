@@ -1,11 +1,13 @@
 package com.votify.backend.strategies;
 
+import com.votify.backend.models.Rol;
 import com.votify.backend.models.dto.RankingDTO;
 import com.votify.backend.models.dto.RankingPonderadoDTO;
 import com.votify.backend.repositories.VotoRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -19,8 +21,17 @@ public class RankingBasicoStrategy implements EstrategiaRankingPonderado {
     }
 
     @Override
-    public List<RankingPonderadoDTO> calcular(Long idVotacion) {
-        List<RankingDTO> rankingBasico = votoRepository.obtenerRankingSimplificado(idVotacion);
+    public List<RankingPonderadoDTO> calcular(Long idVotacion, String filtro) {
+        List<RankingDTO> rankingBasico;
+        
+        if ("POPULAR".equalsIgnoreCase(filtro)) {
+            rankingBasico = votoRepository.obtenerRankingPorRoles(idVotacion, Arrays.asList(Rol.PUBLICO, Rol.PARTICIPANTE));
+        } else if ("EXPERTA".equalsIgnoreCase(filtro)) {
+            rankingBasico = votoRepository.obtenerRankingPorRoles(idVotacion, Arrays.asList(Rol.JURADO));
+        } else {
+            rankingBasico = votoRepository.obtenerRankingSimplificado(idVotacion);
+        }
+
         if (rankingBasico.isEmpty()) return new ArrayList<>();
 
         List<RankingPonderadoDTO> ranking = new ArrayList<>();
@@ -38,3 +49,4 @@ public class RankingBasicoStrategy implements EstrategiaRankingPonderado {
         return ranking;
     }
 }
+

@@ -30,15 +30,36 @@ public class RankingService {
     private RankingPonderadoService rankingPonderadoService;
 
     public List<RankingDTO> calcularRanking(Long idVotacion, String filtro) {
-        if ("POPULAR".equalsIgnoreCase(filtro)) {
-            List<Rol> roles = Arrays.asList(Rol.PUBLICO, Rol.PARTICIPANTE);
-            return votoRepository.obtenerRankingPorRoles(idVotacion, roles);
-        } else if ("EXPERTA".equalsIgnoreCase(filtro)) {
-            List<Rol> roles = Arrays.asList(Rol.JURADO);
-            return votoRepository.obtenerRankingPorRoles(idVotacion, roles);
-        }
+        Votacion votacion = votacionRepository.findById(idVotacion)
+            .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
+            
+        TipoMecanica mecanica = votacion.getTipoMecanica();
         
-        return votoRepository.obtenerRankingSimplificado(idVotacion);
+        List<Rol> roles = null;
+        if ("POPULAR".equalsIgnoreCase(filtro)) {
+            roles = Arrays.asList(Rol.PUBLICO, Rol.PARTICIPANTE);
+        } else if ("EXPERTA".equalsIgnoreCase(filtro)) {
+            roles = Arrays.asList(Rol.JURADO);
+        }
+
+        if (mecanica == TipoMecanica.MULTICRITERIO) {
+            List<RankingPonderadoDTO> ponderado = rankingPonderadoService.calcularRankingPonderado(idVotacion, filtro);
+            List<RankingDTO> res = new ArrayList<>();
+            for (RankingPonderadoDTO rp : ponderado) {
+                res.add(new RankingDTO(rp.getIdProyecto(), rp.getTituloProyecto(), rp.getNotaFinalPonderada()));
+            }
+            return res;
+        } else if (mecanica == TipoMecanica.ESTANDAR) {
+            if (roles != null) {
+                return votoRepository.obtenerRankingPromedioPorRoles(idVotacion, roles);
+            }
+            return votoRepository.obtenerRankingPromedio(idVotacion);
+        } else {
+            if (roles != null) {
+                return votoRepository.obtenerRankingPorRoles(idVotacion, roles);
+            }
+            return votoRepository.obtenerRankingSimplificado(idVotacion);
+        }
     }
 
     public List<Map<String, String>> obtenerComentarios(Long idProyecto) {
@@ -74,21 +95,21 @@ public class RankingService {
 
         if (votacion.isVotacionPopular()) {
             List<Rol> rolesPopular = Arrays.asList(Rol.PUBLICO, Rol.PARTICIPANTE);
-            dto.setRankingPopular(obtenerItemsProgreso(idVotacion, mecanica, rolesPopular));
+            dto.setRankingPopular(obtenerItemsProgreso(idVotacion, mecanica, rolesPopular, "POPULAR"));
         }
 
         if (votacion.isVotacionExperta()) {
             List<Rol> rolesExperto = Arrays.asList(Rol.JURADO);
-            dto.setRankingExperto(obtenerItemsProgreso(idVotacion, mecanica, rolesExperto));
+            dto.setRankingExperto(obtenerItemsProgreso(idVotacion, mecanica, rolesExperto, "EXPERTA"));
         }
         
         return dto;
     }
 
-    private List<ItemProgresoDTO> obtenerItemsProgreso(Long idVotacion, TipoMecanica mecanica, List<Rol> roles) {
+    private List<ItemProgresoDTO> obtenerItemsProgreso(Long idVotacion, TipoMecanica mecanica, List<Rol> roles, String filtro) {
         List<ItemProgresoDTO> items = new ArrayList<>();
         if (mecanica == TipoMecanica.MULTICRITERIO) {
-            List<RankingPonderadoDTO> ponderado = rankingPonderadoService.calcularRankingPonderado(idVotacion);
+            List<RankingPonderadoDTO> ponderado = rankingPonderadoService.calcularRankingPonderado(idVotacion, filtro);
             for (RankingPonderadoDTO r : ponderado) {
                 items.add(new ItemProgresoDTO(r.getIdProyecto(), r.getTituloProyecto(), r.getNotaFinalPonderada()));
             }
