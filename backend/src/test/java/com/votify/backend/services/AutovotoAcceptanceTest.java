@@ -72,7 +72,7 @@ public class AutovotoAcceptanceTest {
             votacionCriterioRepository,
             new com.votify.backend.strategies.ValidacionEstandar(),
             new com.votify.backend.strategies.ValidacionReparto(votoRepository),
-            new com.votify.backend.strategies.ValidacionRanking(),
+            new com.votify.backend.strategies.ValidacionRanking(votoRepository),
             new com.votify.backend.strategies.ValidacionMulticriterio()
         );
     }
@@ -87,6 +87,8 @@ public class AutovotoAcceptanceTest {
         Votacion votacion = new Votacion();
         votacion.setId(idVotacion);
         votacion.setPermiteAutovoto(false); // AUTOVOTO DESACTIVADO
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
 
         Usuario usuarioLogueado = new Usuario();
         usuarioLogueado.setId(idUsuarioLogueado);
@@ -119,6 +121,8 @@ public class AutovotoAcceptanceTest {
         Votacion votacion = new Votacion();
         votacion.setId(idVotacion);
         votacion.setPermiteAutovoto(true); // AUTOVOTO ACTIVADO
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
 
         Usuario usuarioLogueado = new Usuario();
         usuarioLogueado.setId(idUsuarioLogueado);

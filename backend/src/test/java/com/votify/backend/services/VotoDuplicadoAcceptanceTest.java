@@ -73,7 +73,7 @@ public class VotoDuplicadoAcceptanceTest {
             votacionCriterioRepository,
             new com.votify.backend.strategies.ValidacionEstandar(),
             new com.votify.backend.strategies.ValidacionReparto(votoRepository),
-            new com.votify.backend.strategies.ValidacionRanking(),
+            new com.votify.backend.strategies.ValidacionRanking(votoRepository),
             new com.votify.backend.strategies.ValidacionMulticriterio()
         );
     }
@@ -279,8 +279,8 @@ public class VotoDuplicadoAcceptanceTest {
         votacion.setId(ID_VOTACION);
         votacion.setPermiteAutovoto(true);
         // El servicio usa ZoneOffset.UTC en calcularEstadoReal(); usamos la misma zona aquí.
-        votacion.setInicio(java.time.LocalDateTime.now(ZoneOffset.UTC).minusHours(1));
-        votacion.setFin(java.time.LocalDateTime.now(ZoneOffset.UTC).plusHours(1));
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
         return votacion;
     }
 }

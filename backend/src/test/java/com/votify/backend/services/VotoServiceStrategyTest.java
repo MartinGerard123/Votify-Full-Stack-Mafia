@@ -61,7 +61,7 @@ public class VotoServiceStrategyTest {
         VotoFactory votoFactory = new VotoFactory();
         ValidacionEstandar validacionEstandar = new ValidacionEstandar();
         ValidacionReparto validacionReparto = new ValidacionReparto(votoRepository);
-        ValidacionRanking validacionRanking = new ValidacionRanking();
+        ValidacionRanking validacionRanking = new ValidacionRanking(votoRepository);
         com.votify.backend.strategies.ValidacionMulticriterio validacionMulticriterio = new com.votify.backend.strategies.ValidacionMulticriterio();
 
         votoService = new VotoService(
@@ -88,6 +88,8 @@ public class VotoServiceStrategyTest {
         Votacion votacion = new Votacion();
         votacion.setId(idVotacion);
         votacion.setTipoMecanica(TipoMecanica.ESTANDAR);
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
 
         when(votacionRepository.findById(idVotacion)).thenReturn(Optional.of(votacion));
         when(proyectoRepository.findById(anyLong())).thenReturn(Optional.of(new com.votify.backend.models.Proyecto()));
@@ -117,6 +119,8 @@ public class VotoServiceStrategyTest {
         votacion.setId(idVotacion);
         votacion.setTipoMecanica(TipoMecanica.REPARTO);
         votacion.setPuntosMaximos(10);
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
 
         when(votacionRepository.findById(idVotacion)).thenReturn(Optional.of(votacion));
         when(proyectoRepository.findById(anyLong())).thenReturn(Optional.of(new com.votify.backend.models.Proyecto()));
@@ -147,6 +151,8 @@ public class VotoServiceStrategyTest {
         Votacion votacion = new Votacion();
         votacion.setId(idVotacion);
         votacion.setTipoMecanica(TipoMecanica.RANKING);
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
 
         when(votacionRepository.findById(idVotacion)).thenReturn(Optional.of(votacion));
         when(proyectoRepository.findById(anyLong())).thenReturn(Optional.of(new com.votify.backend.models.Proyecto()));
@@ -171,12 +177,14 @@ public class VotoServiceStrategyTest {
     }
 
     @Test
-    void dadoTipoMecanicaMulticriterio_cuandoGuardarVotosBulk_entoncesUsaValidacionEstandar() {
+    void dadoTipoMecanicaMulticriterio_cuandoGuardarVotosBulk_entoncesLanzaExcepcion() {
         // ARRANGE
         Long idVotacion = 1L;
         Votacion votacion = new Votacion();
         votacion.setId(idVotacion);
         votacion.setTipoMecanica(TipoMecanica.MULTICRITERIO);
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
 
         when(votacionRepository.findById(idVotacion)).thenReturn(Optional.of(votacion));
         when(proyectoRepository.findById(anyLong())).thenReturn(Optional.of(new com.votify.backend.models.Proyecto()));
@@ -195,6 +203,7 @@ public class VotoServiceStrategyTest {
         ));
 
         // ACT & ASSERT
-        assertDoesNotThrow(() -> votoService.guardarVotosBulk(dto));
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> votoService.guardarVotosBulk(dto));
+        assertEquals("Las votaciones multicriterio no usan el endpoint /bulk. Usa POST /api/votos/multicriterio con las notas por criterio.", exception.getMessage());
     }
 }
