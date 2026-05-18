@@ -13,10 +13,10 @@ class DesgloseCriterioDTO {
 
   factory DesgloseCriterioDTO.fromJson(Map<String, dynamic> json) {
     return DesgloseCriterioDTO(
-      nombre: json['nombre'] as String,
-      notaMedia: (json['notaMedia'] as num).toDouble(),
-      peso: (json['peso'] as num).toDouble(),
-      aportacion: (json['aportacion'] as num).toDouble(),
+      nombre: json['nombreCriterio'] as String? ?? json['nombre'] as String? ?? 'Criterio',
+      notaMedia: (json['notaMedia'] as num?)?.toDouble() ?? 0.0,
+      peso: (json['peso'] as num?)?.toDouble() ?? 0.0,
+      aportacion: (json['aportacion'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }
