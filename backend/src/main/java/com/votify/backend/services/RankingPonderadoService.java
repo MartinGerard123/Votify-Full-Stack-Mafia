@@ -33,7 +33,7 @@ public class RankingPonderadoService {
         this.estrategiasRanking.put(TipoMecanica.MULTICRITERIO, rankingMulticriterio);
     }
 
-    public List<RankingPonderadoDTO> calcularRankingPonderado(Long idVotacion) {
+    public List<RankingPonderadoDTO> calcularRankingPonderado(Long idVotacion, String filtro) {
         Votacion votacion = votacionRepository.findById(idVotacion)
             .orElseThrow(() -> new RuntimeException("Votación no encontrada: " + idVotacion));
 
@@ -41,6 +41,6 @@ public class RankingPonderadoService {
         EstrategiaRankingPonderado estrategia = estrategiasRanking
             .getOrDefault(votacion.getTipoMecanica(), estrategiasRanking.get(TipoMecanica.ESTANDAR));
 
-        return estrategia.calcular(idVotacion);
+        return estrategia.calcular(idVotacion, filtro);
     }
 }

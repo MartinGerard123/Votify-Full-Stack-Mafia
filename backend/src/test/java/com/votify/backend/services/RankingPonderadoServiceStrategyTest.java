@@ -56,15 +56,15 @@ public class RankingPonderadoServiceStrategyTest {
         List<RankingPonderadoDTO> expectedRanking = List.of(
             new RankingPonderadoDTO(1L, "Proyecto 1", 8.5, 1)
         );
-        when(rankingBasico.calcular(idVotacion)).thenReturn(expectedRanking);
+        when(rankingBasico.calcular(idVotacion, null)).thenReturn(expectedRanking);
 
         // ACT
-        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion);
+        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion, null);
 
         // ASSERT
         assertEquals(expectedRanking, result);
-        verify(rankingBasico).calcular(idVotacion);
-        verify(rankingMulticriterio, never()).calcular(anyLong());
+        verify(rankingBasico).calcular(idVotacion, null);
+        verify(rankingMulticriterio, never()).calcular(anyLong(), any());
     }
 
     @Test
@@ -77,15 +77,15 @@ public class RankingPonderadoServiceStrategyTest {
         List<RankingPonderadoDTO> expectedRanking = List.of(
             new RankingPonderadoDTO(1L, "Proyecto 1", 7.0, 1)
         );
-        when(rankingBasico.calcular(idVotacion)).thenReturn(expectedRanking);
+        when(rankingBasico.calcular(idVotacion, null)).thenReturn(expectedRanking);
 
         // ACT
-        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion);
+        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion, null);
 
         // ASSERT
         assertEquals(expectedRanking, result);
-        verify(rankingBasico).calcular(idVotacion);
-        verify(rankingMulticriterio, never()).calcular(anyLong());
+        verify(rankingBasico).calcular(idVotacion, null);
+        verify(rankingMulticriterio, never()).calcular(anyLong(), any());
     }
 
     @Test
@@ -98,15 +98,15 @@ public class RankingPonderadoServiceStrategyTest {
         List<RankingPonderadoDTO> expectedRanking = List.of(
             new RankingPonderadoDTO(1L, "Proyecto 1", 9.0, 1)
         );
-        when(rankingBasico.calcular(idVotacion)).thenReturn(expectedRanking);
+        when(rankingBasico.calcular(idVotacion, null)).thenReturn(expectedRanking);
 
         // ACT
-        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion);
+        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion, null);
 
         // ASSERT
         assertEquals(expectedRanking, result);
-        verify(rankingBasico).calcular(idVotacion);
-        verify(rankingMulticriterio, never()).calcular(anyLong());
+        verify(rankingBasico).calcular(idVotacion, null);
+        verify(rankingMulticriterio, never()).calcular(anyLong(), any());
     }
 
     @Test
@@ -119,15 +119,15 @@ public class RankingPonderadoServiceStrategyTest {
         RankingPonderadoDTO dto = new RankingPonderadoDTO(1L, "Proyecto 1", 8.2, 1);
         dto.setDesglose(List.of());
         List<RankingPonderadoDTO> expectedRanking = List.of(dto);
-        when(rankingMulticriterio.calcular(idVotacion)).thenReturn(expectedRanking);
+        when(rankingMulticriterio.calcular(idVotacion, null)).thenReturn(expectedRanking);
 
         // ACT
-        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion);
+        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion, null);
 
         // ASSERT
         assertEquals(expectedRanking, result);
-        verify(rankingMulticriterio).calcular(idVotacion);
-        verify(rankingBasico, never()).calcular(anyLong());
+        verify(rankingMulticriterio).calcular(idVotacion, null);
+        verify(rankingBasico, never()).calcular(anyLong(), any());
     }
 
     @Test
@@ -140,14 +140,14 @@ public class RankingPonderadoServiceStrategyTest {
         List<RankingPonderadoDTO> expectedRanking = List.of(
             new RankingPonderadoDTO(1L, "Proyecto 1", 6.0, 1)
         );
-        when(rankingBasico.calcular(idVotacion)).thenReturn(expectedRanking);
+        when(rankingBasico.calcular(idVotacion, null)).thenReturn(expectedRanking);
 
         // ACT
-        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion);
+        List<RankingPonderadoDTO> result = rankingService.calcularRankingPonderado(idVotacion, null);
 
         // ASSERT
         assertEquals(expectedRanking, result);
-        verify(rankingBasico).calcular(idVotacion);
-        verify(rankingMulticriterio, never()).calcular(anyLong());
+        verify(rankingBasico).calcular(idVotacion, null);
+        verify(rankingMulticriterio, never()).calcular(anyLong(), any());
     }
 }

@@ -3,7 +3,10 @@ package com.votify.backend.services;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.votify.backend.models.TipoMecanica;
+import com.votify.backend.models.Votacion;
 import com.votify.backend.models.dto.RankingDTO;
+import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.repositories.VotoRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 @ExtendWith(MockitoExtension.class)
 public class RankingServiceTest {
@@ -22,12 +26,19 @@ public class RankingServiceTest {
     @Mock
     private VotoRepository votoRepository;
 
+    @Mock
+    private VotacionRepository votacionRepository;
+
     @InjectMocks
     private RankingService rankingService;
 
     @Test
     @DisplayName("Debe retornar el ranking ordenado por puntuación total de mayor a menor")
     void testCalcularRanking_Exito_Ordenado() {
+        Votacion v = new Votacion();
+        v.setTipoMecanica(TipoMecanica.REPARTO);
+        when(votacionRepository.findById(10L)).thenReturn(Optional.of(v));
+
         // 1. GIVEN: Datos simulados que ya vienen sumados y ordenados desde el Repositorio
         RankingDTO p1 = new RankingDTO(1L, "Proyecto Oro", 150.0);
         RankingDTO p2 = new RankingDTO(2L, "Proyecto Plata", 100.0);
@@ -56,7 +67,11 @@ public class RankingServiceTest {
     @Test
     @DisplayName("Debe retornar una lista vacía si no hay votos registrados")
     void testCalcularRanking_Vacio() {
-        when(votoRepository.obtenerRankingSimplificado(anyLong())).thenReturn(Collections.emptyList());
+        Votacion v = new Votacion();
+        v.setTipoMecanica(TipoMecanica.REPARTO);
+        when(votacionRepository.findById(99L)).thenReturn(Optional.of(v));
+
+        when(votoRepository.obtenerRankingSimplificado(99L)).thenReturn(Collections.emptyList());
 
         List<RankingDTO> resultado = rankingService.calcularRanking(99L, null);
 

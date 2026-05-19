@@ -1,6 +1,7 @@
 package com.votify.backend.strategies;
 
 import com.votify.backend.models.Proyecto;
+import com.votify.backend.models.Rol;
 import com.votify.backend.models.VotacionCriterio;
 import com.votify.backend.models.dto.RankingPonderadoDTO;
 import com.votify.backend.repositories.DetalleVotoMulticriterioRepository;
@@ -9,6 +10,7 @@ import com.votify.backend.repositories.VotacionCriterioRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -28,16 +30,23 @@ public class RankingMulticriterioStrategy implements EstrategiaRankingPonderado 
     }
 
     @Override
-    public List<RankingPonderadoDTO> calcular(Long idVotacion) {
+    public List<RankingPonderadoDTO> calcular(Long idVotacion, String filtro) {
         List<VotacionCriterio> criterios = criterioRepository.findByIdVotacion(idVotacion);
         if (criterios.isEmpty()) {
-            throw new RuntimeException("Esta votación no tiene criterios configurados");
+            return new ArrayList<>();
         }
 
         List<Long> idProyectos = detalleMulticriterioRepo.findProyectosConVotosMulticriterio(idVotacion);
         if (idProyectos.isEmpty()) return new ArrayList<>();
 
         List<RankingPonderadoDTO> ranking = new ArrayList<>();
+
+        List<Rol> rolesFiltro = null;
+        if ("POPULAR".equalsIgnoreCase(filtro)) {
+            rolesFiltro = Arrays.asList(Rol.PUBLICO, Rol.PARTICIPANTE);
+        } else if ("EXPERTA".equalsIgnoreCase(filtro)) {
+            rolesFiltro = Arrays.asList(Rol.JURADO);
+        }
 
         for (Long idProyecto : idProyectos) {
             Proyecto proyecto = proyectoRepository.findById(idProyecto)
@@ -51,8 +60,13 @@ public class RankingMulticriterioStrategy implements EstrategiaRankingPonderado 
                 Double peso     = vc.getPeso();
                 String nombre   = vc.getNombre();
 
-                Double notaMedia = detalleMulticriterioRepo
-                    .promedioNotaPorProyectoYCriterio(idProyecto, idVotacion, idCriterio);
+                Double notaMedia;
+                if (rolesFiltro != null) {
+                    notaMedia = detalleMulticriterioRepo.promedioNotaPorProyectoYCriterioYRoles(idProyecto, idVotacion, idCriterio, rolesFiltro);
+                } else {
+                    notaMedia = detalleMulticriterioRepo.promedioNotaPorProyectoYCriterio(idProyecto, idVotacion, idCriterio);
+                }
+
                 if (notaMedia == null) notaMedia = 0.0;
 
                 double aportacion = notaMedia * (peso / 100.0);

@@ -74,4 +74,12 @@ public class ProyectoController {
         proyectoService.eliminarProyecto(id);
         return ResponseEntity.noContent().build();
     }
+
+    // OBTENER FEEDBACK DEL PROYECTO (GET)
+    @GetMapping("/{id}/feedback")
+    public ResponseEntity<List<com.votify.backend.models.dto.ProyectoFeedbackDTO>> obtenerFeedback(
+            @PathVariable Long id,
+            @RequestParam(required = false) String filtro) {
+        return ResponseEntity.ok(proyectoService.obtenerFeedback(id, filtro));
+    }
 }

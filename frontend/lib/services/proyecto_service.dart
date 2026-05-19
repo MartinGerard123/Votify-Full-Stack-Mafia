@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'session_manager.dart';
+import '../models/proyecto_feedback_dto.dart';
 
 class ProyectoService {
   static const String baseUrl = 'http://localhost:8080/api/proyectos';
@@ -23,6 +24,25 @@ class ProyectoService {
         return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         throw Exception('Error al cargar proyectos: ${response.statusCode}');
+      }
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  Future<List<ProyectoFeedbackDTO>> obtenerFeedbackProyecto(int idProyecto, {String? filtro}) async {
+    try {
+      String urlString = '$baseUrl/$idProyecto/feedback';
+      if (filtro != null) {
+        urlString += '?filtro=$filtro';
+      }
+      final response = await http.get(Uri.parse(urlString), headers: _getAuthHeaders());
+      if (response.statusCode == 200) {
+        List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
+        print("Raw feedback data for $idProyecto: $data");
+        return data.map((item) => ProyectoFeedbackDTO.fromJson(item)).toList();
+      } else {
+        throw Exception('Error al cargar feedback: ${response.statusCode}');
       }
     } catch (e) {
       rethrow;
