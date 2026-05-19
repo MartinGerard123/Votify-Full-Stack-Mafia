@@ -165,22 +165,56 @@ class _RankingScreenState extends State<RankingScreen> {
             onChanged: _alSeleccionarVotacion,
           ),
 
-          if (votacionActiva != null) ...[
+          if (votacionActiva != null && (votacionActiva.votacionPopular || votacionActiva.votacionExperta)) ...[
             const Divider(),
-            DropdownButtonFormField<String>(
-              decoration: const InputDecoration(labelText: 'Tipo de Ranking', border: InputBorder.none),
-              value: _tipoRankingSeleccionado,
-              hint: const Text("Público o Jurado"),
-              items: [
-                if (votacionActiva.votacionPopular)
-                  const DropdownMenuItem(value: 'POPULAR', child: Text('Voto Popular (Público)')),
-                if (votacionActiva.votacionExperta)
-                  const DropdownMenuItem(value: 'EXPERTA', child: Text('Voto Experto (Jurado)')),
-              ],
-              onChanged: _alSeleccionarTipoRanking,
-            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Tipo de Ranking:', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black54)),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.05),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (votacionActiva.votacionPopular)
+                          _buildRankingTab('POPULAR', 'Público', _tipoRankingSeleccionado == 'POPULAR'),
+                        if (votacionActiva.votacionExperta)
+                          _buildRankingTab('EXPERTA', 'Jurado', _tipoRankingSeleccionado == 'EXPERTA'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            )
           ]
         ],
+      ),
+    );
+  }
+
+  Widget _buildRankingTab(String value, String title, bool isSelected) {
+    return InkWell(
+      onTap: () => _alSeleccionarTipoRanking(value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: isSelected ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4)] : [],
+        ),
+        child: Text(
+          title,
+          style: TextStyle(
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            color: isSelected ? Colors.blueAccent : Colors.black54,
+            fontSize: 13,
+          ),
+        ),
       ),
     );
   }
