@@ -26,12 +26,18 @@ class ProyectoFeedbackDTO {
   final String mecanica;
   final double? puntuacionTotal;
   final List<DesgloseCriterioDTO> desgloseCriterios;
+  final int? totalVotantes;
+  final String? mejorCriterio;
+  final String? peorCriterio;
 
   ProyectoFeedbackDTO({
     required this.idVotacion,
     required this.mecanica,
     this.puntuacionTotal,
     required this.desgloseCriterios,
+    this.totalVotantes,
+    this.mejorCriterio,
+    this.peorCriterio,
   });
 
   factory ProyectoFeedbackDTO.fromJson(Map<String, dynamic> json) {
@@ -60,6 +66,9 @@ class ProyectoFeedbackDTO {
       mecanica: json['mecanica']?.toString() ?? json['tipo_mecanica']?.toString() ?? 'ESTANDAR',
       puntuacionTotal: parsedPunt,
       desgloseCriterios: desgloseList,
+      totalVotantes: json['totalVotantes'] ?? json['total_votantes'] ?? 0,
+      mejorCriterio: json['mejorCriterio'] ?? json['mejor_criterio'],
+      peorCriterio: json['peorCriterio'] ?? json['peor_criterio'],
     );
   }
 }

@@ -64,6 +64,9 @@ public class ProyectoService {
                 fb.setIdVotacion(v.getId());
                 fb.setMecanica(v.getTipoMecanica().name());
 
+                int totalVotos = votoRepository.contarVotantesPorProyectoYVotacion(idProyecto, v.getId());
+                fb.setTotalVotantes(totalVotos);
+
                 if (v.getTipoMecanica() == TipoMecanica.MULTICRITERIO) {
                     List<RankingPonderadoDTO> rankingMulti = rankingPonderadoService.calcularRankingPonderado(v.getId(), filtro);
                     rankingMulti.stream()
@@ -72,6 +75,12 @@ public class ProyectoService {
                             .ifPresent(rp -> {
                                 fb.setPuntuacionTotal(rp.getNotaFinalPonderada());
                                 fb.setDesgloseCriterios(rp.getDesglose());
+                                if (rp.getDesglose() != null && !rp.getDesglose().isEmpty()) {
+                                    String best = rp.getDesglose().stream().max(java.util.Comparator.comparing(RankingPonderadoDTO.DesgloseCriterioDTO::getNotaMedia)).map(RankingPonderadoDTO.DesgloseCriterioDTO::getNombreCriterio).orElse(null);
+                                    String worst = rp.getDesglose().stream().min(java.util.Comparator.comparing(RankingPonderadoDTO.DesgloseCriterioDTO::getNotaMedia)).map(RankingPonderadoDTO.DesgloseCriterioDTO::getNombreCriterio).orElse(null);
+                                    fb.setMejorCriterio(best);
+                                    fb.setPeorCriterio(worst);
+                                }
                             });
                 } else {
                     List<RankingDTO> rankingNormal;

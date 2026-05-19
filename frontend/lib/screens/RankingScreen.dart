@@ -369,63 +369,102 @@ class _ProjectCardState extends State<_ProjectCard> {
   }
 
   Widget _buildFeedbackDetails() {
+    Widget statsHeader = Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildStatBadge(Icons.people, '${_feedback!.totalVotantes ?? 0}', 'Votantes'),
+          if (widget.votacion.tipoMecanica.toUpperCase() == 'REPARTO' || widget.votacion.tipoMecanica.toUpperCase() == 'RANKING')
+            _buildStatBadge(Icons.analytics, '${(_feedback!.totalVotantes != null && _feedback!.totalVotantes! > 0) ? ((_feedback!.puntuacionTotal ?? 0) / _feedback!.totalVotantes!).toStringAsFixed(1) : "0.0"}', 'Media/Voto'),
+        ],
+      ),
+    );
+
     if (widget.votacion.tipoMecanica.toUpperCase() == 'MULTICRITERIO' && _feedback!.desgloseCriterios.isNotEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: _feedback!.desgloseCriterios.map((crit) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8.0),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    crit.nombre,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.black87),
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: (crit.notaMedia / 10).clamp(0.0, 1.0),
-                      backgroundColor: Colors.black12,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.blueAccent),
-                      minHeight: 6,
+        children: [
+          statsHeader,
+          ..._feedback!.desgloseCriterios.map((crit) {
+            bool isBest = _feedback!.mejorCriterio != null && crit.nombre == _feedback!.mejorCriterio;
+            bool isWorst = _feedback!.peorCriterio != null && crit.nombre == _feedback!.peorCriterio && !isBest;
+            Color barColor = isBest ? Colors.green : (isWorst ? Colors.redAccent : Colors.blueAccent);
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8.0),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      crit.nombre,
+                      style: TextStyle(fontSize: 13, fontWeight: (isBest || isWorst) ? FontWeight.bold : FontWeight.w500, color: (isBest || isWorst) ? barColor : Colors.black87),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${crit.notaMedia.toStringAsFixed(1)}/10',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black54),
-                ),
-              ],
-            ),
-          );
-        }).toList(),
+                  Expanded(
+                    flex: 3,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: (crit.notaMedia / 10).clamp(0.0, 1.0),
+                        backgroundColor: Colors.black12,
+                        valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                        minHeight: 6,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${crit.notaMedia.toStringAsFixed(1)}/10',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: (isBest || isWorst) ? barColor : Colors.black54),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ],
       );
     } else {
-      return Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.blueAccent.withOpacity(0.05),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            children: [
-              const Text('Total Acumulado', style: TextStyle(fontSize: 12, color: Colors.black54)),
-              const SizedBox(height: 4),
-              Text(
-                '${_feedback!.puntuacionTotal?.toStringAsFixed(1).replaceAll('.0', '')} Puntos',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent),
+      return Column(
+        children: [
+          statsHeader,
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.blueAccent.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12),
               ),
-            ],
+              child: Column(
+                children: [
+                  const Text('Total Acumulado', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_feedback!.puntuacionTotal?.toStringAsFixed(1).replaceAll('.0', '')} Puntos',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       );
     }
+  }
+
+  Widget _buildStatBadge(IconData icon, String value, String label) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(color: Colors.blueAccent.withOpacity(0.1), shape: BoxShape.circle),
+          child: Icon(icon, size: 20, color: Colors.blueAccent),
+        ),
+        const SizedBox(height: 4),
+        Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+        Text(label, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+      ],
+    );
   }
 }

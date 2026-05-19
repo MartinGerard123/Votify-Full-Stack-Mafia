@@ -84,6 +84,9 @@ public interface VotoRepository extends JpaRepository<Voto, Long> {
     @Query("SELECT COUNT(DISTINCT v.idUsuario) FROM Voto v WHERE v.idVotacion = :idVotacion")
     int contarParticipacionPorVotacion(@Param("idVotacion") Long idVotacion);
 
+    @Query("SELECT COUNT(DISTINCT v.idUsuario) FROM Voto v WHERE v.idProyecto = :idProyecto AND v.idVotacion = :idVotacion")
+    int contarVotantesPorProyectoYVotacion(@Param("idProyecto") Long idProyecto, @Param("idVotacion") Long idVotacion);
+
     @Query("SELECT v.puntuacion FROM Voto v WHERE v.idUsuario = :idUsuario AND v.idVotacion = :idVotacion AND v.puntuacion IS NOT NULL")
     List<Double> obtenerPuntuacionesEmitidasPorUsuarioYVotacion(@Param("idUsuario") Long idUsuario, @Param("idVotacion") Long idVotacion);
 }
