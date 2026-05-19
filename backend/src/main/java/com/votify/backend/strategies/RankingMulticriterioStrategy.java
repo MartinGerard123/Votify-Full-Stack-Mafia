@@ -33,7 +33,7 @@ public class RankingMulticriterioStrategy implements EstrategiaRankingPonderado 
     public List<RankingPonderadoDTO> calcular(Long idVotacion, String filtro) {
         List<VotacionCriterio> criterios = criterioRepository.findByIdVotacion(idVotacion);
         if (criterios.isEmpty()) {
-            throw new RuntimeException("Esta votación no tiene criterios configurados");
+            return new ArrayList<>();
         }
 
         List<Long> idProyectos = detalleMulticriterioRepo.findProyectosConVotosMulticriterio(idVotacion);

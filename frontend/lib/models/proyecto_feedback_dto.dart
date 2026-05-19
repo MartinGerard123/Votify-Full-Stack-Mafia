@@ -35,16 +35,30 @@ class ProyectoFeedbackDTO {
   });
 
   factory ProyectoFeedbackDTO.fromJson(Map<String, dynamic> json) {
-    var list = json['desgloseCriterios'] as List? ?? [];
+    var list = json['desgloseCriterios'] ?? json['desglose_criterios'] as List? ?? [];
     List<DesgloseCriterioDTO> desgloseList =
-        list.map((i) => DesgloseCriterioDTO.fromJson(i)).toList();
+        (list as List).map((i) => DesgloseCriterioDTO.fromJson(i as Map<String, dynamic>)).toList();
+
+    int parsedIdVotacion = 0;
+    dynamic idVot = json['idVotacion'] ?? json['id_votacion'];
+    if (idVot is int) {
+      parsedIdVotacion = idVot;
+    } else if (idVot != null) {
+      parsedIdVotacion = int.tryParse(idVot.toString()) ?? 0;
+    }
+
+    dynamic punt = json['puntuacionTotal'] ?? json['puntuacion_total'] ?? json['total'] ?? json['puntuacion'];
+    double? parsedPunt;
+    if (punt is num) {
+      parsedPunt = punt.toDouble();
+    } else if (punt is String) {
+      parsedPunt = double.tryParse(punt);
+    }
 
     return ProyectoFeedbackDTO(
-      idVotacion: json['idVotacion'] as int,
-      mecanica: json['mecanica'] as String,
-      puntuacionTotal: json['puntuacionTotal'] != null
-          ? (json['puntuacionTotal'] as num).toDouble()
-          : null,
+      idVotacion: parsedIdVotacion,
+      mecanica: json['mecanica']?.toString() ?? json['tipo_mecanica']?.toString() ?? 'ESTANDAR',
+      puntuacionTotal: parsedPunt,
       desgloseCriterios: desgloseList,
     );
   }

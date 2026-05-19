@@ -224,11 +224,17 @@ class _ProjectCardState extends State<_ProjectCard> {
     if (_feedback != null) return;
     setState(() => _isLoading = true);
     try {
+      print('Fetching feedback for project: \${widget.proyecto.idProyecto}, votacion: \${widget.votacion.id}, filtro: \${widget.filtro}');
       final list = await _proyectoService.obtenerFeedbackProyecto(widget.proyecto.idProyecto, filtro: widget.filtro);
+      print('Feedback list length: \${list.length}');
       if (list.isNotEmpty) {
         final feedbackParaVotacion = list.where((f) => f.idVotacion == widget.votacion.id).toList();
+        print('Feedback filtered length: \${feedbackParaVotacion.length}');
         if (feedbackParaVotacion.isNotEmpty) {
-          _feedback = feedbackParaVotacion.first;
+          setState(() {
+            _feedback = feedbackParaVotacion.first;
+            print('Feedback assigned! PuntuacionTotal: \${_feedback!.puntuacionTotal}');
+          });
         }
       }
     } catch (e) {

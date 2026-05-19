@@ -59,44 +59,49 @@ public class ProyectoService {
         }
 
         for (Votacion v : votaciones) {
-            ProyectoFeedbackDTO fb = new ProyectoFeedbackDTO();
-            fb.setIdVotacion(v.getId());
-            fb.setMecanica(v.getTipoMecanica().name());
+            try {
+                ProyectoFeedbackDTO fb = new ProyectoFeedbackDTO();
+                fb.setIdVotacion(v.getId());
+                fb.setMecanica(v.getTipoMecanica().name());
 
-            if (v.getTipoMecanica() == TipoMecanica.MULTICRITERIO) {
-                List<RankingPonderadoDTO> rankingMulti = rankingPonderadoService.calcularRankingPonderado(v.getId(), filtro);
-                rankingMulti.stream()
-                        .filter(r -> r.getIdProyecto().equals(idProyecto))
-                        .findFirst()
-                        .ifPresent(rp -> {
-                            fb.setPuntuacionTotal(rp.getNotaFinalPonderada());
-                            fb.setDesgloseCriterios(rp.getDesglose());
-                        });
-            } else {
-                List<RankingDTO> rankingNormal;
-                if (v.getTipoMecanica() == TipoMecanica.ESTANDAR) {
-                    if (rolesFiltro != null) {
-                        rankingNormal = votoRepository.obtenerRankingPromedioPorRoles(v.getId(), rolesFiltro);
-                    } else {
-                        rankingNormal = votoRepository.obtenerRankingPromedio(v.getId());
-                    }
+                if (v.getTipoMecanica() == TipoMecanica.MULTICRITERIO) {
+                    List<RankingPonderadoDTO> rankingMulti = rankingPonderadoService.calcularRankingPonderado(v.getId(), filtro);
+                    rankingMulti.stream()
+                            .filter(r -> r.getIdProyecto().equals(idProyecto))
+                            .findFirst()
+                            .ifPresent(rp -> {
+                                fb.setPuntuacionTotal(rp.getNotaFinalPonderada());
+                                fb.setDesgloseCriterios(rp.getDesglose());
+                            });
                 } else {
-                    if (rolesFiltro != null) {
-                        rankingNormal = votoRepository.obtenerRankingPorRoles(v.getId(), rolesFiltro);
+                    List<RankingDTO> rankingNormal;
+                    if (v.getTipoMecanica() == TipoMecanica.ESTANDAR) {
+                        if (rolesFiltro != null) {
+                            rankingNormal = votoRepository.obtenerRankingPromedioPorRoles(v.getId(), rolesFiltro);
+                        } else {
+                            rankingNormal = votoRepository.obtenerRankingPromedio(v.getId());
+                        }
                     } else {
-                        rankingNormal = votoRepository.obtenerRankingSimplificado(v.getId());
+                        if (rolesFiltro != null) {
+                            rankingNormal = votoRepository.obtenerRankingPorRoles(v.getId(), rolesFiltro);
+                        } else {
+                            rankingNormal = votoRepository.obtenerRankingSimplificado(v.getId());
+                        }
                     }
+                    rankingNormal.stream()
+                            .filter(r -> r.getIdProyecto().equals(idProyecto))
+                            .findFirst()
+                            .ifPresent(r -> {
+                                fb.setPuntuacionTotal(r.getPuntuacionTotal());
+                            });
                 }
-                rankingNormal.stream()
-                        .filter(r -> r.getIdProyecto().equals(idProyecto))
-                        .findFirst()
-                        .ifPresent(r -> {
-                            fb.setPuntuacionTotal(r.getPuntuacionTotal());
-                        });
-            }
-            // Only add if there is feedback (i.e., puntuacionTotal is set)
-            if (fb.getPuntuacionTotal() != null) {
-                feedbacks.add(fb);
+                // Only add if there is feedback (i.e., puntuacionTotal is set)
+                if (fb.getPuntuacionTotal() != null) {
+                    feedbacks.add(fb);
+                }
+            } catch (Exception e) {
+                // Log and ignore to prevent one broken voting from failing the whole endpoint
+                System.err.println("Error processing feedback for votacion " + v.getId() + ": " + e.getMessage());
             }
         }
         return feedbacks;

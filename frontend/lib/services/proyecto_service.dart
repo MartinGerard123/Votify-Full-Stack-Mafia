@@ -39,6 +39,7 @@ class ProyectoService {
       final response = await http.get(Uri.parse(urlString), headers: _getAuthHeaders());
       if (response.statusCode == 200) {
         List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
+        print("Raw feedback data for $idProyecto: $data");
         return data.map((item) => ProyectoFeedbackDTO.fromJson(item)).toList();
       } else {
         throw Exception('Error al cargar feedback: ${response.statusCode}');
