@@ -216,17 +216,21 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
 
                 final proyectos = snapshot.data!;
 
-                
-
-                return ListView.builder(
-                  padding: const EdgeInsets.all(10),
+                return GridView.builder(
+                  padding: const EdgeInsets.all(24),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 450, // Cada item tendrá un ancho máximo de 450px
+                    childAspectRatio: 3 / 2.8, // Ratio Ancho/Alto. Ajusta para que no sean muy altas
+                    crossAxisSpacing: 20, // Espacio horizontal entre tarjetas
+                    mainAxisSpacing: 20, // Espacio vertical entre tarjetas
+                  ),
                   itemCount: proyectos.length,
                   itemBuilder: (context, index) {
                     final p = proyectos[index];
                     final bool yaVotado = _proyectosVotadosIds.contains(p['id']);
 
                     return Container(
-                      margin: const EdgeInsets.only(bottom: 16),
+                      // El GridView se encarga del espaciado, quitamos el margen
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
@@ -241,12 +245,18 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(p['titulo'] ?? 'Sin título', 
-                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF1F2937))),
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1F2937))),
                             const SizedBox(height: 8),
-                            Text(p['descripcion'] ?? 'Sin descripción',
-                              style: TextStyle(color: Colors.grey.shade600, fontSize: 15, height: 1.5)),
-                            const SizedBox(height: 20),
-                            Divider(color: Colors.grey.shade200, height: 1),
+                            // Usamos Expanded para que la descripción ocupe el espacio sobrante
+                            // y los botones queden siempre abajo, alineados en todas las tarjetas.
+                            Expanded(
+                              child: SingleChildScrollView( // Para descripciones muy largas
+                                child: Text(p['descripcion'] ?? 'Sin descripción',
+                                  style: TextStyle(color: Colors.grey.shade600, fontSize: 14, height: 1.5)),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Divider(color: Colors.grey.shade200, height: 1, thickness: 1),
                             const SizedBox(height: 16),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
@@ -259,7 +269,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                       foregroundColor: Colors.purple.shade700,
                                       side: BorderSide(color: Colors.purple.shade200),
                                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     ),
                                     icon: const Icon(Icons.chat_bubble_outline, size: 18),
                                     label: const Text('Comentarios'),
@@ -288,7 +298,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                 // Mostramos el botón de votar solo si tiene permiso en ESTA categoría
                                 if (_puedeVotarEnCategoriaActual()) ...[
                                   if (widget.estadoEvento == 'ACTIVO' || widget.estadoEvento == 'FINALIZADO' || widget.estadoEvento == 'TERMINADO') 
-                                    const SizedBox(width: 12),
+                                    const SizedBox(width: 8),
                                   Builder(builder: (context) {
                                     final int idUsuario = SessionManager.idUsuario ?? -1;
                                     
@@ -319,7 +329,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                           backgroundColor: esPausada ? Colors.orange : (yaHaVotado ? Colors.green : (bloqueadoPorAutovoto ? Colors.grey.shade400 : (todosVotosRankingGastados ? Colors.grey.shade400 : Colors.blue.shade600))),
                                           foregroundColor: Colors.white,
                                           elevation: 0,
-                                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
                                         ),
                                         onPressed: botonDeshabilitado ? null : () {
@@ -355,9 +365,9 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                 ] else if (mostrarInterfaz && _votacionSeleccionada != null) ...[
                                   // Si tiene la interfaz abierta pero no puede votar en esta categoría concreta
                                   if (widget.estadoEvento == 'ACTIVO' || widget.estadoEvento == 'FINALIZADO' || widget.estadoEvento == 'TERMINADO') 
-                                    const SizedBox(width: 12),
+                                    const SizedBox(width: 8),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     decoration: BoxDecoration(
                                       color: Colors.grey.shade100,
                                       borderRadius: BorderRadius.circular(10),
@@ -367,7 +377,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(Icons.lock_outline, color: Colors.grey.shade600, size: 18),
-                                        const SizedBox(width: 8),
+                                        const SizedBox(width: 6),
                                         Text('No autorizado', style: TextStyle(color: Colors.grey.shade700, fontSize: 13, fontWeight: FontWeight.bold))
                                       ],
                                     ),
