@@ -132,7 +132,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     final mostrarInterfaz = _puedeVerInterfazVotacion();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: const Color(0xFFF1F4F8), // Igualado al fondo de la HomePage
       appBar: AppBar(
         title: Text(mostrarInterfaz ? 'Votar: ${widget.nombreEvento}' : 'Proyectos: ${widget.nombreEvento}'),
         backgroundColor: Colors.white,
@@ -144,14 +144,22 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
           // Si no puede votar, ocultamos el contenedor de selección de categoría entero
           if (mostrarInterfaz)
             Container(
+              margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(20),
-              color: Colors.white,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4)),
+                ],
+                border: Border.all(color: Colors.grey.shade200),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('Selecciona la categoría a evaluar:', 
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  const SizedBox(height: 10),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1F2937))),
+                  const SizedBox(height: 12),
                   
                   if (_isLoadingVotaciones)
                     const LinearProgressIndicator()
@@ -159,7 +167,10 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                     const Text('No hay categorías configuradas para este evento.', style: TextStyle(color: Colors.red))
                   else
                     DropdownButtonFormField<VotacionDTO>(
-                      decoration: const InputDecoration(border: OutlineInputBorder()),
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      ),
                       value: _votacionSeleccionada,
                       items: _votaciones.map((v) => DropdownMenuItem(
                         value: v, 
@@ -214,93 +225,45 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                     final p = proyectos[index];
                     final bool yaVotado = _proyectosVotadosIds.contains(p['id']);
 
-                    return Card(
-                      elevation: 2,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4)),
+                        ],
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
                       child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Row(
+                        padding: const EdgeInsets.all(20.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(p['titulo'] ?? 'Sin título', 
-                                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                                  const SizedBox(height: 4),
-                                  Text(p['descripcion'] ?? 'Sin descripción',
-                                    maxLines: 2, overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: Colors.grey.shade600)),
-                                ],
-                              ),
-                            ),
-
-                            // Botón de comentarios visible para todos los roles
-                            // Solo si el evento está ACTIVO o FINALIZADO/TERMINADO
-                            if (widget.estadoEvento == 'ACTIVO' || widget.estadoEvento == 'FINALIZADO' || widget.estadoEvento == 'TERMINADO') ...[
-                              const SizedBox(width: 10),
-                              IconButton(
-                                icon: const Icon(Icons.comment, color: Colors.purple),
-                                tooltip: 'Ver Comentarios',
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) {
-                                        int parsedId = 0;
-                                        if (p['id'] is int) {
-                                          parsedId = p['id'];
-                                        } else if (p['id'] != null) {
-                                          parsedId = int.tryParse(p['id'].toString()) ?? 0;
-                                        }
-                                        return VerComentariosScreen(
-                                          idProyecto: parsedId,
-                                          tituloProyecto: p['titulo'] ?? 'Sin título',
-                                        );
-                                      },
+                            Text(p['titulo'] ?? 'Sin título', 
+                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF1F2937))),
+                            const SizedBox(height: 8),
+                            Text(p['descripcion'] ?? 'Sin descripción',
+                              style: TextStyle(color: Colors.grey.shade600, fontSize: 15, height: 1.5)),
+                            const SizedBox(height: 20),
+                            Divider(color: Colors.grey.shade200, height: 1),
+                            const SizedBox(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                // Botón de comentarios visible para todos los roles
+                                // Solo si el evento está ACTIVO o FINALIZADO/TERMINADO
+                                if (widget.estadoEvento == 'ACTIVO' || widget.estadoEvento == 'FINALIZADO' || widget.estadoEvento == 'TERMINADO') ...[
+                                  OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.purple.shade700,
+                                      side: BorderSide(color: Colors.purple.shade200),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                     ),
-                                  );                                },
-                              ),
-                            ],
-
-                            // Mostramos el botón de votar solo si tiene permiso en ESTA categoría
-                            
-                            if (_puedeVotarEnCategoriaActual()) ...[
-                              
-                              const SizedBox(width: 15),
-                              Builder(builder: (context) {
-                                final int idUsuario = SessionManager.idUsuario ?? -1;
-                                
-                                final rawParticipantes = p['participantes'];
-                                final List<dynamic> participantes = (rawParticipantes is List) ? rawParticipantes : [];
-
-                                final bool esSuPropio = participantes.any((part) {
-                                  if (part is Map) {
-                                    return part['idUsuario']?.toString() == idUsuario.toString() ||
-                                           part['id']?.toString() == idUsuario.toString();
-                                  }
-                                  return part?.toString() == idUsuario.toString();
-                                });
-
-                                // FUSIÓN: El botón se bloquea si es su propio proyecto O si ya ha votado (lo de Laura)
-                                final bool bloqueadoPorAutovoto = esSuPropio && !_permiteAutovoto;
-                                final bool yaHaVotado = yaVotado; // Esta es la variable de Laura
-                                final bool esPausada = _votacionSeleccionada?.estado == 'PAUSADA';
-                                final bool todosVotosRankingGastados = _votacionSeleccionada?.tipoMecanica == 'RANKING' && _proyectosVotadosIds.length >= 3;
-                                final bool botonDeshabilitado = bloqueadoPorAutovoto || yaHaVotado || esPausada || todosVotosRankingGastados;
-
-                                return Tooltip(
-                                  message: esPausada ? 'La votación está en pausa' : (yaHaVotado 
-                                      ? 'Ya has emitido tu voto' 
-                                      : (bloqueadoPorAutovoto ? 'No puedes votar tu propio proyecto' : (todosVotosRankingGastados ? 'Ya has asignado el 1º, 2º y 3º puesto' : ''))),
-                                  child: ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: esPausada ? Colors.orange : (yaHaVotado ? Colors.green : (bloqueadoPorAutovoto ? Colors.grey : (todosVotosRankingGastados ? Colors.grey : Colors.blue))),
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
-                                    ),
-                                    onPressed: botonDeshabilitado ? null : () {
+                                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                                    label: const Text('Comentarios'),
+                                    onPressed: () {
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
@@ -311,44 +274,107 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                                             } else if (p['id'] != null) {
                                               parsedId = int.tryParse(p['id'].toString()) ?? 0;
                                             }
-                                            return PanelEvaluacionScreen(
+                                            return VerComentariosScreen(
                                               idProyecto: parsedId,
-                                              idEvento: widget.idEvento,
-                                              idVotacion: _votacionSeleccionada!.id,
                                               tituloProyecto: p['titulo'] ?? 'Sin título',
-                                              descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
                                             );
                                           },
                                         ),
-                                      ).then((_) {
-                                        _cargarProyectosVotados();
-                                        _cargarVotaciones();
-                                      });
+                                      );
                                     },
-                                    icon: Icon(esPausada ? Icons.ac_unit : (yaHaVotado ? Icons.check_circle : (bloqueadoPorAutovoto ? Icons.lock : (todosVotosRankingGastados ? Icons.lock_clock : Icons.how_to_vote))), size: 18),
-                                    label: Text(esPausada ? 'Votación congelada' : (yaHaVotado ? 'Ya ha votado' : (bloqueadoPorAutovoto ? 'Bloqueado' : (todosVotosRankingGastados ? 'Votos Agotados' : 'Votar')))),
                                   ),
-                                );
-                              }),                 
-                          ] else if (mostrarInterfaz && _votacionSeleccionada != null) ...[
-                            // Si tiene la interfaz abierta pero no puede votar en esta categoría concreta
-                            const SizedBox(width: 15),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade200,
-                                borderRadius: BorderRadius.circular(8)
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.lock, color: Colors.grey, size: 16),
-                                  SizedBox(width: 5),
-                                  Text('No autorizado', style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.bold))
                                 ],
-                              ),
-                            )
-                            ]
+
+                                // Mostramos el botón de votar solo si tiene permiso en ESTA categoría
+                                if (_puedeVotarEnCategoriaActual()) ...[
+                                  if (widget.estadoEvento == 'ACTIVO' || widget.estadoEvento == 'FINALIZADO' || widget.estadoEvento == 'TERMINADO') 
+                                    const SizedBox(width: 12),
+                                  Builder(builder: (context) {
+                                    final int idUsuario = SessionManager.idUsuario ?? -1;
+                                    
+                                    final rawParticipantes = p['participantes'];
+                                    final List<dynamic> participantes = (rawParticipantes is List) ? rawParticipantes : [];
+
+                                    final bool esSuPropio = participantes.any((part) {
+                                      if (part is Map) {
+                                        return part['idUsuario']?.toString() == idUsuario.toString() ||
+                                               part['id']?.toString() == idUsuario.toString();
+                                      }
+                                      return part?.toString() == idUsuario.toString();
+                                    });
+
+                                    // FUSIÓN: El botón se bloquea si es su propio proyecto O si ya ha votado (lo de Laura)
+                                    final bool bloqueadoPorAutovoto = esSuPropio && !_permiteAutovoto;
+                                    final bool yaHaVotado = yaVotado; // Esta es la variable de Laura
+                                    final bool esPausada = _votacionSeleccionada?.estado == 'PAUSADA';
+                                    final bool todosVotosRankingGastados = _votacionSeleccionada?.tipoMecanica == 'RANKING' && _proyectosVotadosIds.length >= 3;
+                                    final bool botonDeshabilitado = bloqueadoPorAutovoto || yaHaVotado || esPausada || todosVotosRankingGastados;
+
+                                    return Tooltip(
+                                      message: esPausada ? 'La votación está en pausa' : (yaHaVotado 
+                                          ? 'Ya has emitido tu voto' 
+                                          : (bloqueadoPorAutovoto ? 'No puedes votar tu propio proyecto' : (todosVotosRankingGastados ? 'Ya has asignado el 1º, 2º y 3º puesto' : ''))),
+                                      child: ElevatedButton.icon(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: esPausada ? Colors.orange : (yaHaVotado ? Colors.green : (bloqueadoPorAutovoto ? Colors.grey.shade400 : (todosVotosRankingGastados ? Colors.grey.shade400 : Colors.blue.shade600))),
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))
+                                        ),
+                                        onPressed: botonDeshabilitado ? null : () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) {
+                                                int parsedId = 0;
+                                                if (p['id'] is int) {
+                                                  parsedId = p['id'];
+                                                } else if (p['id'] != null) {
+                                                  parsedId = int.tryParse(p['id'].toString()) ?? 0;
+                                                }
+                                                return PanelEvaluacionScreen(
+                                                  idProyecto: parsedId,
+                                                  idEvento: widget.idEvento,
+                                                  idVotacion: _votacionSeleccionada!.id,
+                                                  tituloProyecto: p['titulo'] ?? 'Sin título',
+                                                  descripcionProyecto: p['descripcion'] ?? 'Sin descripción',
+                                                );
+                                              },
+                                            ),
+                                          ).then((_) {
+                                            _cargarProyectosVotados();
+                                            _cargarVotaciones();
+                                          });
+                                        },
+                                        icon: Icon(esPausada ? Icons.ac_unit : (yaHaVotado ? Icons.check_circle : (bloqueadoPorAutovoto ? Icons.lock : (todosVotosRankingGastados ? Icons.lock_clock : Icons.how_to_vote))), size: 18),
+                                        label: Text(esPausada ? 'Votación congelada' : (yaHaVotado ? 'Ya ha votado' : (bloqueadoPorAutovoto ? 'Bloqueado' : (todosVotosRankingGastados ? 'Votos Agotados' : 'Votar')))),
+                                      ),
+                                    );
+                                  }),                 
+                                ] else if (mostrarInterfaz && _votacionSeleccionada != null) ...[
+                                  // Si tiene la interfaz abierta pero no puede votar en esta categoría concreta
+                                  if (widget.estadoEvento == 'ACTIVO' || widget.estadoEvento == 'FINALIZADO' || widget.estadoEvento == 'TERMINADO') 
+                                    const SizedBox(width: 12),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade100,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: Colors.grey.shade300)
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.lock_outline, color: Colors.grey.shade600, size: 18),
+                                        const SizedBox(width: 8),
+                                        Text('No autorizado', style: TextStyle(color: Colors.grey.shade700, fontSize: 13, fontWeight: FontWeight.bold))
+                                      ],
+                                    ),
+                                  )
+                                ]
+                              ],
+                            ),
                           ],
                         ),
                       ),
