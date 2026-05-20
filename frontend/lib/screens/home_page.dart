@@ -8,14 +8,15 @@ import 'proyectos_evento_screen.dart';
 import '../services/session_manager.dart';
 import '../widgets/modal_crear_evento.dart';
 import '../services/evento_service.dart';
+import '../services/proyecto_service.dart';
 import '../models/EventoDTO.dart';
-import 'RankingScreen.dart'; 
+import '../models/VotacionDTO.dart';
+import '../models/RankingDTO.dart';
+import '../services/RankingService.dart';
+import 'RankingScreen.dart';
 import 'RegistrarProyectoScreen.dart';
-import 'RegistrarCompetidorScreen.dart';
-import 'AsociarEventoScreen.dart';
-import 'profile_screen.dart'; // Importamos la nueva pantalla
+import 'profile_screen.dart';
 import 'panel_progreso_screen.dart';
-
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -77,6 +78,47 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _entranceController.dispose();
     super.dispose();
   }
+
+  // ─── Ranking helpers ───────────────────────────────────────────────────────
+
+  Future<void> _cargarVotacionesRanking(int idEvento) async {
+    if (_votacionesPorEvento[idEvento] != null) return;
+    try {
+      final votaciones = await _rankingService.obtenerVotacionesPorEvento(idEvento);
+      if (!mounted) return;
+      setState(() {
+        _votacionesPorEvento[idEvento] = votaciones;
+        if (votaciones.isNotEmpty) {
+          final first = votaciones.first;
+          _selectedVotacionId[idEvento] = first.id;
+          _selectedTipoRanking[idEvento] = first.votacionPopular ? 'POPULAR' : 'EXPERTA';
+          _ensureRankingFuture(idEvento, first.id, _selectedTipoRanking[idEvento]!);
+        }
+      });
+    } catch (_) {
+      if (mounted) setState(() => _votacionesPorEvento[idEvento] = []);
+    }
+  }
+
+  void _ensureRankingFuture(int idEvento, int idVotacion, String tipo) {
+    final key = '${idEvento}_${idVotacion}_$tipo';
+    if (!_rankingFutures.containsKey(key)) {
+      _rankingFutures[key] = _rankingService.obtenerRanking(idVotacion, tipo);
+    }
+  }
+
+  Future<void> _cargarProyectos(int idEvento) async {
+    if (_proyectosPorEvento[idEvento] != null) return;
+    try {
+      final proyectos = await _proyectoService.obtenerProyectosPorEvento(idEvento);
+      if (!mounted) return;
+      setState(() => _proyectosPorEvento[idEvento] = proyectos);
+    } catch (_) {
+      if (mounted) setState(() => _proyectosPorEvento[idEvento] = []);
+    }
+  }
+
+  // ─── Build Principal Rediseñado (Web Responsive) ───────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +269,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildSidebar() {
     return Container(
       width: 96,
       margin: const EdgeInsets.all(24),
@@ -237,20 +279,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         border: Border.all(color: Colors.white, width: 1.5),
         boxShadow: [BoxShadow(color: const Color(0xFF2DD4BF).withOpacity(0.05), blurRadius: 30, offset: const Offset(0, 10))],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
+      child: Column(
         children: [
           const SizedBox(height: 28),
-          _buildAnimatedLogo(), // Se inserta el logo con vida propia
+          _buildAnimatedLogo(),
           const SizedBox(height: 40),
           _buildSidebarItem(Icons.dashboard_rounded, true, tooltip: 'Dashboard'),
-          _buildSidebarItem(Icons.leaderboard_rounded, false, tooltip: 'Rankings Provisionales',
-              onTap: () => Navigator.push(context, PageRouteBuilder(
-                    pageBuilder: (_, __, ___) => const RankingScreen(),
-                    transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
-                    transitionDuration: const Duration(milliseconds: 180),
-                    reverseTransitionDuration: const Duration(milliseconds: 180),
-                  ))),
+          _buildSidebarItem(Icons.leaderboard_rounded, false, tooltip: 'Rankings Provisionales'),
           _buildSidebarItem(Icons.notifications_rounded, false, tooltip: 'Notificaciones'),
           const Spacer(),
           _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444)),
@@ -295,18 +330,27 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         ),
         Row(
           children: [
+            // Barra de Búsqueda Mejorada
             Container(
-              width: 280, height: 42,
-              decoration: BoxDecoration(color: Colors.white.withOpacity(0.6), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white, width: 1.5)),
+              width: 280, height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.85), 
+                borderRadius: BorderRadius.circular(22), 
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
+                  BoxShadow(color: const Color(0xFF111827).withOpacity(0.04), blurRadius: 15, offset: const Offset(0, 4))
+                ],
+              ),
               child: TextField(
                 controller: _searchController,
                 onChanged: (value) => setState(() {}),
-                style: GoogleFonts.inter(fontSize: 13),
+                style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
                 decoration: InputDecoration(
                   hintText: 'Buscar eventos...',
                   hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF9CA3AF)),
                   prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF9CA3AF)),
-                  border: InputBorder.none, contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                  border: InputBorder.none, 
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
             ),
@@ -317,7 +361,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               label: const Text('Nuevo Evento'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF111827), foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20), // Un poquito más alto para emparejar
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 elevation: 10, shadowColor: const Color(0xFF111827).withOpacity(0.4),
               ),
@@ -373,13 +417,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                // Aspect Ratio incrementado a 1.35 para hacer las tarjetas MENOS ALTAS
                 crossAxisCount: 2, crossAxisSpacing: 20, mainAxisSpacing: 20, childAspectRatio: 1.35, 
               ),
               itemCount: listToShow.length,
               itemBuilder: (context, index) => _buildAnimatedGridItem(listToShow[index], index),
             ),
-          ),
         ],
       ),
     );
@@ -503,9 +545,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           const SizedBox(width: 16),
           Expanded(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Evento title is slightly bigger (15) and ExtraBold
                 Text(evento.nombre, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 4),
                 Container(
@@ -531,17 +572,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
               child: Text('Cerrado', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF94A3B8))),
             ),
-          );
-        }
-        
-        final List<EventoDTO> eventos = snapshot.data ?? [];
-
-        final String textoBusqueda = _searchController.text.toLowerCase();
-        final List<EventoDTO> eventosPorTab = eventos.where((e) {
-          final String rol = (e.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
-          final bool inscrito = rol != 'NO_INSCRITO';
-          return _tabSeleccionada == 0 ? inscrito : !inscrito;
-        }).toList();
+        ],
+      ),
+    );
+  }
 
   // ─── WOW Effect: Avatar Perfil Animado ─────────────────────────────────────
   Widget _buildAnimatedAvatar() {
@@ -605,37 +639,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           return (rol == 'JURADO' || rol == 'PARTICIPANTE') && !_acknowledgedInvitaciones.contains(e.id);
         }).toList();
 
-        if (eventosFiltrados.isEmpty) {
-          if (textoBusqueda.isNotEmpty) {
-            return const Center(child: Text("No se encontraron eventos con ese nombre."));
-          } else if (_tabSeleccionada == 0) {
-            return const Center(child: Text("No estás inscrito en ningún evento actualmente."));
-          } else {
-            return const Center(child: Text("No hay eventos nuevos disponibles para unirse."));
-          }
-        }
-
-        // Ordenamos la lista filtrada si hay alguna columna seleccionada
-        if (_sortColumnIndex != null) {
-          eventosFiltrados.sort((a, b) {
-            int result;
-            switch (_sortColumnIndex) {
-              case 0: // Nombre
-                result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
-                break;
-              case 1: // Mi Rol
-                result = (a.rolUsuario ?? 'PUBLICO').compareTo(b.rolUsuario ?? 'PUBLICO');
-                break;
-              case 2: // Estado
-                result = (a.estado ?? 'CREADO').compareTo(b.estado ?? 'CREADO');
-                break;
-              default:
-                result = 0;
-            }
-            return _sortAscending ? result : -result;
-          });
-        }
-
         return Container(
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.65), borderRadius: BorderRadius.circular(28),
@@ -654,7 +657,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   padding: const EdgeInsets.all(4.0),
                   child: Row(
                     children: [
-                      _buildAnimatedAvatar(), // Avatar Mágico
+                      _buildAnimatedAvatar(),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -680,7 +683,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       Text('Notificaciones', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
                       if (invitaciones.isNotEmpty) ...[
                         const SizedBox(width: 8),
-                        _buildPulsingBadge('${invitaciones.length}'), // Badge Mágico Pulsante
+                        _buildPulsingBadge('${invitaciones.length}'),
                       ],
                     ],
                   ),
@@ -835,7 +838,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final bool mostrarProyectos = rol != 'NO_INSCRITO';
     final bool esTerminado = evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO';
 
-    // Determinar la lógica de votación
     bool puedeVotar = false;
     final bool esInscrito = rol != 'ORGANIZADOR' && rol != 'NO_INSCRITO';
     if (esInscrito) {
@@ -857,7 +859,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       Future.microtask(() { if (mounted) _cargarVotacionesRanking(evento.id); });
     }
 
-    // Paddings reducidos sutilmente para acomodar la tarjeta más apaisada
     return Container(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -880,7 +881,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Aumentado a tamaño 16 y ExtraBold (w800)
                     Text(evento.nombre, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 4),
                     Row(
@@ -956,15 +956,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           else
             const Spacer(),
 
-          // BOTONES INFERIORES BRILLANTES
           if (mostrarProyectos) ...[
             const SizedBox(height: 8),
             _buildCardActionBottomButton(evento, puedeVotar, esTerminado, rol),
           ]
         ],
       ),
-      child: Text(estado ?? 'CREADO', 
-        style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
     );
   }
 
@@ -994,13 +991,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
       );
     } else {
-      // BOTÓN ROJO para deshabilitado
       return const AnimatedShinyButton(
         label: 'Votación no disponible', 
         icon: Icons.block_rounded, 
-        colorMain: Color(0xFFDC2626), // Rojo
-        colorAccent: Color(0xFFEF4444), // Rojo claro
-        onTap: null, // Mantiene el componente inhabilitado pero rojo
+        colorMain: Color(0xFFDC2626),
+        colorAccent: Color(0xFFEF4444),
+        onTap: null, 
       );
     }
   }
@@ -1011,16 +1007,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (votaciones == null) return const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD97706)))));
     if (votaciones.isEmpty) return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Sin votaciones para este evento', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF))));
 
-    // 1. Acciones de Auto-inscripción (SOLO para 'NO_INSCRITO')
-    if (rol == 'NO_INSCRITO') {
-      if (evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
-        acciones.add(
-          IconButton(
-            icon: const Icon(Icons.person_add, color: Colors.green),
-            tooltip: 'Unirse al Evento (Público)',
-            onPressed: () => _inscribirseComoPublico(context, evento.id),
-          ),
-        );
+    final int? selectedId = _selectedVotacionId[evento.id];
+    final VotacionDTO selectedVotacion = votaciones.firstWhere((v) => v.id == selectedId, orElse: () => votaciones.first);
+    final String tipo = _selectedTipoRanking[evento.id] ?? 'POPULAR';
+    final String rankingKey = '${evento.id}_${selectedVotacion.id}_$tipo';
+    final Future<List<RankingDTO>>? future = _rankingFutures[rankingKey];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1079,41 +1070,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  // ─── Projects panel (Optimizado, sin "Ver todos") ──────────────────────────
+  // ─── Projects panel (Optimizado, menos alto) ───────────────────────────────
   Widget _buildProyectosPanel(EventoDTO evento) {
     final proyectos = _proyectosPorEvento[evento.id];
 
-    // 2. Acciones de visualización de proyectos (SOLO INSCRITOS)
-    if (rol != 'NO_INSCRITO') {
-      if (rol == 'ORGANIZADOR') {
-        // El Organizador no vota. Solo ve un ojo para consultar los proyectos
-        acciones.add(
-          IconButton(
-            icon: const Icon(Icons.visibility, color: Colors.green),
-            tooltip: 'Ver Proyectos',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProyectosEventoScreen(
-                    idEvento: evento.id, 
-                    nombreEvento: evento.nombre,
-                    estadoEvento: evento.estado ?? 'CREADO',
-                    rolUsuario: rol,
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      } else {
-        // Lógica para JURADO, PARTICIPANTE y PÚBLICO
-        // Comprobamos si la votación está activa validando las fechas
-        bool votacionActiva = false;
-        if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
-          final ahora = DateTime.now();
-          votacionActiva = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
-        }
+    if (proyectos == null) {
+      return const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2DD4BF))));
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1142,15 +1105,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return GestureDetector(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
       child: Container(
-        width: 120, margin: const EdgeInsets.only(right: 8),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
+        width: 110, margin: const EdgeInsets.only(right: 8), // Más estrecho
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE5E7EB))),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               imagenUrl != null && imagenUrl.isNotEmpty
-                  ? Image.network(imagenUrl, height: 64, width: 120, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _projectImagePlaceholder())
+                  ? Image.network(imagenUrl, height: 48, width: 110, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _projectImagePlaceholder())
                   : _projectImagePlaceholder(),
               Padding(
                 padding: const EdgeInsets.all(6.0),
@@ -1165,8 +1128,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   Widget _projectImagePlaceholder() {
     return Container(
-      height: 64, width: 120, color: const Color(0xFFF0FDFA),
-      child: const Center(child: Icon(Icons.rocket_launch_rounded, color: Color(0xFF2DD4BF), size: 20)),
+      height: 48, width: 110, color: const Color(0xFFF0FDFA), // Altura de 48px para dar "aire"
+      child: const Center(child: Icon(Icons.rocket_launch_rounded, color: Color(0xFF2DD4BF), size: 18)),
     );
   }
 
@@ -1202,9 +1165,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         acciones.add(_lockedIndicator('Inscripciones cerradas'));
       }
     }
-    // NOTA: Se ha removido el botón de Eliminar Evento para los Organizadores
-
-    // 4. Acciones específicas del PARTICIPANTE (Solo si ya está inscrito como tal)
+    
     if (rol == 'PARTICIPANTE' && evento.estado == 'CREADO') {
       acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre)))));
     }
@@ -1222,7 +1183,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   void _inscribirseComoPublico(BuildContext context, int idEvento) async {
     try {
-      // Llamada al endpoint para registrarse como asistente
       await _eventoService.unirseEvento(idEvento);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('¡Te has unido al evento con éxito!'), backgroundColor: Color(0xFF059669)));
@@ -1274,9 +1234,9 @@ class _AnimatedHoverCardState extends State<AnimatedHoverCard> {
   }
 }
 
-// ─── CLASE PRIVADA: Botón Degradado Minimalista ─────────────────────────────
-/// Un botón con un degradado sutil y premium. Al hacer hover, se eleva 
-/// levemente y el degradado invierte sus tonos para un efecto de luz natural.
+// ─── CLASE PRIVADA: Botón Degradado Minimalista sin Salto ───────────────────
+/// Un botón con un degradado sutil y premium. Al hacer hover no cambia su 
+/// tamaño, simplemente invierte sus tonos suavemente para un efecto de luz natural.
 class AnimatedShinyButton extends StatefulWidget {
   final String label;
   final IconData icon;
@@ -1299,7 +1259,6 @@ class AnimatedShinyButton extends StatefulWidget {
 
 class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
   bool _isHovered = false;
-
   bool get isEnabled => widget.onTap != null;
 
   @override
@@ -1314,20 +1273,19 @@ class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 300),
           curve: Curves.easeOutCubic,
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 10), // Padding ajustado
-          transform: Matrix4.identity()..scale(_isHovered ? 1.02 : 1.0),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             boxShadow: _isHovered
-                ? [BoxShadow(color: widget.colorMain.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 5))]
-                : [BoxShadow(color: widget.colorMain.withOpacity(0.15), blurRadius: 4, offset: const Offset(0, 2))],
-            // Gradiente dual-tone sutil. Al hacer hover, se invierte para dar sensación de brillo
+                ? [BoxShadow(color: widget.colorMain.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 3))]
+                : [BoxShadow(color: widget.colorMain.withOpacity(0.1), blurRadius: 2, offset: const Offset(0, 1))],
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
+              // Inversión súper sutil sin mover el botón
               colors: _isHovered && isEnabled
                   ? [widget.colorAccent, widget.colorMain]
                   : [widget.colorMain, widget.colorAccent],
@@ -1344,7 +1302,7 @@ class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
-                  letterSpacing: 0.2, // Elegancia sutil
+                  letterSpacing: 0.2, 
                 ),
               ),
             ],
