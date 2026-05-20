@@ -8,15 +8,14 @@ import 'proyectos_evento_screen.dart';
 import '../services/session_manager.dart';
 import '../widgets/modal_crear_evento.dart';
 import '../services/evento_service.dart';
-import '../services/proyecto_service.dart';
 import '../models/EventoDTO.dart';
-import '../models/VotacionDTO.dart';
-import '../models/RankingDTO.dart';
-import '../services/RankingService.dart';
-import 'RankingScreen.dart';
+import 'RankingScreen.dart'; 
 import 'RegistrarProyectoScreen.dart';
-import 'profile_screen.dart';
+import 'RegistrarCompetidorScreen.dart';
+import 'AsociarEventoScreen.dart';
+import 'profile_screen.dart'; // Importamos la nueva pantalla
 import 'panel_progreso_screen.dart';
+
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -78,47 +77,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     _entranceController.dispose();
     super.dispose();
   }
-
-  // ─── Ranking helpers ───────────────────────────────────────────────────────
-
-  Future<void> _cargarVotacionesRanking(int idEvento) async {
-    if (_votacionesPorEvento[idEvento] != null) return;
-    try {
-      final votaciones = await _rankingService.obtenerVotacionesPorEvento(idEvento);
-      if (!mounted) return;
-      setState(() {
-        _votacionesPorEvento[idEvento] = votaciones;
-        if (votaciones.isNotEmpty) {
-          final first = votaciones.first;
-          _selectedVotacionId[idEvento] = first.id;
-          _selectedTipoRanking[idEvento] = first.votacionPopular ? 'POPULAR' : 'EXPERTA';
-          _ensureRankingFuture(idEvento, first.id, _selectedTipoRanking[idEvento]!);
-        }
-      });
-    } catch (_) {
-      if (mounted) setState(() => _votacionesPorEvento[idEvento] = []);
-    }
-  }
-
-  void _ensureRankingFuture(int idEvento, int idVotacion, String tipo) {
-    final key = '${idEvento}_${idVotacion}_$tipo';
-    if (!_rankingFutures.containsKey(key)) {
-      _rankingFutures[key] = _rankingService.obtenerRanking(idVotacion, tipo);
-    }
-  }
-
-  Future<void> _cargarProyectos(int idEvento) async {
-    if (_proyectosPorEvento[idEvento] != null) return;
-    try {
-      final proyectos = await _proyectoService.obtenerProyectosPorEvento(idEvento);
-      if (!mounted) return;
-      setState(() => _proyectosPorEvento[idEvento] = proyectos);
-    } catch (_) {
-      if (mounted) setState(() => _proyectosPorEvento[idEvento] = []);
-    }
-  }
-
-  // ─── Build Principal Rediseñado (Web Responsive) ───────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +227,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildSidebar() {
+  Widget _buildHeader() {
     return Container(
       width: 96,
       margin: const EdgeInsets.all(24),
@@ -279,7 +237,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         border: Border.all(color: Colors.white, width: 1.5),
         boxShadow: [BoxShadow(color: const Color(0xFF2DD4BF).withOpacity(0.05), blurRadius: 30, offset: const Offset(0, 10))],
       ),
-      child: Column(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
         children: [
           const SizedBox(height: 28),
           _buildAnimatedLogo(), // Se inserta el logo con vida propia
@@ -420,6 +379,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               itemCount: listToShow.length,
               itemBuilder: (context, index) => _buildAnimatedGridItem(listToShow[index], index),
             ),
+          ),
         ],
       ),
     );
@@ -543,7 +503,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           const SizedBox(width: 16),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Evento title is slightly bigger (15) and ExtraBold
                 Text(evento.nombre, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -571,10 +531,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
               child: Text('Cerrado', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF94A3B8))),
             ),
-        ],
-      ),
-    );
-  }
+          );
+        }
+        
+        final List<EventoDTO> eventos = snapshot.data ?? [];
+
+        final String textoBusqueda = _searchController.text.toLowerCase();
+        final List<EventoDTO> eventosPorTab = eventos.where((e) {
+          final String rol = (e.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
+          final bool inscrito = rol != 'NO_INSCRITO';
+          return _tabSeleccionada == 0 ? inscrito : !inscrito;
+        }).toList();
 
   // ─── WOW Effect: Avatar Perfil Animado ─────────────────────────────────────
   Widget _buildAnimatedAvatar() {
@@ -637,6 +604,37 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           final rol = (e.rolUsuario ?? '').toUpperCase();
           return (rol == 'JURADO' || rol == 'PARTICIPANTE') && !_acknowledgedInvitaciones.contains(e.id);
         }).toList();
+
+        if (eventosFiltrados.isEmpty) {
+          if (textoBusqueda.isNotEmpty) {
+            return const Center(child: Text("No se encontraron eventos con ese nombre."));
+          } else if (_tabSeleccionada == 0) {
+            return const Center(child: Text("No estás inscrito en ningún evento actualmente."));
+          } else {
+            return const Center(child: Text("No hay eventos nuevos disponibles para unirse."));
+          }
+        }
+
+        // Ordenamos la lista filtrada si hay alguna columna seleccionada
+        if (_sortColumnIndex != null) {
+          eventosFiltrados.sort((a, b) {
+            int result;
+            switch (_sortColumnIndex) {
+              case 0: // Nombre
+                result = a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+                break;
+              case 1: // Mi Rol
+                result = (a.rolUsuario ?? 'PUBLICO').compareTo(b.rolUsuario ?? 'PUBLICO');
+                break;
+              case 2: // Estado
+                result = (a.estado ?? 'CREADO').compareTo(b.estado ?? 'CREADO');
+                break;
+              default:
+                result = 0;
+            }
+            return _sortAscending ? result : -result;
+          });
+        }
 
         return Container(
           decoration: BoxDecoration(
@@ -965,6 +963,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           ]
         ],
       ),
+      child: Text(estado ?? 'CREADO', 
+        style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
     );
   }
 
@@ -1011,11 +1011,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (votaciones == null) return const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD97706)))));
     if (votaciones.isEmpty) return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Sin votaciones para este evento', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF))));
 
-    final int? selectedId = _selectedVotacionId[evento.id];
-    final VotacionDTO selectedVotacion = votaciones.firstWhere((v) => v.id == selectedId, orElse: () => votaciones.first);
-    final String tipo = _selectedTipoRanking[evento.id] ?? 'POPULAR';
-    final String rankingKey = '${evento.id}_${selectedVotacion.id}_$tipo';
-    final Future<List<RankingDTO>>? future = _rankingFutures[rankingKey];
+    // 1. Acciones de Auto-inscripción (SOLO para 'NO_INSCRITO')
+    if (rol == 'NO_INSCRITO') {
+      if (evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.person_add, color: Colors.green),
+            tooltip: 'Unirse al Evento (Público)',
+            onPressed: () => _inscribirseComoPublico(context, evento.id),
+          ),
+        );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1078,9 +1083,37 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Widget _buildProyectosPanel(EventoDTO evento) {
     final proyectos = _proyectosPorEvento[evento.id];
 
-    if (proyectos == null) {
-      return const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2DD4BF))));
-    }
+    // 2. Acciones de visualización de proyectos (SOLO INSCRITOS)
+    if (rol != 'NO_INSCRITO') {
+      if (rol == 'ORGANIZADOR') {
+        // El Organizador no vota. Solo ve un ojo para consultar los proyectos
+        acciones.add(
+          IconButton(
+            icon: const Icon(Icons.visibility, color: Colors.green),
+            tooltip: 'Ver Proyectos',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ProyectosEventoScreen(
+                    idEvento: evento.id, 
+                    nombreEvento: evento.nombre,
+                    estadoEvento: evento.estado ?? 'CREADO',
+                    rolUsuario: rol,
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      } else {
+        // Lógica para JURADO, PARTICIPANTE y PÚBLICO
+        // Comprobamos si la votación está activa validando las fechas
+        bool votacionActiva = false;
+        if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
+          final ahora = DateTime.now();
+          votacionActiva = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
+        }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1171,6 +1204,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
     // NOTA: Se ha removido el botón de Eliminar Evento para los Organizadores
 
+    // 4. Acciones específicas del PARTICIPANTE (Solo si ya está inscrito como tal)
     if (rol == 'PARTICIPANTE' && evento.estado == 'CREADO') {
       acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre)))));
     }
@@ -1188,6 +1222,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   void _inscribirseComoPublico(BuildContext context, int idEvento) async {
     try {
+      // Llamada al endpoint para registrarse como asistente
       await _eventoService.unirseEvento(idEvento);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('¡Te has unido al evento con éxito!'), backgroundColor: Color(0xFF059669)));
