@@ -241,7 +241,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       child: Row(
         children: [
           const SizedBox(height: 28),
-          _buildAnimatedLogo(), // Se inserta el logo con vida propia
+          _buildAnimatedLogo(),
           const SizedBox(height: 40),
           _buildSidebarItem(Icons.dashboard_rounded, true, tooltip: 'Dashboard'),
           _buildSidebarItem(Icons.leaderboard_rounded, false, tooltip: 'Rankings Provisionales',
@@ -295,18 +295,27 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         ),
         Row(
           children: [
+            // Barra de Búsqueda Mejorada
             Container(
-              width: 280, height: 42,
-              decoration: BoxDecoration(color: Colors.white.withOpacity(0.6), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white, width: 1.5)),
+              width: 280, height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.85), 
+                borderRadius: BorderRadius.circular(22), 
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
+                  BoxShadow(color: const Color(0xFF111827).withOpacity(0.04), blurRadius: 15, offset: const Offset(0, 4))
+                ],
+              ),
               child: TextField(
                 controller: _searchController,
                 onChanged: (value) => setState(() {}),
-                style: GoogleFonts.inter(fontSize: 13),
+                style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
                 decoration: InputDecoration(
                   hintText: 'Buscar eventos...',
                   hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF9CA3AF)),
                   prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF9CA3AF)),
-                  border: InputBorder.none, contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                  border: InputBorder.none, 
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
             ),
@@ -317,7 +326,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               label: const Text('Nuevo Evento'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF111827), foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20), // Un poquito más alto para emparejar
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 elevation: 10, shadowColor: const Color(0xFF111827).withOpacity(0.4),
               ),
@@ -373,7 +382,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                // Aspect Ratio incrementado a 1.35 para hacer las tarjetas MENOS ALTAS
                 crossAxisCount: 2, crossAxisSpacing: 20, mainAxisSpacing: 20, childAspectRatio: 1.35, 
               ),
               itemCount: listToShow.length,
@@ -505,7 +513,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Evento title is slightly bigger (15) and ExtraBold
                 Text(evento.nombre, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 4),
                 Container(
@@ -654,7 +661,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   padding: const EdgeInsets.all(4.0),
                   child: Row(
                     children: [
-                      _buildAnimatedAvatar(), // Avatar Mágico
+                      _buildAnimatedAvatar(),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -680,7 +687,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       Text('Notificaciones', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
                       if (invitaciones.isNotEmpty) ...[
                         const SizedBox(width: 8),
-                        _buildPulsingBadge('${invitaciones.length}'), // Badge Mágico Pulsante
+                        _buildPulsingBadge('${invitaciones.length}'),
                       ],
                     ],
                   ),
@@ -835,7 +842,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final bool mostrarProyectos = rol != 'NO_INSCRITO';
     final bool esTerminado = evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO';
 
-    // Determinar la lógica de votación
     bool puedeVotar = false;
     final bool esInscrito = rol != 'ORGANIZADOR' && rol != 'NO_INSCRITO';
     if (esInscrito) {
@@ -857,7 +863,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       Future.microtask(() { if (mounted) _cargarVotacionesRanking(evento.id); });
     }
 
-    // Paddings reducidos sutilmente para acomodar la tarjeta más apaisada
     return Container(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -880,7 +885,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Aumentado a tamaño 16 y ExtraBold (w800)
                     Text(evento.nombre, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 4),
                     Row(
@@ -956,7 +960,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           else
             const Spacer(),
 
-          // BOTONES INFERIORES BRILLANTES
           if (mostrarProyectos) ...[
             const SizedBox(height: 8),
             _buildCardActionBottomButton(evento, puedeVotar, esTerminado, rol),
@@ -994,13 +997,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
       );
     } else {
-      // BOTÓN ROJO para deshabilitado
       return const AnimatedShinyButton(
         label: 'Votación no disponible', 
         icon: Icons.block_rounded, 
-        colorMain: Color(0xFFDC2626), // Rojo
-        colorAccent: Color(0xFFEF4444), // Rojo claro
-        onTap: null, // Mantiene el componente inhabilitado pero rojo
+        colorMain: Color(0xFFDC2626),
+        colorAccent: Color(0xFFEF4444),
+        onTap: null, 
       );
     }
   }
@@ -1079,7 +1081,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  // ─── Projects panel (Optimizado, sin "Ver todos") ──────────────────────────
+  // ─── Projects panel (Optimizado, menos alto) ───────────────────────────────
   Widget _buildProyectosPanel(EventoDTO evento) {
     final proyectos = _proyectosPorEvento[evento.id];
 
@@ -1142,15 +1144,15 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return GestureDetector(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
       child: Container(
-        width: 120, margin: const EdgeInsets.only(right: 8),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
+        width: 110, margin: const EdgeInsets.only(right: 8), // Más estrecho
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE5E7EB))),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               imagenUrl != null && imagenUrl.isNotEmpty
-                  ? Image.network(imagenUrl, height: 64, width: 120, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _projectImagePlaceholder())
+                  ? Image.network(imagenUrl, height: 48, width: 110, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _projectImagePlaceholder())
                   : _projectImagePlaceholder(),
               Padding(
                 padding: const EdgeInsets.all(6.0),
@@ -1165,8 +1167,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   Widget _projectImagePlaceholder() {
     return Container(
-      height: 64, width: 120, color: const Color(0xFFF0FDFA),
-      child: const Center(child: Icon(Icons.rocket_launch_rounded, color: Color(0xFF2DD4BF), size: 20)),
+      height: 48, width: 110, color: const Color(0xFFF0FDFA), // Altura de 48px para dar "aire"
+      child: const Center(child: Icon(Icons.rocket_launch_rounded, color: Color(0xFF2DD4BF), size: 18)),
     );
   }
 
@@ -1274,9 +1276,9 @@ class _AnimatedHoverCardState extends State<AnimatedHoverCard> {
   }
 }
 
-// ─── CLASE PRIVADA: Botón Degradado Minimalista ─────────────────────────────
-/// Un botón con un degradado sutil y premium. Al hacer hover, se eleva 
-/// levemente y el degradado invierte sus tonos para un efecto de luz natural.
+// ─── CLASE PRIVADA: Botón Degradado Minimalista sin Salto ───────────────────
+/// Un botón con un degradado sutil y premium. Al hacer hover no cambia su 
+/// tamaño, simplemente invierte sus tonos suavemente para un efecto de luz natural.
 class AnimatedShinyButton extends StatefulWidget {
   final String label;
   final IconData icon;
@@ -1299,7 +1301,6 @@ class AnimatedShinyButton extends StatefulWidget {
 
 class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
   bool _isHovered = false;
-
   bool get isEnabled => widget.onTap != null;
 
   @override
@@ -1314,20 +1315,19 @@ class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 300),
           curve: Curves.easeOutCubic,
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 10), // Padding ajustado
-          transform: Matrix4.identity()..scale(_isHovered ? 1.02 : 1.0),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             boxShadow: _isHovered
-                ? [BoxShadow(color: widget.colorMain.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 5))]
-                : [BoxShadow(color: widget.colorMain.withOpacity(0.15), blurRadius: 4, offset: const Offset(0, 2))],
-            // Gradiente dual-tone sutil. Al hacer hover, se invierte para dar sensación de brillo
+                ? [BoxShadow(color: widget.colorMain.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 3))]
+                : [BoxShadow(color: widget.colorMain.withOpacity(0.1), blurRadius: 2, offset: const Offset(0, 1))],
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
+              // Inversión súper sutil sin mover el botón
               colors: _isHovered && isEnabled
                   ? [widget.colorAccent, widget.colorMain]
                   : [widget.colorMain, widget.colorAccent],
@@ -1344,7 +1344,7 @@ class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
-                  letterSpacing: 0.2, // Elegancia sutil
+                  letterSpacing: 0.2, 
                 ),
               ),
             ],
