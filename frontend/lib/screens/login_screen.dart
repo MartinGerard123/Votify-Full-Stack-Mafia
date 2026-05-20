@@ -341,14 +341,22 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                     child: Text(
                                       'Regístrate',
                                       style: GoogleFonts.inter(
-                                        fontSize: 14, 
-                                        fontWeight: FontWeight.w700, 
-                                        color: const Color(0xFF111827) // Para mantener la elegancia
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF111827),
                                       ),
                                     ),
                                   ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 28),
+                            Center(
+                              child: Text(
+                                'A Full Stack Mafia product · All rights reserved ©',
+                                style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF)),
+                                textAlign: TextAlign.center,
+                              ),
                             ),
                           ],
                         ),

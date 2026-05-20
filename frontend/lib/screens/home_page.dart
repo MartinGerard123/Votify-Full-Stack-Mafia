@@ -231,7 +231,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   width: 550, height: 550,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: RadialGradient(colors: [const Color(0xFFEC4899).withOpacity(0.25), const Color(0xFFEC4899).withOpacity(0.0)]),
+                    gradient: RadialGradient(colors: [const Color(0xFFEC4899).withOpacity(0.45), const Color(0xFFEC4899).withOpacity(0.0)]),
                   ),
                 ),
               ),
@@ -733,14 +733,31 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       future: _futureEventos,
       builder: (context, snapshot) {
         final todos = snapshot.data ?? [];
-        final invitaciones = todos.where((e) {
+
+        final List<Map<String, dynamic>> items = [];
+        for (final e in todos) {
           final rol = (e.rolUsuario ?? '').toUpperCase();
-          return (rol == 'JURADO' || rol == 'PARTICIPANTE') && !_acknowledgedInvitaciones.contains(e.id);
-        }).toList();
+          final estado = (e.estado ?? '').toUpperCase();
+          if (rol == 'NO_INSCRITO' || rol == 'PUBLICO' || rol.isEmpty) continue;
+          final isFinished = estado == 'FINALIZADO' || estado == 'TERMINADO';
+          if (isFinished) {
+            items.add({'type': 'finished', 'color': const Color(0xFF8B5CF6), 'title': 'El evento "${e.nombre}" ha finalizado', 'subtitle': 'La votación ha sido cerrada.'});
+          } else if (rol == 'ORGANIZADOR') {
+            items.add({'type': 'created', 'color': const Color(0xFF6366F1), 'title': 'Has creado "${e.nombre}"', 'subtitle': 'Eres organizador de este evento.'});
+          } else if ((rol == 'JURADO' || rol == 'PARTICIPANTE') && !_acknowledgedInvitaciones.contains(e.id)) {
+            final rolLabel = rol == 'JURADO' ? 'Jurado' : 'Participante';
+            items.add({'type': 'invite', 'color': const Color(0xFF10B981), 'title': e.nombre, 'subtitle': 'Te han invitado como $rolLabel', 'evento': e});
+          } else if ((rol == 'JURADO' || rol == 'PARTICIPANTE') && _acknowledgedInvitaciones.contains(e.id)) {
+            final rolLabel = rol == 'JURADO' ? 'Jurado' : 'Participante';
+            items.add({'type': 'joined', 'color': const Color(0xFF2DD4BF), 'title': 'Te has unido a "${e.nombre}"', 'subtitle': 'Eres $rolLabel en este evento.'});
+          }
+        }
+        final pendingInvites = items.where((i) => i['type'] == 'invite').length;
 
         return Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.65), borderRadius: BorderRadius.circular(28),
+            color: Colors.white.withOpacity(0.65),
+            borderRadius: BorderRadius.circular(28),
             border: Border.all(color: Colors.white, width: 1.5),
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 20, offset: const Offset(0, 5))],
           ),
@@ -748,7 +765,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Perfil
               InkWell(
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())).then((_) => setState(() {})),
                 borderRadius: BorderRadius.circular(16),
@@ -759,57 +775,29 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       _buildAnimatedAvatar(),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(SessionManager.nombre ?? 'Usuario', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
-                            Text('Ver mi perfil', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280))),
-                          ],
-                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(SessionManager.nombre ?? 'Usuario', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
+                          Text('Ver mi perfil', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280))),
+                        ]),
                       ),
                       const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF9CA3AF)),
                     ],
                   ),
                 ),
               ),
-              const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
-
+              const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Text('Notificaciones', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
-                      if (invitaciones.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        _buildPulsingBadge('${invitaciones.length}'),
-                      ],
-                    ],
-                  ),
-                  const Icon(Icons.notifications_rounded, size: 18, color: Color(0xFF9CA3AF)),
+                  Text('Actividad', style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
+                  if (pendingInvites > 0) ...[const SizedBox(width: 8), _buildPulsingBadge('$pendingInvites')],
                 ],
               ),
-              const SizedBox(height: 16),
-
+              const SizedBox(height: 18),
               Expanded(
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (invitaciones.isNotEmpty) ...[
-                        Text('Invitaciones', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF6366F1))),
-                        const SizedBox(height: 10),
-                        ...invitaciones.map((e) => _buildInvitacionCard(e)),
-                        const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
-                      ],
-
-                      if (todos.any((e) => e.estado == 'ACTIVO' && (e.rolUsuario ?? '').toUpperCase() != 'ORGANIZADOR' && (e.rolUsuario ?? '').toUpperCase() != 'NO_INSCRITO'))
-                        _buildNotificationItem(icon: Icons.timer_rounded, color: const Color(0xFFF59E0B), title: 'Votaciones activas', subtitle: 'Tienes eventos con votaciones abiertas. ¡Emite tu voto!', time: 'Hoy'),
-                      if (invitaciones.isEmpty && todos.where((e) => (e.rolUsuario ?? '').toUpperCase() == 'JURADO').isEmpty)
-                        _buildNotificationItem(icon: Icons.explore_rounded, color: const Color(0xFFEC4899), title: 'Descubre eventos', subtitle: 'Explora la pestaña Disponibles para unirte a nuevos eventos.', time: ''),
-                      _buildNotificationItem(icon: Icons.rocket_launch_rounded, color: const Color(0xFF2DD4BF), title: 'Registra tu proyecto', subtitle: 'En eventos activos puedes inscribir tu proyecto.', time: ''),
-                    ],
+                    children: List.generate(items.length, (i) => _buildTimelineItem(items[i], i == items.length - 1)),
                   ),
                 ),
               ),
@@ -820,54 +808,67 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildInvitacionCard(EventoDTO evento) {
-    final rol = (evento.rolUsuario ?? '').toUpperCase();
-    final bool isJurado = rol == 'JURADO';
-    final Color rolColor = isJurado ? const Color(0xFFD97706) : const Color(0xFF6366F1);
-    final String rolLabel = isJurado ? 'Jurado' : 'Participante';
+  Widget _buildTimelineItem(Map<String, dynamic> item, bool isLast) {
+    final color = item['color'] as Color;
+    final isInvite = item['type'] == 'invite';
+    final evento = item['evento'] as EventoDTO?;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(color: Colors.white.withOpacity(0.7), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE5E7EB))),
-      child: Row(
-        children: [
-          Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(color: rolColor.withOpacity(0.1), borderRadius: BorderRadius.circular(10)), child: Icon(isJurado ? Icons.gavel_rounded : Icons.person_rounded, color: rolColor, size: 15)),
-          const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(evento.nombre, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(rolLabel, style: GoogleFonts.inter(fontSize: 11, color: rolColor, fontWeight: FontWeight.w600)),
-          ])),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () { setState(() { _acknowledgedInvitaciones.add(evento.id); _futureEventos = _eventoService.obtenerTodos(); }); },
-            child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFF111827), borderRadius: BorderRadius.circular(8)), child: Text('Aceptar', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
-          ),
-          const SizedBox(width: 6),
-          GestureDetector(
-            onTap: () => setState(() => _acknowledgedInvitaciones.add(evento.id)),
-            child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(8)), child: Text('Ignorar', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF6B7280)))),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNotificationItem({required IconData icon, required Color color, required String title, required String subtitle, required String time}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+    return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 18)),
+          SizedBox(
+            width: 18,
+            child: Column(
+              children: [
+                const SizedBox(height: 2),
+                Container(
+                  width: 9, height: 9,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle, boxShadow: [BoxShadow(color: color.withOpacity(0.45), blurRadius: 5, spreadRadius: 1)]),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Center(
+                      child: Container(width: 1.5, color: const Color(0xFFE5E7EB), margin: const EdgeInsets.symmetric(vertical: 4)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(width: 12),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
-              Text(time, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500, color: const Color(0xFF9CA3AF))),
-            ]),
-            const SizedBox(height: 4),
-            Text(subtitle, style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280), height: 1.4)),
-          ])),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item['title'], style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
+                  const SizedBox(height: 2),
+                  Text(item['subtitle'], style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280), height: 1.4)),
+                  if (isInvite && evento != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => setState(() { _acknowledgedInvitaciones.add(evento.id); _futureEventos = _eventoService.obtenerTodos(); }),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                            decoration: BoxDecoration(color: const Color(0xFF10B981), borderRadius: BorderRadius.circular(8)),
+                            child: Text('Aceptar', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () => setState(() => _acknowledgedInvitaciones.add(evento.id)),
+                          child: Text('Ignorar', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF))),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

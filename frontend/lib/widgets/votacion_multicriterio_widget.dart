@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../models/votacion_criterio_dto.dart';
 
 class VotacionMulticriterioWidget extends StatefulWidget {
@@ -28,9 +29,7 @@ class _VotacionMulticriterioWidgetState extends State<VotacionMulticriterioWidge
 
   @override
   void dispose() {
-    for (final ctrl in _controllers.values) {
-      ctrl.dispose();
-    }
+    for (final ctrl in _controllers.values) ctrl.dispose();
     super.dispose();
   }
 
@@ -46,29 +45,33 @@ class _VotacionMulticriterioWidgetState extends State<VotacionMulticriterioWidge
   @override
   Widget build(BuildContext context) {
     if (widget.criterios.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: CircularProgressIndicator(
+          valueColor: const AlwaysStoppedAnimation(Color(0xFF6366F1)),
+          strokeWidth: 2,
+        ),
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(
-            color: Colors.purple.shade50,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.purple.shade200),
+            color: const Color(0xFFEEF2FF),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF6366F1).withOpacity(0.2)),
           ),
           child: Row(
             children: [
-              Icon(Icons.tune, color: Colors.purple.shade700, size: 18),
-              const SizedBox(width: 8),
+              const Icon(Icons.tune_rounded, color: Color(0xFF6366F1), size: 18),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Evalúa cada criterio con la nota correspondiente. '
-                  'El sistema calculará el promedio ponderado automáticamente.',
-                  style: TextStyle(fontSize: 12, color: Colors.purple.shade700),
+                  'Evalúa cada criterio. El sistema calculará el promedio ponderado automáticamente.',
+                  style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF4F46E5)),
                 ),
               ),
             ],
@@ -76,8 +79,21 @@ class _VotacionMulticriterioWidgetState extends State<VotacionMulticriterioWidge
         ),
         ...widget.criterios.map((c) {
           final ctrl = _controllers[c.idCriterio]!;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE8EBF5), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF6366F1).withOpacity(0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -86,41 +102,46 @@ class _VotacionMulticriterioWidgetState extends State<VotacionMulticriterioWidge
                     Expanded(
                       child: Text(
                         c.nombre,
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF111827)),
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.blue.shade100,
-                        borderRadius: BorderRadius.circular(10),
+                        color: const Color(0xFFEEF2FF),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         'Peso: ${c.peso.toStringAsFixed(0)}%',
-                        style: const TextStyle(fontSize: 11, color: Colors.blue),
+                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF6366F1)),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
                 TextField(
                   controller: ctrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: GoogleFonts.inter(fontSize: 14),
                   decoration: InputDecoration(
-                    hintText:
-                        'Nota entre ${c.valorMin.toStringAsFixed(0)} y ${c.valorMax.toStringAsFixed(0)}',
-                    border: const OutlineInputBorder(),
-                    filled: true,
-                    fillColor: Colors.white,
+                    hintText: 'Nota entre ${c.valorMin.toStringAsFixed(0)} y ${c.valorMax.toStringAsFixed(0)}',
+                    hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF9CA3AF)),
                     suffixText: '/ ${c.valorMax.toStringAsFixed(0)}',
+                    suffixStyle: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF)),
+                    filled: true,
+                    fillColor: const Color(0xFFF9FAFB),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
+                    ),
                     isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                   ),
                   onChanged: (_) => _notificarCambio(),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Rango válido: ${c.valorMin.toStringAsFixed(0)} – ${c.valorMax.toStringAsFixed(0)}',
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
                 ),
               ],
             ),

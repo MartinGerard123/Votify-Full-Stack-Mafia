@@ -673,6 +673,42 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
               ],
             ),
           ),
+          if (!_esFinalizado) ...[
+            const SizedBox(height: 24),
+            _buildGlassCard(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: const Color(0xFFEF4444).withOpacity(0.10), borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444), size: 20),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Zona de peligro', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
+                        Text('Esta acción es permanente e irreversible.', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280))),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  OutlinedButton(
+                    onPressed: () => _confirmarEliminacionEvento(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFEF4444),
+                      side: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    ),
+                    child: Text('Eliminar Evento', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1696,6 +1732,42 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     ).then((_) {
       setState(() { _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento); });
     });
+  }
+
+  void _confirmarEliminacionEvento(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('Eliminar Evento', style: GoogleFonts.inter(fontWeight: FontWeight.w800, color: const Color(0xFFEF4444))),
+        content: Text(
+          '¿Estás seguro de que quieres eliminar "${_nombreController.text}"?\n\nTodos los votaciones, participantes y datos asociados se eliminarán de forma permanente.',
+          style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF374151)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancelar', style: GoogleFonts.inter(color: const Color(0xFF6B7280), fontWeight: FontWeight.w600)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await _eventoService.eliminarEvento(widget.idEvento);
+                if (mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Evento eliminado'), backgroundColor: Color(0xFF10B981)));
+                }
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al eliminar: $e'), backgroundColor: const Color(0xFFEF4444)));
+              }
+            },
+            child: Text('Sí, Eliminar', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _confirmarEliminacionParticipante(BuildContext context, int idParticipante, String nombre) {
