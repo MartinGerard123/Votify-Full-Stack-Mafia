@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../models/voto_bulk_dto.dart';
 
 class VotacionRepartoWidget extends StatefulWidget {
@@ -33,68 +34,84 @@ class _VotacionRepartoWidgetState extends State<VotacionRepartoWidget> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _notificarCambios());
   }
 
-  double get _puntosAsignadosTotales {
-    return _puntos.values.fold(0.0, (sum, val) => sum + val);
-  }
-  
   @override
   void dispose() {
-    for (var c in _controllers.values) {
-      c.dispose();
-    }
+    for (var c in _controllers.values) c.dispose();
     super.dispose();
   }
 
+  double get _puntosAsignadosTotales =>
+      _puntos.values.fold(0.0, (sum, val) => sum + val);
+
   void _notificarCambios() {
     List<VotoSimple> votos = [];
-
     _puntos.forEach((id, pts) {
-      if (pts > 0) {
-        votos.add(VotoSimple(idProyecto: id, puntuacion: pts));
-      }
+      if (pts > 0) votos.add(VotoSimple(idProyecto: id, puntuacion: pts));
     });
-
-    bool isValid = (_puntosAsignadosTotales + widget.puntosYaGastados) <= widget.puntosMaximos && _puntosAsignadosTotales > 0;
+    final isValid = (_puntosAsignadosTotales + widget.puntosYaGastados) <= widget.puntosMaximos &&
+        _puntosAsignadosTotales > 0;
     widget.onVotosChanged(votos, isValid);
   }
 
   @override
   Widget build(BuildContext context) {
-    double restantes = widget.puntosMaximos - widget.puntosYaGastados - _puntosAsignadosTotales;
+    final restantes = widget.puntosMaximos - widget.puntosYaGastados - _puntosAsignadosTotales;
+    final isOver = restantes < 0;
+    final progress = ((_puntosAsignadosTotales + widget.puntosYaGastados).clamp(0, widget.puntosMaximos)) /
+        widget.puntosMaximos;
+    final activeColor = isOver ? const Color(0xFFEF4444) : const Color(0xFF6366F1);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(12),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: restantes >= 0 ? Colors.blue.shade50 : Colors.red.shade50,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: restantes >= 0 ? Colors.blue.shade200 : Colors.red.shade200),
+            color: isOver ? const Color(0xFFFEF2F2) : const Color(0xFFEEF2FF),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: activeColor.withOpacity(0.25)),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(restantes >= 0 ? Icons.info_outline : Icons.error_outline, 
-                   color: restantes >= 0 ? Colors.blue : Colors.red),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Puntos restantes: ${restantes.toInt()} / ${widget.puntosMaximos.toInt()}',
-                  style: TextStyle(
-                    fontSize: 16, 
-                    fontWeight: FontWeight.bold,
-                    color: restantes >= 0 ? Colors.blue.shade700 : Colors.red,
+              Row(
+                children: [
+                  Icon(
+                    isOver ? Icons.error_outline_rounded : Icons.account_balance_wallet_rounded,
+                    color: activeColor, size: 18,
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      isOver
+                          ? 'Has superado el límite de puntos'
+                          : 'Puntos disponibles: ${restantes.toInt()} / ${widget.puntosMaximos.toInt()}',
+                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: activeColor),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress.toDouble(),
+                  minHeight: 6,
+                  backgroundColor: activeColor.withOpacity(0.12),
+                  valueColor: AlwaysStoppedAnimation(activeColor),
                 ),
               ),
+              if (widget.puntosYaGastados > 0) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Gastados en otros proyectos: ${widget.puntosYaGastados.toInt()} pts',
+                  style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF6B7280)),
+                ),
+              ],
             ],
           ),
         ),
-        if (widget.puntosYaGastados > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 8.0, left: 4),
-            child: Text('Ya has gastado ${widget.puntosYaGastados.toInt()} pts en otros proyectos.', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-          ),
         const SizedBox(height: 16),
         ListView.builder(
           shrinkWrap: true,
@@ -102,38 +119,88 @@ class _VotacionRepartoWidgetState extends State<VotacionRepartoWidget> {
           itemCount: widget.proyectos.length,
           itemBuilder: (context, index) {
             final p = widget.proyectos[index];
-            final puntosActuales = _puntos[p['id']]!;
-            
-            return Card(
+            final pts = _puntos[p['id']]!;
+            final hasPoints = pts > 0;
+
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
               margin: const EdgeInsets.only(bottom: 10),
-              child: Padding(
-                padding: const EdgeInsets.all(12.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(p['nombre'] ?? 'Proyecto', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _controllers[p['id']],
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              hintText: 'Ej. 50',
-                              border: OutlineInputBorder(),
-                              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              isDense: true,
-                            ),
-                            onChanged: (val) {
-                              setState(() => _puntos[p['id']] = double.tryParse(val) ?? 0.0);
-                              _notificarCambios();
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: hasPoints ? const Color(0xFFEEF2FF) : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: hasPoints ? const Color(0xFF6366F1).withOpacity(0.3) : const Color(0xFFE8EBF5),
+                  width: hasPoints ? 1.5 : 1.0,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF6366F1).withOpacity(hasPoints ? 0.07 : 0.03),
+                    blurRadius: 10, offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 36, height: 36,
+                    decoration: BoxDecoration(
+                      color: hasPoints
+                          ? const Color(0xFF6366F1).withOpacity(0.15)
+                          : const Color(0xFFF3F4F6),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '${index + 1}',
+                        style: GoogleFonts.inter(
+                          fontSize: 14, fontWeight: FontWeight.w700,
+                          color: hasPoints ? const Color(0xFF6366F1) : const Color(0xFF9CA3AF),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      p['nombre'] ?? 'Proyecto',
+                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF111827)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 95,
+                    child: TextField(
+                      controller: _controllers[p['id']],
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF111827)),
+                      decoration: InputDecoration(
+                        hintText: '0',
+                        hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF9CA3AF)),
+                        suffixText: 'pts',
+                        suffixStyle: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF)),
+                        filled: true,
+                        fillColor: const Color(0xFFF9FAFB),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
+                        ),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                      ),
+                      onChanged: (val) {
+                        setState(() => _puntos[p['id']] = double.tryParse(val) ?? 0.0);
+                        _notificarCambios();
+                      },
+                    ),
+                  ),
+                ],
               ),
             );
           },

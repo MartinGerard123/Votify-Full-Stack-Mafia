@@ -19,12 +19,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   final _authService = AuthService();
   bool _isLoading = false;
   String? _avatarUrl;
   XFile? _imageFile;
   bool _obscurePassword = true;
+  bool _obscureConfirm = true;
 
   @override
   void initState() {
@@ -37,6 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void dispose() {
     _nombreController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -227,39 +230,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         TextFormField(
                           controller: _nombreController,
                           style: GoogleFonts.inter(fontSize: 14),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: 'Tu nombre',
-                            prefixIcon: Icon(Icons.person_outline_rounded, size: 18, color: Color(0xFF9CA3AF)),
+                            hintStyle: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF9CA3AF)),
+                            prefixIcon: const Icon(Icons.person_outline_rounded, size: 18, color: Color(0xFF9CA3AF)),
+                            filled: true,
+                            fillColor: const Color(0xFFF9FAFB),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1.2)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5)),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                           ),
                           validator: (value) => (value?.trim().isEmpty ?? true) ? 'El nombre no puede estar vacío' : null,
                         ),
                         const SizedBox(height: 20),
                         _fieldLabel('Nueva contraseña'),
                         const SizedBox(height: 4),
-                        Text(
-                          'Déjalo en blanco para mantener la actual',
-                          style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF)),
-                        ),
+                        Text('Déjalo en blanco para mantener la actual', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF))),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _passwordController,
                           style: GoogleFonts.inter(fontSize: 14),
                           decoration: InputDecoration(
                             hintText: '••••••••',
+                            hintStyle: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF9CA3AF)),
                             prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18, color: Color(0xFF9CA3AF)),
                             suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                size: 18,
-                                color: const Color(0xFF9CA3AF),
-                              ),
+                              icon: Icon(_obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18, color: const Color(0xFF9CA3AF)),
                               onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                             ),
+                            filled: true,
+                            fillColor: const Color(0xFFF9FAFB),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1.2)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5)),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                           ),
                           obscureText: _obscurePassword,
                           validator: (value) {
-                            if (value != null && value.isNotEmpty && value.length < 6) {
-                              return 'Mínimo 6 caracteres';
+                            if (value != null && value.isNotEmpty && value.length < 6) return 'Mínimo 6 caracteres';
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        _fieldLabel('Verificar contraseña'),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          controller: _confirmPasswordController,
+                          style: GoogleFonts.inter(fontSize: 14),
+                          decoration: InputDecoration(
+                            hintText: '••••••••',
+                            hintStyle: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF9CA3AF)),
+                            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18, color: Color(0xFF9CA3AF)),
+                            suffixIcon: IconButton(
+                              icon: Icon(_obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18, color: const Color(0xFF9CA3AF)),
+                              onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFFF9FAFB),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1.2)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5)),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                          ),
+                          obscureText: _obscureConfirm,
+                          validator: (value) {
+                            if (_passwordController.text.isNotEmpty && value != _passwordController.text) {
+                              return 'Las contraseñas no coinciden';
                             }
                             return null;
                           },
@@ -269,12 +306,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           width: double.infinity,
                           child: ElevatedButton(
                             onPressed: _isLoading ? null : _guardarPerfil,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF6366F1),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
                             child: _isLoading
-                                ? const SizedBox(
-                                    height: 18, width: 18,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                  )
-                                : const Text('Guardar Cambios'),
+                                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                : Text('Guardar Cambios', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600)),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -284,10 +326,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             style: TextButton.styleFrom(
                               foregroundColor: const Color(0xFFEF4444),
                               padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                             onPressed: _cerrarSesion,
                             icon: const Icon(Icons.logout_rounded, size: 18),
-                            label: const Text('Cerrar Sesión'),
+                            label: Text('Cerrar Sesión', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600)),
                           ),
                         ),
                       ],

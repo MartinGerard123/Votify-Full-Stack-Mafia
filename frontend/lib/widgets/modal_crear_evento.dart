@@ -332,6 +332,47 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
     );
   }
 
+  InputDecoration _inputDeco(String hint, {IconData? icon, int? maxLines}) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF9CA3AF)),
+      prefixIcon: icon != null ? Icon(icon, size: 18, color: const Color(0xFF9CA3AF)) : null,
+      filled: true,
+      fillColor: const Color(0xFFF9FAFB),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFFE5E7EB), width: 1.2),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      isDense: true,
+    );
+  }
+
+  InputDecoration _inputDecoSmall(String hint, {IconData? icon, String? suffix}) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF)),
+      prefixIcon: icon != null ? Icon(icon, size: 16, color: const Color(0xFF9CA3AF)) : null,
+      suffixText: suffix,
+      filled: true,
+      fillColor: const Color(0xFFF9FAFB),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      isDense: true,
+    );
+  }
+
   Widget _buildPanelMulticriterio(int catIndex) {
     final cat = _categorias[catIndex];
     final totalPeso = _totalPeso(cat);
@@ -407,9 +448,14 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       flex: 3,
                       child: DropdownButtonFormField<String>(
                         value: dropdownValue,
-                        hint: const Text('Criterio', style: TextStyle(fontSize: 12)),
-                        decoration: const InputDecoration(
-                            border: OutlineInputBorder(), isDense: true),
+                        hint: Text('Criterio', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF))),
+                        style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF111827)),
+                        decoration: InputDecoration(
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFFE5E7EB))),
+                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5)),
+                          filled: true, fillColor: Colors.white, isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                        ),
                         items: items,
                         onChanged: (val) {
                           setState(() {
@@ -430,11 +476,11 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       child: TextField(
                         controller: fila.pesoController,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Peso %',
-                            border: OutlineInputBorder(),
-                            isDense: true),
-                        style: const TextStyle(fontSize: 12),
+                        style: GoogleFonts.inter(fontSize: 12),
+                        decoration: _inputDecoSmall('0', suffix: '%').copyWith(
+                          labelText: 'Peso %',
+                          labelStyle: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF6B7280)),
+                        ),
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
@@ -464,11 +510,11 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                         flex: 3,
                         child: TextField(
                           controller: fila.nombreController,
-                          decoration: const InputDecoration(
-                              labelText: 'Nombre del criterio',
-                              border: OutlineInputBorder(),
-                              isDense: true),
-                          style: const TextStyle(fontSize: 12),
+                          style: GoogleFonts.inter(fontSize: 12),
+                          decoration: _inputDecoSmall('Nombre del criterio').copyWith(
+                            labelText: 'Nombre del criterio',
+                            labelStyle: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF6B7280)),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -477,11 +523,11 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                         child: TextField(
                           controller: fila.valorMinController,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                              labelText: 'Mín',
-                              border: OutlineInputBorder(),
-                              isDense: true),
-                          style: const TextStyle(fontSize: 12),
+                          style: GoogleFonts.inter(fontSize: 12),
+                          decoration: _inputDecoSmall('0').copyWith(
+                            labelText: 'Mín',
+                            labelStyle: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF6B7280)),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -490,11 +536,11 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                         child: TextField(
                           controller: fila.valorMaxController,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                              labelText: 'Máx',
-                              border: OutlineInputBorder(),
-                              isDense: true),
-                          style: const TextStyle(fontSize: 12),
+                          style: GoogleFonts.inter(fontSize: 12),
+                          decoration: _inputDecoSmall('10').copyWith(
+                            labelText: 'Máx',
+                            labelStyle: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF6B7280)),
+                          ),
                         ),
                       ),
                     ],
@@ -550,11 +596,17 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFFE0E4FF), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF6366F1).withOpacity(0.12),
-            blurRadius: 48,
-            offset: const Offset(0, 16),
+            color: const Color(0xFF6366F1).withOpacity(0.15),
+            blurRadius: 60,
+            offset: const Offset(0, 20),
+          ),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -564,13 +616,14 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
           // Gradient header
           Container(
             padding: const EdgeInsets.fromLTRB(24, 22, 20, 20),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFEEF2FF), Color(0xFFF5F3FF)],
+                colors: [const Color(0xFFEEF2FF), const Color(0xFFF0EDFF), const Color(0xFFFDF4FF)],
               ),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border(bottom: BorderSide(color: const Color(0xFFE0E4FF), width: 1)),
             ),
             child: Row(
               children: [
@@ -628,10 +681,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                   TextField(
                     controller: _nombreController,
                     style: GoogleFonts.inter(fontSize: 14),
-                    decoration: const InputDecoration(
-                      hintText: 'ej. Votación Hackatón 2024',
-                      prefixIcon: Icon(Icons.event_outlined, size: 18, color: Color(0xFF9CA3AF)),
-                    ),
+                    decoration: _inputDeco('ej. Votación Hackatón 2024', icon: Icons.event_outlined),
                   ),
                   const SizedBox(height: 16),
 
@@ -642,9 +692,9 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                     controller: _descripcionController,
                     maxLines: 3,
                     style: GoogleFonts.inter(fontSize: 14),
-                    decoration: const InputDecoration(
-                      hintText: 'Describe el propósito del evento...',
+                    decoration: _inputDeco('Describe el propósito del evento...').copyWith(
                       alignLabelWithHint: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -754,14 +804,14 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: const Color(0xFFFAFAFF),
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: const Color(0xFFE8EBF5)),
+                          border: Border.all(color: const Color(0xFFE0E4FF), width: 1.2),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFF6366F1).withOpacity(0.05),
-                              blurRadius: 12,
-                              offset: const Offset(0, 4),
+                              color: const Color(0xFF6366F1).withOpacity(0.07),
+                              blurRadius: 18,
+                              offset: const Offset(0, 5),
                             ),
                           ],
                         ),
@@ -777,11 +827,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                                     child: TextField(
                                       controller: cat.controller,
                                       style: GoogleFonts.inter(fontSize: 13),
-                                      decoration: const InputDecoration(
-                                        hintText: 'Nombre (ej. Mejor Diseño)',
-                                        prefixIcon: Icon(Icons.ballot_outlined, size: 16, color: Color(0xFF9CA3AF)),
-                                        isDense: true,
-                                      ),
+                                      decoration: _inputDecoSmall('Nombre (ej. Mejor Diseño)', icon: Icons.ballot_outlined),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -867,16 +913,27 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                                   Expanded(
                                     child: DropdownButtonFormField<String>(
                                       value: cat.tipoMecanica,
-                                      decoration: const InputDecoration(
-                                        border: OutlineInputBorder(),
+                                      style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF111827)),
+                                      decoration: InputDecoration(
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(10),
+                                          borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
+                                        ),
+                                        filled: true,
+                                        fillColor: const Color(0xFFF9FAFB),
                                         isDense: true,
-                                        prefixIcon: Icon(Icons.tune_rounded, size: 16, color: Color(0xFF9CA3AF)),
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                        prefixIcon: const Icon(Icons.tune_rounded, size: 16, color: Color(0xFF9CA3AF)),
                                       ),
-                                      items: const [
-                                        DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: TextStyle(fontSize: 13))),
-                                        DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: TextStyle(fontSize: 13))),
-                                        DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: TextStyle(fontSize: 13))),
-                                        DropdownMenuItem(value: 'MULTICRITERIO', child: Text('Multicriterio', style: TextStyle(fontSize: 13))),
+                                      items: [
+                                        DropdownMenuItem(value: 'ESTANDAR', child: Text('Estándar (1-10)', style: GoogleFonts.inter(fontSize: 13))),
+                                        DropdownMenuItem(value: 'REPARTO', child: Text('Reparto de Puntos', style: GoogleFonts.inter(fontSize: 13))),
+                                        DropdownMenuItem(value: 'RANKING', child: Text('Ranking (Top 3)', style: GoogleFonts.inter(fontSize: 13))),
+                                        DropdownMenuItem(value: 'MULTICRITERIO', child: Text('Multicriterio', style: GoogleFonts.inter(fontSize: 13))),
                                       ],
                                       onChanged: (val) {
                                         setState(() => cat.tipoMecanica = val!);
@@ -892,10 +949,9 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                                         controller: cat.puntosController,
                                         keyboardType: TextInputType.number,
                                         style: GoogleFonts.inter(fontSize: 13),
-                                        decoration: const InputDecoration(
+                                        decoration: _inputDecoSmall('Pts máx').copyWith(
                                           labelText: 'Puntos máx',
-                                          border: OutlineInputBorder(),
-                                          isDense: true,
+                                          labelStyle: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280)),
                                         ),
                                       ),
                                     ),
@@ -927,10 +983,23 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancelar'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF6B7280),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Text('Cancelar', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500)),
                 ),
                 const SizedBox(width: 10),
                 ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6366F1),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    textStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
                   onPressed: _guardando ? null : () async {
                     if (_nombreController.text.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -1034,7 +1103,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento> {
                   icon: _guardando
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                       : const Icon(Icons.check_rounded, size: 16),
-                  label: const Text('Guardar Evento'),
+                  label: Text('Guardar Evento', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
