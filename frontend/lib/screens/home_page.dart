@@ -285,7 +285,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           _buildAnimatedLogo(),
           const SizedBox(height: 40),
           _buildSidebarItem(Icons.dashboard_rounded, true, tooltip: 'Dashboard'),
-          _buildSidebarItem(Icons.leaderboard_rounded, false, tooltip: 'Rankings Provisionales'),
+          _buildSidebarItem(Icons.leaderboard_rounded, false, tooltip: 'Rankings Provisionales',
+              onTap: () => Navigator.push(context, PageRouteBuilder(
+                    pageBuilder: (_, __, ___) => const RankingScreen(),
+                    transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
+                    transitionDuration: const Duration(milliseconds: 180),
+                    reverseTransitionDuration: const Duration(milliseconds: 180),
+                  ))),
           _buildSidebarItem(Icons.notifications_rounded, false, tooltip: 'Notificaciones'),
           const Spacer(),
           _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444)),
@@ -1214,9 +1220,7 @@ class _AnimatedHoverCardState extends State<AnimatedHoverCard> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOutCubic,
-        transform: Matrix4.identity()
-          ..translate(0.0, _isHovered ? -6.0 : 0.0)
-          ..scale(_isHovered ? 1.01 : 1.0),
+        transform: Matrix4.identity(),
         decoration: BoxDecoration(
           color: Colors.white.withOpacity(0.85),
           borderRadius: BorderRadius.circular(24),

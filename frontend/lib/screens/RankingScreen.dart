@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../models/EventoDTO.dart';
 import '../models/RankingDTO.dart';
 import '../models/VotacionDTO.dart';
 import '../services/RankingService.dart';
@@ -9,14 +10,14 @@ import '../models/proyecto_feedback_dto.dart';
 import '../services/session_manager.dart';
 
 class RankingScreen extends StatefulWidget {
-  final int idEvento;
-  final String nombreEvento;
+  final int? idEvento;
+  final String? nombreEvento;
   final String? rolUsuario;
 
   const RankingScreen({
     super.key,
-    required this.idEvento,
-    required this.nombreEvento,
+    this.idEvento,
+    this.nombreEvento,
     this.rolUsuario,
   });
 
@@ -36,15 +37,31 @@ class _RankingScreenState extends State<RankingScreen> {
   List<Map<String, dynamic>> _ganadoresManuales = [];
   bool _tieneGanadoresManuales = false;
 
+  List<EventoDTO> _eventos = [];
+  EventoDTO? _eventoSeleccionado;
+
   @override
   void initState() {
     super.initState();
-    _cargarVotaciones();
+    if (widget.idEvento != null) {
+      _cargarVotaciones(widget.idEvento!);
+    } else {
+      _cargarEventos();
+    }
   }
 
-  void _cargarVotaciones() async {
+  void _cargarEventos() async {
     try {
-      final votaciones = await _rankingService.obtenerVotacionesPorEvento(widget.idEvento);
+      final eventos = await _rankingService.obtenerEventos();
+      if (mounted) setState(() => _eventos = eventos);
+    } catch (e) {
+      debugPrint('Error cargando eventos: $e');
+    }
+  }
+
+  void _cargarVotaciones(int idEvento) async {
+    try {
+      final votaciones = await _rankingService.obtenerVotacionesPorEvento(idEvento);
       if (mounted) {
         setState(() {
           _votaciones = votaciones.cast<VotacionDTO>();
@@ -427,11 +444,29 @@ class _RankingScreenState extends State<RankingScreen> {
       ),
       child: Column(
         children: [
-          Text(
-            'Evento: ${widget.nombreEvento}',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent),
-            textAlign: TextAlign.center,
-          ),
+          if (widget.idEvento == null) ...[
+            DropdownButtonFormField<EventoDTO>(
+              decoration: const InputDecoration(labelText: 'Evento', border: InputBorder.none),
+              value: _eventoSeleccionado,
+              hint: _eventos.isEmpty ? const Text('Cargando eventos...') : const Text('Elige un evento'),
+              items: _eventos.map((e) => DropdownMenuItem(value: e, child: Text(e.nombre))).toList(),
+              onChanged: (evento) {
+                setState(() {
+                  _eventoSeleccionado = evento;
+                  _votaciones = [];
+                  _votacionSeleccionada = null;
+                  _tipoRankingSeleccionado = null;
+                  _rankingFuture = null;
+                });
+                if (evento != null) _cargarVotaciones(evento.id);
+              },
+            ),
+          ] else
+            Text(
+              'Evento: ${widget.nombreEvento}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent),
+              textAlign: TextAlign.center,
+            ),
           const Divider(),
           DropdownButtonFormField<int>(
             decoration: const InputDecoration(labelText: 'Categoria', border: InputBorder.none),
