@@ -1,856 +1,719 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../models/EventoDTO.dart';
 import '../models/RankingDTO.dart';
 import '../models/VotacionDTO.dart';
 import '../services/RankingService.dart';
-import '../services/proyecto_service.dart';
-import '../services/ganador_manual_service.dart';
-import '../models/proyecto_feedback_dto.dart';
-import '../services/session_manager.dart';
+import '../widgets/app_sidebar.dart';
 
 class RankingScreen extends StatefulWidget {
-  final int idEvento;
-  final String nombreEvento;
+  final int? idEvento;
+  final String? nombreEvento;
   final String? rolUsuario;
 
-  const RankingScreen({
-    super.key,
-    required this.idEvento,
-    required this.nombreEvento,
-    this.rolUsuario,
-  });
+  const RankingScreen({super.key, this.idEvento, this.nombreEvento, this.rolUsuario});
 
   @override
   State<RankingScreen> createState() => _RankingScreenState();
 }
 
-class _RankingScreenState extends State<RankingScreen> {
+class _RankingScreenState extends State<RankingScreen> with TickerProviderStateMixin {
   final RankingService _rankingService = RankingService();
-  final GanadorManualService _ganadorManualService = GanadorManualService();
+
+  List<EventoDTO> _eventos = [];
+  int? _eventoId;
+  String? _eventoNombre;
 
   List<VotacionDTO> _votaciones = [];
-  int? _votacionSeleccionada;
-  String? _tipoRankingSeleccionado;
-  Future<List<RankingDTO>>? _rankingFuture;
+  VotacionDTO? _votacionSeleccionada;
+  String? _tipoRanking;
 
-  List<Map<String, dynamic>> _ganadoresManuales = [];
-  bool _tieneGanadoresManuales = false;
+  bool _isLoading = false;
+  List<RankingDTO>? _rankingData;
+
+  late AnimationController _bgController;    // fondo animado (loop)
+  late AnimationController _staggerController; // entrada de filas (one-shot)
 
   @override
   void initState() {
     super.initState();
-    _cargarVotaciones();
-  }
 
-  void _cargarVotaciones() async {
-    try {
-      final votaciones = await _rankingService.obtenerVotacionesPorEvento(widget.idEvento);
-      if (mounted) {
-        setState(() {
-          _votaciones = votaciones.cast<VotacionDTO>();
-        });
-      }
-    } catch (e) {
-      debugPrint("Error cargando votaciones: $e");
+    _bgController = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
+    _staggerController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+
+    if (widget.idEvento != null) {
+      _eventoId = widget.idEvento;
+      _eventoNombre = widget.nombreEvento;
+      _cargarVotaciones(widget.idEvento!);
+    } else {
+      _cargarEventos();
     }
-  }
-
-  void _alSeleccionarVotacion(int? idVotacion) {
-    setState(() {
-      _votacionSeleccionada = idVotacion;
-      _tipoRankingSeleccionado = null;
-      _rankingFuture = null;
-      _ganadoresManuales = [];
-      _tieneGanadoresManuales = false;
-    });
-    if (idVotacion != null) {
-      _cargarGanadoresManuales(idVotacion);
-    }
-  }
-
-  void _alSeleccionarTipoRanking(String? tipo) {
-    setState(() {
-      _tipoRankingSeleccionado = tipo;
-      if (_votacionSeleccionada != null && tipo != null) {
-        _rankingFuture = _rankingService.obtenerRanking(_votacionSeleccionada!, tipo);
-      }
-    });
-  }
-
-  Future<void> _cargarGanadoresManuales(int idVotacion) async {
-    try {
-      final tiene = await _ganadorManualService.tieneGanadoresManuales(idVotacion);
-      final ganadores = await _ganadorManualService.obtenerGanadoresManuales(idVotacion);
-      if (mounted) {
-        setState(() {
-          _tieneGanadoresManuales = tiene;
-          _ganadoresManuales = ganadores;
-        });
-      }
-    } catch (e) {
-      debugPrint("Error cargando ganadores manuales: $e");
-    }
-  }
-
-  bool get _puedeAsignarGanadores {
-    final rol = widget.rolUsuario?.toUpperCase();
-    return rol == 'ORGANIZADOR' || rol == 'JURADO';
-  }
-
-  void _mostrarDialogoAsignarGanador(List<RankingDTO> ranking) {
-    int? idProyectoSeleccionado;
-    int posicion = 1;
-    final justificacionController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) => AlertDialog(
-          title: const Text('Asignar Ganador Manual'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<int>(
-                decoration: const InputDecoration(labelText: 'Proyecto ganador'),
-                value: idProyectoSeleccionado,
-                items: ranking.map((r) => DropdownMenuItem(
-                  value: r.idProyecto,
-                  child: Text(r.tituloProyecto),
-                )).toList(),
-                onChanged: (val) => setStateDialog(() => idProyectoSeleccionado = val),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                initialValue: '1',
-                decoration: const InputDecoration(labelText: 'Posicion (1 = primer lugar)'),
-                keyboardType: TextInputType.number,
-                onChanged: (val) => posicion = int.tryParse(val) ?? 1,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: justificacionController,
-                decoration: const InputDecoration(labelText: 'Justificacion (opcional)'),
-                maxLines: 2,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: idProyectoSeleccionado == null ? null : () async {
-                try {
-                  await _ganadorManualService.asignarGanador(
-                    _votacionSeleccionada!,
-                    idProyectoSeleccionado!,
-                    posicion,
-                    justificacionController.text,
-                  );
-                  if (mounted) {
-                    Navigator.pop(ctx);
-                    _cargarGanadoresManuales(_votacionSeleccionada!);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Ganador asignado correctamente'),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                    );
-                  }
-                }
-              },
-              child: const Text('Asignar'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _confirmarRevertir() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Revertir a automatico'),
-        content: const Text('Se eliminaran todos los ganadores manuales y se volvera al ranking automatico. Estas seguro?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () async {
-              try {
-                await _ganadorManualService.revertirAAutomatico(_votacionSeleccionada!);
-                if (mounted) {
-                  Navigator.pop(ctx);
-                  _cargarGanadoresManuales(_votacionSeleccionada!);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Revertido al ranking automatico'),
-                      backgroundColor: Colors.orange,
-                    ),
-                  );
-                }
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                  );
-                }
-              }
-            },
-            child: const Text('Revertir'),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: const Text('Votify Analytics',
-            style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
-        centerTitle: true,
-        backgroundColor: Colors.white.withOpacity(0.5),
-        elevation: 0,
-        flexibleSpace: ClipRRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(color: Colors.transparent),
-          ),
-        ),
-      ),
-      body: Stack(
-        children: [
-          _buildBackgroundDecor(),
-          SafeArea(
-            child: Column(
-              children: [
-                _buildFiltersCard(),
-                // Panel de ganadores manuales
-                if (_tieneGanadoresManuales && _ganadoresManuales.isNotEmpty)
-                  _buildGanadoresManualesPanel(),
-                Expanded(
-                  child: _rankingFuture == null
-                      ? const Center(
-                          child: Text(
-                            'Selecciona la categoria\ny el tipo de ranking',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.black45, fontSize: 16),
-                          ),
-                        )
-                      : FutureBuilder<List<RankingDTO>>(
-                          future: _rankingFuture,
-                          builder: (context, snapshot) {
-                            if (snapshot.connectionState == ConnectionState.waiting) {
-                              return const Center(child: CircularProgressIndicator(color: Colors.black54));
-                            }
-                            if (snapshot.hasError) {
-                              return const Center(child: Text('Error al conectar con el backend'));
-                            }
-                            if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                              return const Center(child: Text('No hay datos disponibles para esta votacion'));
-                            }
-
-                            final ranking = snapshot.data!;
-                            final votacionActiva = _votaciones.firstWhere(
-                              (v) => v.id == _votacionSeleccionada,
-                              orElse: () => VotacionDTO(
-                                id: 0, nombre: '', votacionPopular: false,
-                                votacionExperta: false, tipoMecanica: ''),
-                            );
-                            final double totalPuntos = ranking.fold(
-                                0.0, (sum, item) => sum + item.puntuacionTotal);
-
-                            return Column(
-                              children: [
-                                // Botones de accion para ORGANIZADOR/JURADO
-                                if (_puedeAsignarGanadores)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: ElevatedButton.icon(
-                                            onPressed: () => _mostrarDialogoAsignarGanador(ranking),
-                                            icon: const Icon(Icons.emoji_events, size: 18),
-                                            label: const Text('Asignar Ganador'),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.amber,
-                                              foregroundColor: Colors.black87,
-                                            ),
-                                          ),
-                                        ),
-                                        if (_tieneGanadoresManuales) ...[
-                                          const SizedBox(width: 8),
-                                          ElevatedButton.icon(
-                                            onPressed: _confirmarRevertir,
-                                            icon: const Icon(Icons.undo, size: 18),
-                                            label: const Text('Revertir'),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.red,
-                                              foregroundColor: Colors.white,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                Expanded(
-                                  child: ListView.builder(
-                                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                                    itemCount: ranking.length,
-                                    itemBuilder: (context, index) {
-                                      // Verificar si este proyecto tiene ganador manual asignado
-                                      final ganadorManual = _ganadoresManuales.where(
-                                        (g) => g['idProyecto'] == ranking[index].idProyecto,
-                                      ).toList();
-                                      final bool esGanadorManual = ganadorManual.isNotEmpty;
-
-                                      return _ProjectCard(
-                                        proyecto: ranking[index],
-                                        index: index,
-                                        votacion: votacionActiva,
-                                        totalPuntos: totalPuntos,
-                                        filtro: _tipoRankingSeleccionado,
-                                        esGanadorManual: esGanadorManual,
-                                        posicionManual: esGanadorManual
-                                            ? ganadorManual.first['posicion']
-                                            : null,
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+  void dispose() {
+    _bgController.dispose();
+    _staggerController.dispose();
+    super.dispose();
   }
 
-  Widget _buildGanadoresManualesPanel() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.amber.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.withOpacity(0.5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.emoji_events, color: Colors.amber, size: 16),
-              SizedBox(width: 6),
-              Text(
-                'Ganadores asignados manualmente',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ..._ganadoresManuales.map((g) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              children: [
-                Container(
-                  width: 22, height: 22,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: Colors.amber, shape: BoxShape.circle),
-                  child: Text(
-                    '${g['posicion']}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    g['nombreProyecto'] ?? 'Proyecto',
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                ),
-                if (_puedeAsignarGanadores)
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 16, color: Colors.red),
-                    onPressed: () async {
-                      await _ganadorManualService.eliminarGanador(g['id']);
-                      _cargarGanadoresManuales(_votacionSeleccionada!);
-                    },
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-              ],
-            ),
-          )).toList(),
-        ],
-      ),
-    );
+  void _cargarEventos() async {
+    try {
+      final e = await _rankingService.obtenerEventos();
+      if (mounted) setState(() => _eventos = e);
+    } catch (_) {}
   }
 
-  Widget _buildFiltersCard() {
-    VotacionDTO? votacionActiva;
-    if (_votacionSeleccionada != null) {
-      votacionActiva = _votaciones.firstWhere(
-        (v) => v.id == _votacionSeleccionada,
-        orElse: () => VotacionDTO(
-            id: 0, nombre: '', votacionPopular: false,
-            votacionExperta: false, tipoMecanica: ''),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      margin: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.6),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.8)),
-      ),
-      child: Column(
-        children: [
-          Text(
-            'Evento: ${widget.nombreEvento}',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent),
-            textAlign: TextAlign.center,
-          ),
-          const Divider(),
-          DropdownButtonFormField<int>(
-            decoration: const InputDecoration(labelText: 'Categoria', border: InputBorder.none),
-            value: _votaciones.any((v) => v.id == _votacionSeleccionada) ? _votacionSeleccionada : null,
-            hint: _votaciones.isEmpty ? const Text("Cargando categorias...") : const Text("Elige la categoria"),
-            items: _votaciones.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nombre))).toList(),
-            onChanged: _alSeleccionarVotacion,
-          ),
-          if (votacionActiva != null && (votacionActiva.votacionPopular || votacionActiva.votacionExperta)) ...[
-            const Divider(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Tipo de Ranking:',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black54)),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (votacionActiva.votacionPopular)
-                          _buildRankingTab('POPULAR', 'Publico', _tipoRankingSeleccionado == 'POPULAR'),
-                        if (votacionActiva.votacionExperta)
-                          _buildRankingTab('EXPERTA', 'Jurado', _tipoRankingSeleccionado == 'EXPERTA'),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            )
-          ]
-        ],
-      ),
-    );
+  void _cargarVotaciones(int idEvento) async {
+    setState(() { _votaciones = []; _votacionSeleccionada = null; _tipoRanking = null; _rankingData = null; });
+    try {
+      final v = await _rankingService.obtenerVotacionesPorEvento(idEvento);
+      if (mounted) setState(() => _votaciones = v);
+    } catch (_) {}
   }
 
-  Widget _buildRankingTab(String value, String title, bool isSelected) {
-    return InkWell(
-      onTap: () => _alSeleccionarTipoRanking(value),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: isSelected
-              ? [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 4)]
-              : [],
-        ),
-        child: Text(
-          title,
-          style: TextStyle(
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? Colors.blueAccent : Colors.black54,
-            fontSize: 13,
-          ),
-        ),
-      ),
-    );
+  void _seleccionarVotacion(VotacionDTO v) {
+    String? tipo;
+    if (v.votacionPopular && !v.votacionExperta) tipo = 'POPULAR';
+    else if (v.votacionExperta && !v.votacionPopular) tipo = 'EXPERTA';
+    setState(() { _votacionSeleccionada = v; _tipoRanking = tipo; _rankingData = null; });
+    if (tipo != null) _cargarRanking(v.id, tipo);
   }
 
-  Widget _buildBackgroundDecor() {
-    return Stack(
-      children: [
-        Positioned(
-          top: 100, left: -50,
-          child: Container(
-            width: 200, height: 200,
-            decoration: BoxDecoration(
-              color: Colors.blueAccent.withOpacity(0.1), shape: BoxShape.circle),
-          ),
-        ),
-        Positioned(
-          bottom: 50, right: -50,
-          child: Container(
-            width: 250, height: 250,
-            decoration: BoxDecoration(
-              color: Colors.purpleAccent.withOpacity(0.05), shape: BoxShape.circle),
-          ),
-        ),
-      ],
-    );
+  void _seleccionarTipo(String tipo) {
+    if (_votacionSeleccionada == null) return;
+    setState(() { _tipoRanking = tipo; _rankingData = null; });
+    _cargarRanking(_votacionSeleccionada!.id, tipo);
   }
-}
 
-class _ProjectCard extends StatefulWidget {
-  final RankingDTO proyecto;
-  final int index;
-  final VotacionDTO votacion;
-  final double totalPuntos;
-  final String? filtro;
-  final bool esGanadorManual;
-  final int? posicionManual;
-
-  const _ProjectCard({
-    required this.proyecto,
-    required this.index,
-    required this.votacion,
-    required this.totalPuntos,
-    this.filtro,
-    this.esGanadorManual = false,
-    this.posicionManual,
-  });
-
-  @override
-  State<_ProjectCard> createState() => _ProjectCardState();
-}
-
-class _ProjectCardState extends State<_ProjectCard> {
-  bool _isExpanded = false;
-  bool _isLoading = false;
-  ProyectoFeedbackDTO? _feedback;
-  final ProyectoService _proyectoService = ProyectoService();
-
-  Future<void> _fetchFeedback() async {
-    if (_feedback != null) return;
+  Future<void> _cargarRanking(int idVotacion, String tipo) async {
     setState(() => _isLoading = true);
     try {
-      final list = await _proyectoService.obtenerFeedbackProyecto(
-          widget.proyecto.idProyecto, filtro: widget.filtro);
-      if (list.isNotEmpty) {
-        final feedbackParaVotacion =
-            list.where((f) => f.idVotacion == widget.votacion.id).toList();
-        if (feedbackParaVotacion.isNotEmpty) {
-          setState(() => _feedback = feedbackParaVotacion.first);
-        }
-      }
-    } catch (e) {
-      debugPrint('Error fetching feedback: $e');
-    } finally {
+      final data = await _rankingService.obtenerRanking(idVotacion, tipo);
+      if (!mounted) return;
+      setState(() { _rankingData = data; _isLoading = false; });
+      _staggerController.forward(from: 0.0);
+    } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget trailingWidget;
-    if (widget.votacion.tipoMecanica.toUpperCase() == 'RANKING') {
-      trailingWidget = Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+    return Scaffold(
+      body: Stack(
         children: [
-          Text('${widget.index + 1}°',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
-          const Text('Puesto', style: TextStyle(fontSize: 12, color: Colors.black54)),
-        ],
-      );
-    } else if (widget.votacion.tipoMecanica.toUpperCase() == 'REPARTO') {
-      trailingWidget = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(widget.proyecto.puntuacionTotal.toStringAsFixed(0),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          Text(' / ${widget.totalPuntos.toStringAsFixed(0)} pts',
-              style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        ],
-      );
-    } else {
-      trailingWidget = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(widget.proyecto.puntuacionTotal.toStringAsFixed(1).replaceAll('.0', ''),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const Text(' pts', style: TextStyle(fontSize: 12, color: Colors.black54)),
-        ],
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              // Badge dorado si es ganador manual
-              color: widget.esGanadorManual
-                  ? Colors.amber.withOpacity(0.15)
-                  : Colors.white.withOpacity(0.6),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: widget.esGanadorManual
-                    ? Colors.amber.withOpacity(0.6)
-                    : Colors.white.withOpacity(0.8),
-                width: widget.esGanadorManual ? 2 : 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10, offset: const Offset(0, 5)),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          _buildAnimatedBackground(),
+          SafeArea(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    // Numero de posicion o trofeo si es ganador manual
-                    if (widget.esGanadorManual)
-                      Container(
-                        width: 32, height: 32,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          color: Colors.amber, shape: BoxShape.circle),
-                        child: Text(
-                          '${widget.posicionManual}',
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                      )
-                    else
-                      Text('${widget.index + 1}',
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w300)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(widget.proyecto.tituloProyecto,
-                                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                              ),
-                              if (widget.esGanadorManual)
-                                const Padding(
-                                  padding: EdgeInsets.only(left: 4),
-                                  child: Tooltip(
-                                    message: 'Ganador asignado manualmente',
-                                    child: Icon(Icons.emoji_events, color: Colors.amber, size: 18),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withOpacity(0.08),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              widget.votacion.nombre,
-                              style: const TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    trailingWidget,
-                  ],
+                AppSidebar(
+                  activePage: 'rankings',
+                  isDark: true,
+                  onDashboard: () => Navigator.pop(context),
+                  onRankings: () {},
                 ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () {
-                    setState(() => _isExpanded = !_isExpanded);
-                    if (_isExpanded) _fetchFeedback();
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        _isExpanded ? 'Ocultar analiticas' : 'Ver analiticas de rendimiento',
-                        style: const TextStyle(
-                            color: Colors.blueAccent, fontWeight: FontWeight.w600, fontSize: 13),
-                      ),
-                      Icon(
-                        _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                        color: Colors.blueAccent, size: 18,
-                      ),
-                    ],
-                  ),
-                ),
-                if (_isExpanded) ...[
-                  const SizedBox(height: 12),
-                  const Divider(color: Colors.black12),
-                  const SizedBox(height: 12),
-                  if (_isLoading)
-                    const Center(child: CircularProgressIndicator(color: Colors.blueAccent, strokeWidth: 2))
-                  else if (_feedback == null || _feedback!.puntuacionTotal == null)
-                    const Center(
-                      child: Text(
-                        "Aun no hay feedback disponible para este proyecto",
-                        style: TextStyle(color: Colors.black54, fontSize: 14, fontStyle: FontStyle.italic),
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  else
-                    _buildFeedbackDetails(),
-                ],
+                Expanded(child: _buildMain()),
+                _buildRightPanel(),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildFeedbackDetails() {
-    Widget statsHeader = Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _buildStatBadge(Icons.people, '${_feedback!.totalVotantes ?? 0}', 'Votantes'),
-          if (widget.votacion.tipoMecanica.toUpperCase() == 'REPARTO' ||
-              widget.votacion.tipoMecanica.toUpperCase() == 'RANKING')
-            _buildStatBadge(
-              Icons.analytics,
-              '${(_feedback!.totalVotantes != null && _feedback!.totalVotantes! > 0) ? ((_feedback!.puntuacionTotal ?? 0) / _feedback!.totalVotantes!).toStringAsFixed(1) : "0.0"}',
-              'Media/Voto',
-            ),
-        ],
-      ),
-    );
+  // ─── Fondo animado oscuro con blobs flotantes ─────────────────────────────
 
-    if (widget.votacion.tipoMecanica.toUpperCase() == 'MULTICRITERIO' &&
-        _feedback!.desgloseCriterios.isNotEmpty) {
-      return Column(
+  Widget _buildAnimatedBackground() {
+    return AnimatedBuilder(
+      animation: _bgController,
+      builder: (_, __) {
+        final t = _bgController.value * 2 * math.pi;
+        // Blobs con frecuencias distintas para más caos orgánico
+        final y1 = math.sin(t * 1.0) * 90;
+        final x1 = math.cos(t * 0.7) * 75;
+        final y2 = math.cos(t * 1.3 + math.pi) * 100;
+        final x2 = math.sin(t * 0.9 + math.pi) * 80;
+        final y3 = math.sin(t * 0.8 + math.pi / 2) * 70;
+        final x3 = math.cos(t * 1.1 + math.pi / 3) * 60;
+        final y4 = math.cos(t * 1.5 + math.pi / 4) * 55;
+        final x4 = math.sin(t * 0.6 + math.pi / 6) * 65;
+
+        return Stack(
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF1C0900), Color(0xFF080200), Color(0xFF1A0500)],
+                  stops: [0.0, 0.5, 1.0],
+                ),
+              ),
+            ),
+            // Blob naranja grande — superior izquierda
+            Positioned(
+              top: -120 + y1, left: -100 + x1,
+              child: Container(
+                width: 580, height: 580,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [
+                    const Color(0xFFF97316).withOpacity(0.32),
+                    const Color(0xFFF97316).withOpacity(0.0),
+                  ]),
+                ),
+              ),
+            ),
+            // Blob rojo — inferior derecha
+            Positioned(
+              bottom: -100 + y2, right: -80 + x2,
+              child: Container(
+                width: 500, height: 500,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [
+                    const Color(0xFFDC2626).withOpacity(0.26),
+                    const Color(0xFFDC2626).withOpacity(0.0),
+                  ]),
+                ),
+              ),
+            ),
+            // Blob ámbar — centro
+            Positioned(
+              top: 180 + y3, right: 180 + x3,
+              child: Container(
+                width: 340, height: 340,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [
+                    const Color(0xFFFBBF24).withOpacity(0.18),
+                    const Color(0xFFFBBF24).withOpacity(0.0),
+                  ]),
+                ),
+              ),
+            ),
+            // Blob dorado pequeño — superior derecha
+            Positioned(
+              top: 60 + y4, right: -40 + x4,
+              child: Container(
+                width: 220, height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [
+                    const Color(0xFFFFD700).withOpacity(0.14),
+                    const Color(0xFFFFD700).withOpacity(0.0),
+                  ]),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // ─── Contenido principal ──────────────────────────────────────────────────
+
+  Widget _buildMain() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 24),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          statsHeader,
-          ..._feedback!.desgloseCriterios.map((crit) {
-            bool isBest = _feedback!.mejorCriterio != null && crit.nombre == _feedback!.mejorCriterio;
-            bool isWorst = _feedback!.peorCriterio != null && crit.nombre == _feedback!.peorCriterio && !isBest;
-            Color barColor = isBest ? Colors.green : (isWorst ? Colors.redAccent : Colors.blueAccent);
+          Text('Rankings',
+              style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w800, color: Colors.white,
+                  shadows: [Shadow(color: Colors.black.withOpacity(0.3), blurRadius: 10)])),
+          const SizedBox(height: 4),
+          Text(_eventoNombre ?? 'Selecciona un evento',
+              style: GoogleFonts.inter(fontSize: 14, color: Colors.white.withOpacity(0.5), fontWeight: FontWeight.w500)),
+          const SizedBox(height: 28),
+          Expanded(child: _buildTableArea()),
+        ],
+      ),
+    );
+  }
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8.0),
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      crit.nombre,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: (isBest || isWorst) ? FontWeight.bold : FontWeight.w500,
-                        color: (isBest || isWorst) ? barColor : Colors.black87,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: (crit.notaMedia / 10).clamp(0.0, 1.0),
-                        backgroundColor: Colors.black12,
-                        valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                        minHeight: 6,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${crit.notaMedia.toStringAsFixed(1)}/10',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: (isBest || isWorst) ? barColor : Colors.black54,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-        ],
-      );
-    } else {
-      return Column(
-        children: [
-          statsHeader,
-          Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.blueAccent.withOpacity(0.05),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                children: [
-                  const Text('Total Acumulado', style: TextStyle(fontSize: 12, color: Colors.black54)),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${_feedback!.puntuacionTotal?.toStringAsFixed(1).replaceAll('.0', '')} Puntos',
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold, color: Colors.blueAccent),
-                  ),
-                ],
-              ),
-            ),
+  Widget _buildTableArea() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2));
+    }
+    if (_rankingData == null) {
+      return Center(
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AnimatedBuilder(
+            animation: _bgController,
+            builder: (_, __) {
+              final t = _bgController.value;
+              final angle = t * 2 * math.pi;
+              return ShaderMask(
+                shaderCallback: (bounds) => LinearGradient(
+                  colors: const [Color(0xFFFFD700), Color(0xFFFFA040), Color(0xFFFFD700)],
+                  stops: const [0.0, 0.5, 1.0],
+                  begin: Alignment(math.cos(angle), math.sin(angle)),
+                  end: Alignment(math.cos(angle + math.pi), math.sin(angle + math.pi)),
+                ).createShader(bounds),
+                child: const Icon(Icons.emoji_events_rounded, size: 68, color: Colors.white),
+              );
+            },
           ),
-        ],
+          const SizedBox(height: 20),
+          Text(
+            _eventoId == null ? 'Elige un evento\ny una votación' : 'Elige una votación\npara ver el ranking',
+            style: GoogleFonts.inter(fontSize: 16, color: Colors.white.withOpacity(0.35), fontWeight: FontWeight.w500, height: 1.6),
+            textAlign: TextAlign.center,
+          ),
+        ]),
       );
+    }
+    if (_rankingData!.isEmpty) {
+      return Center(child: Text('Sin datos para esta votación',
+          style: GoogleFonts.inter(fontSize: 15, color: Colors.white.withOpacity(0.45))));
+    }
+    return _buildGlassTable(_rankingData!);
+  }
+
+  Widget _buildGlassTable(List<RankingDTO> ranking) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          margin: const EdgeInsets.only(right: 24),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.06),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.5),
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(28, 22, 28, 16),
+                child: Row(
+                  children: [
+                    SizedBox(width: 52, child: Text('Pos.', style: _headerStyle)),
+                    Expanded(child: Text('Proyecto', style: _headerStyle)),
+                    Text('Puntos', style: _headerStyle),
+                  ],
+                ),
+              ),
+              Divider(color: Colors.white.withOpacity(0.1), height: 1),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  itemCount: ranking.length,
+                  separatorBuilder: (_, __) => Divider(color: Colors.white.withOpacity(0.06), height: 1),
+                  itemBuilder: (_, i) => _buildAnimatedRow(ranking[i], i, ranking.length),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  TextStyle get _headerStyle => GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w800,
+      color: Colors.white.withOpacity(0.4), letterSpacing: 1.2);
+
+  Widget _buildAnimatedRow(RankingDTO entry, int index, int total) {
+    final span = total > 1 ? 0.65 / total : 0.65;
+    final start = (index * span).clamp(0.0, 0.8);
+    final end = (start + 0.4).clamp(0.0, 1.0);
+
+    final slide = Tween<Offset>(begin: const Offset(-0.5, 0), end: Offset.zero).animate(
+      CurvedAnimation(parent: _staggerController, curve: Interval(start, end, curve: Curves.easeOutCubic)),
+    );
+    final fade = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _staggerController, curve: Interval(start, end, curve: Curves.easeOut)),
+    );
+
+    return SlideTransition(
+      position: slide,
+      child: FadeTransition(opacity: fade, child: _buildRow(entry, index)),
+    );
+  }
+
+  Widget _buildRow(RankingDTO entry, int index) {
+    if (index == 0) return _buildMedalRow(entry, 0, const Color(0xFFFFD700), const Color(0xFFFFF8DC), '🥇');
+    if (index == 1) return _buildMedalRow(entry, 1, const Color(0xFFB0BEC5), const Color(0xFFF5F5F5), '🥈');
+    if (index == 2) return _buildMedalRow(entry, 2, const Color(0xFFCD7F32), const Color(0xFFFFE0B2), '🥉');
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+      child: Row(
+        children: [
+          SizedBox(width: 52, child: Text('${index + 1}',
+              style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white.withOpacity(0.35)))),
+          Expanded(child: Text(entry.tituloProyecto,
+              style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.white.withOpacity(0.8)),
+              overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: 16),
+          Text(entry.puntuacionTotal.toStringAsFixed(1),
+              style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white.withOpacity(0.5))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMedalRow(RankingDTO entry, int index, Color medalColor, Color glowColor, String emoji) {
+    return AnimatedBuilder(
+      animation: _bgController,
+      builder: (_, __) {
+        final pulse = 0.5 + math.sin(_bgController.value * 2 * math.pi * 1.5) * 0.5;
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                medalColor.withOpacity(0.18 + pulse * 0.08),
+                medalColor.withOpacity(0.06),
+                Colors.transparent,
+              ],
+            ),
+            border: Border.all(color: medalColor.withOpacity(0.25 + pulse * 0.1), width: 1),
+            boxShadow: [BoxShadow(color: medalColor.withOpacity(0.12 + pulse * 0.08), blurRadius: 16, spreadRadius: 0)],
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Row(
+            children: [
+              SizedBox(width: 44, child: Text(emoji, style: const TextStyle(fontSize: 24))),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(entry.tituloProyecto,
+                      style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700,
+                          color: Colors.white, shadows: [Shadow(color: medalColor.withOpacity(0.6), blurRadius: 8)]),
+                      overflow: TextOverflow.ellipsis),
+                ]),
+              ),
+              const SizedBox(width: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: medalColor.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(color: medalColor.withOpacity(0.4 + pulse * 0.15)),
+                  boxShadow: [BoxShadow(color: medalColor.withOpacity(0.15 + pulse * 0.1), blurRadius: 10)],
+                ),
+                child: Text(entry.puntuacionTotal.toStringAsFixed(1),
+                    style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800,
+                        color: medalColor, shadows: [Shadow(color: medalColor.withOpacity(0.6), blurRadius: 6)])),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ─── Panel derecho ────────────────────────────────────────────────────────
+
+  Widget _buildRightPanel() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          width: 260,
+          margin: const EdgeInsets.only(top: 24, right: 24, bottom: 24),
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(0.55),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.5),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Filtros', style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+              const SizedBox(height: 4),
+              Text('Selecciona evento y votación', style: GoogleFonts.inter(fontSize: 11, color: Colors.white.withOpacity(0.35))),
+              const SizedBox(height: 26),
+
+              if (widget.idEvento == null) ...[
+                _label('EVENTO'),
+                const SizedBox(height: 8),
+                _GlassDropdown(
+                  value: _eventoId != null ? _eventos.where((e) => e.id == _eventoId).map((e) => e.nombre).firstOrNull : null,
+                  hint: 'Elige un evento...',
+                  items: _eventos.map((e) => e.nombre).toList(),
+                  onSelect: (nombre) {
+                    final ev = _eventos.firstWhere((e) => e.nombre == nombre);
+                    setState(() { _eventoId = ev.id; _eventoNombre = ev.nombre; });
+                    _cargarVotaciones(ev.id);
+                  },
+                ),
+                const SizedBox(height: 18),
+              ] else ...[
+                _label('EVENTO'),
+                const SizedBox(height: 8),
+                _fixedChip(_eventoNombre ?? ''),
+                const SizedBox(height: 18),
+              ],
+
+              _label('VOTACIÓN'),
+              const SizedBox(height: 8),
+              _GlassDropdown(
+                value: _votacionSeleccionada?.nombre,
+                hint: _eventoId == null ? 'Primero elige evento' : 'Elige votación...',
+                items: _votaciones.map((v) => v.nombre).toList(),
+                enabled: _eventoId != null && _votaciones.isNotEmpty,
+                onSelect: (nombre) => _seleccionarVotacion(_votaciones.firstWhere((v) => v.nombre == nombre)),
+              ),
+
+              if (_votacionSeleccionada != null &&
+                  _votacionSeleccionada!.votacionPopular &&
+                  _votacionSeleccionada!.votacionExperta) ...[
+                const SizedBox(height: 18),
+                _label('TIPO DE RANKING'),
+                const SizedBox(height: 8),
+                Row(children: [
+                  _toggleBtn('POPULAR', 'Público'),
+                  const SizedBox(width: 8),
+                  _toggleBtn('EXPERTA', 'Jurado'),
+                ]),
+              ],
+
+              const Spacer(),
+
+              if (_rankingData != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.06),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withOpacity(0.08)),
+                      ),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        Text('Proyectos', style: GoogleFonts.inter(fontSize: 12, color: Colors.white.withOpacity(0.4))),
+                        Text('${_rankingData!.length}', style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 0),
+    child: Text(text, style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w800,
+        color: Colors.white.withOpacity(0.3), letterSpacing: 1.4)),
+  );
+
+  Widget _fixedChip(String value) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    decoration: BoxDecoration(
+      color: Colors.white.withOpacity(0.06),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Colors.white.withOpacity(0.08)),
+    ),
+    child: Text(value, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white), overflow: TextOverflow.ellipsis),
+  );
+
+  Widget _toggleBtn(String tipo, String label) {
+    final isActive = _tipoRanking == tipo;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _seleccionarTipo(tipo),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(
+            color: isActive ? Colors.white.withOpacity(0.12) : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: isActive ? Colors.white.withOpacity(0.25) : Colors.white.withOpacity(0.08)),
+          ),
+          child: Text(label, textAlign: TextAlign.center,
+              style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700,
+                  color: isActive ? Colors.white : Colors.white.withOpacity(0.35))),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Dropdown glass liquid minimalista ───────────────────────────────────────
+
+class _GlassDropdown extends StatefulWidget {
+  final String? value;
+  final String hint;
+  final List<String> items;
+  final void Function(String)? onSelect;
+  final bool enabled;
+
+  const _GlassDropdown({
+    required this.hint,
+    required this.items,
+    this.value,
+    this.onSelect,
+    this.enabled = true,
+  });
+
+  @override
+  State<_GlassDropdown> createState() => _GlassDropdownState();
+}
+
+class _GlassDropdownState extends State<_GlassDropdown> with SingleTickerProviderStateMixin {
+  bool _open = false;
+  late AnimationController _ctrl;
+  late Animation<double> _sizeFactor;
+  late Animation<double> _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+    _sizeFactor = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
+    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    if (!widget.enabled || widget.items.isEmpty) return;
+    if (_open) {
+      _ctrl.reverse().then((_) { if (mounted) setState(() => _open = false); });
+    } else {
+      setState(() => _open = true);
+      _ctrl.forward();
     }
   }
 
-  Widget _buildStatBadge(IconData icon, String value, String label) {
+  void _select(String item) {
+    _ctrl.reverse().then((_) { if (mounted) setState(() => _open = false); });
+    widget.onSelect?.call(item);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasValue = widget.value != null;
+    final canOpen = widget.enabled && widget.items.isNotEmpty;
+
     return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.blueAccent.withOpacity(0.1), shape: BoxShape.circle),
-          child: Icon(icon, size: 20, color: Colors.blueAccent),
+        GestureDetector(
+          onTap: _toggle,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                decoration: BoxDecoration(
+                  color: _open
+                      ? Colors.white.withOpacity(0.12)
+                      : Colors.white.withOpacity(hasValue ? 0.08 : 0.04),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _open
+                        ? Colors.white.withOpacity(0.2)
+                        : Colors.white.withOpacity(canOpen ? 0.1 : 0.04),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.value ?? widget.hint,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: hasValue ? FontWeight.w600 : FontWeight.w400,
+                          color: hasValue ? Colors.white : Colors.white.withOpacity(canOpen ? 0.4 : 0.2),
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 220),
+                      child: Icon(Icons.keyboard_arrow_down_rounded,
+                          color: Colors.white.withOpacity(canOpen ? 0.4 : 0.15), size: 18),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
-        Text(label, style: const TextStyle(fontSize: 10, color: Colors.black54)),
+
+        SizeTransition(
+          sizeFactor: _sizeFactor,
+          axisAlignment: -1,
+          child: FadeTransition(
+            opacity: _fade,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                  child: Container(
+                    constraints: const BoxConstraints(maxHeight: 200),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white.withOpacity(0.1)),
+                    ),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      itemCount: widget.items.length,
+                      separatorBuilder: (_, __) => Divider(color: Colors.white.withOpacity(0.06), height: 1),
+                      itemBuilder: (_, i) {
+                        final item = widget.items[i];
+                        final isSelected = item == widget.value;
+                        return GestureDetector(
+                          onTap: () => _select(item),
+                          child: Container(
+                            color: isSelected ? Colors.white.withOpacity(0.08) : Colors.transparent,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(item,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 13,
+                                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
+                                        color: isSelected ? Colors.white : Colors.white.withOpacity(0.7),
+                                      ),
+                                      overflow: TextOverflow.ellipsis),
+                                ),
+                                if (isSelected)
+                                  Icon(Icons.check_rounded, size: 14, color: Colors.white.withOpacity(0.6)),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
