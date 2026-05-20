@@ -1,6 +1,8 @@
 import 'dart:ui';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'edit_event_screen.dart';
 import 'proyectos_evento_screen.dart';
 import '../services/session_manager.dart';
@@ -23,7 +25,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   final _eventoService = EventoService();
   final _rankingService = RankingService();
   final _proyectoService = ProyectoService();
@@ -39,23 +41,41 @@ class _HomePageState extends State<HomePage> {
   final Map<int, String> _selectedTipoRanking = {};
   final Map<String, Future<List<RankingDTO>>?> _rankingFutures = {};
 
-  // Projects state (always visible, no toggle)
+  // Projects state
   final Map<int, List<dynamic>?> _proyectosPorEvento = {};
   final Set<int> _proyectosLoadingStarted = {};
   final Set<int> _rankingLoadingStarted = {};
 
-  // Invitaciones: IDs de eventos ya vistos/gestionados
+  // Invitaciones
   final Set<int> _acknowledgedInvitaciones = {};
+
+  // --- Animadores de Efecto WOW ---
+  late AnimationController _bgController;
+  late AnimationController _entranceController;
 
   @override
   void initState() {
     super.initState();
     _futureEventos = _eventoService.obtenerTodos();
+
+    // Controlador para animaciones continuas (Fondo, Logo, Avatar, Notificaciones)
+    _bgController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 15),
+    )..repeat();
+
+    // Controlador para la animación de entrada en cascada
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _bgController.dispose();
+    _entranceController.dispose();
     super.dispose();
   }
 
@@ -103,28 +123,24 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F4FA),
+      backgroundColor: const Color(0xFFF8FAFC),
       body: Stack(
         children: [
-          // Fondo Dinámico Apple Style
-          _buildDynamicBackground(),
+          // Fondo Dinámico en Movimiento (Liquid Gradients)
+          _buildAnimatedBackground(),
 
-          // Capa de Contenido
           SafeArea(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Barra de Navegación Lateral Estilo macOS
                 _buildSidebar(),
-
-                // Espacio del Dashboard Central + Derecho
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(right: 24.0, top: 24.0, bottom: 24.0),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Columna de Contenido Principal (Dashboard & Eventos)
+                        // Columna Central
                         Expanded(
                           flex: 7,
                           child: Column(
@@ -136,12 +152,11 @@ class _HomePageState extends State<HomePage> {
                                 child: FutureBuilder<List<EventoDTO>>(
                                   future: _futureEventos,
                                   builder: (context, snapshot) {
-                                    if (snapshot.hasError) {
-                                      return _buildErrorState(snapshot.error);
-                                    }
-                                    if (!snapshot.hasData) {
-                                      return _buildLoadingState();
-                                    }
+                                    if (snapshot.connectionState == ConnectionState.waiting) return _buildLoadingState();
+                                    if (snapshot.hasError) return _buildErrorState(snapshot.error);
+                                    if (!snapshot.hasData) return _buildLoadingState();
+                                    
+                                    _entranceController.forward(from: 0.0);
                                     return _buildDashboardContent(snapshot.data!);
                                   },
                                 ),
@@ -149,10 +164,8 @@ class _HomePageState extends State<HomePage> {
                             ],
                           ),
                         ),
-
                         const SizedBox(width: 24),
-
-                        // Columna Lateral Derecha (Perfil Rápido y Notificaciones)
+                        // Columna Lateral Derecha
                         Expanded(
                           flex: 3,
                           child: _buildRightPanel(),
@@ -169,50 +182,90 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // ─── Componentes de la UI Refinados ────────────────────────────────────────
+  // ─── WOW Effect: Fondo Flotante Matemático ───────────────────────────────
+  Widget _buildAnimatedBackground() {
+    return AnimatedBuilder(
+      animation: _bgController,
+      builder: (context, child) {
+        final time = _bgController.value * 2 * math.pi;
+        final floatY1 = math.sin(time) * 40;
+        final floatX1 = math.cos(time) * 30;
+        final floatY2 = math.cos(time + math.pi) * 50;
+        final floatX2 = math.sin(time + math.pi) * 40;
 
-  Widget _buildDynamicBackground() {
-    return Stack(
-      children: [
-        // Orbe Turquesa (Izquierda/Arriba)
-        Positioned(
-          top: -150, left: -100,
-          child: Container(
-            width: 650, height: 650,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFF2DD4BF).withOpacity(0.18),
+        return Stack(
+          children: [
+            Positioned(
+              top: -150 + floatY1, left: -100 + floatX1,
+              child: Transform.scale(
+                scale: 1.0 + (math.sin(time) * 0.1),
+                child: Container(
+                  width: 650, height: 650,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [const Color(0xFF2DD4BF).withOpacity(0.3), const Color(0xFF2DD4BF).withOpacity(0.0)]),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-        // Orbe Rosa/Magenta (Derecha/Abajo)
-        Positioned(
-          bottom: -100, right: -50,
-          child: Container(
-            width: 550, height: 550,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFFEC4899).withOpacity(0.15),
+            Positioned(
+              bottom: -100 + floatY2, right: -50 + floatX2,
+              child: Transform.scale(
+                scale: 1.0 + (math.cos(time) * 0.15),
+                child: Container(
+                  width: 550, height: 550,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [const Color(0xFFEC4899).withOpacity(0.25), const Color(0xFFEC4899).withOpacity(0.0)]),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-        // Orbe de apoyo (Morado suave para la transición en el medio)
-        Positioned(
-          top: 250, right: 300,
-          child: Container(
-            width: 320, height: 320,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: const Color(0xFF8B5CF6).withOpacity(0.08),
+            Positioned(
+              top: 250 + (math.sin(time + math.pi / 2) * 20), right: 300 + (math.cos(time + math.pi / 2) * 20),
+              child: Transform.scale(
+                scale: 1.0 + (math.sin(time * 1.5) * 0.05),
+                child: Container(
+                  width: 320, height: 320,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [const Color(0xFF8B5CF6).withOpacity(0.15), const Color(0xFF8B5CF6).withOpacity(0.0)]),
+                  ),
+                ),
+              ),
             ),
+            BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
+              child: Container(color: Colors.white.withOpacity(0.2)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // ─── WOW Effect: Logo Animado Rotatorio ────────────────────────────────────
+  Widget _buildAnimatedLogo() {
+    return AnimatedBuilder(
+      animation: _bgController,
+      builder: (context, child) {
+        final angle = _bgController.value * 2 * math.pi;
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: const [Color(0xFF2DD4BF), Color(0xFFEC4899)],
+              begin: Alignment(math.cos(angle), math.sin(angle)),
+              end: Alignment(math.cos(angle + math.pi), math.sin(angle + math.pi)),
+            ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(color: const Color(0xFFEC4899).withOpacity(0.4), blurRadius: 15, offset: const Offset(0, 4))
+            ],
           ),
-        ),
-        // Capa de desenfoque masivo (Frosted Glass base)
-        BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 60, sigmaY: 60),
-          child: Container(color: Colors.transparent),
-        ),
-      ],
+          child: const Icon(Icons.how_to_vote_rounded, color: Colors.white, size: 24),
+        );
+      },
     );
   }
 
@@ -221,47 +274,26 @@ class _HomePageState extends State<HomePage> {
       width: 96,
       margin: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.5),
+        color: Colors.white.withOpacity(0.6),
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white.withOpacity(0.8), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2DD4BF).withOpacity(0.04),
-            blurRadius: 30, offset: const Offset(0, 10),
-          )
-        ],
+        border: Border.all(color: Colors.white, width: 1.5),
+        boxShadow: [BoxShadow(color: const Color(0xFF2DD4BF).withOpacity(0.05), blurRadius: 30, offset: const Offset(0, 10))],
       ),
       child: Column(
         children: [
           const SizedBox(height: 28),
-          // Isotipo del App (Turquesa a Rosa)
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2DD4BF), Color(0xFFEC4899)],
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(Icons.how_to_vote_rounded, color: Colors.white, size: 24),
-          ),
+          _buildAnimatedLogo(), // Se inserta el logo con vida propia
           const SizedBox(height: 40),
-          
-          // Opciones con utilidad real
           _buildSidebarItem(Icons.dashboard_rounded, true, tooltip: 'Dashboard'),
           _buildSidebarItem(Icons.leaderboard_rounded, false, tooltip: 'Rankings Provisionales',
-            onTap: () => Navigator.push(context, PageRouteBuilder(
-              pageBuilder: (_, __, ___) => const RankingScreen(),
-              transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
-              transitionDuration: const Duration(milliseconds: 180),
-              reverseTransitionDuration: const Duration(milliseconds: 180),
-            ))),
+              onTap: () => Navigator.push(context, PageRouteBuilder(
+                    pageBuilder: (_, __, ___) => const RankingScreen(),
+                    transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
+                    transitionDuration: const Duration(milliseconds: 180),
+                    reverseTransitionDuration: const Duration(milliseconds: 180),
+                  ))),
           _buildSidebarItem(Icons.notifications_rounded, false, tooltip: 'Notificaciones'),
-          
           const Spacer(),
-          
-          // Cerrar Sesión
           _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444)),
           const SizedBox(height: 28),
         ],
@@ -271,29 +303,20 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildSidebarItem(IconData icon, bool isActive, {required String tooltip, Color? iconColor, VoidCallback? onTap}) {
     return Tooltip(
-      message: tooltip,
-      preferBelow: false,
+      message: tooltip, preferBelow: false,
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.all(12),
-        decoration: isActive 
-            ? BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))
-                ]
-              )
-            : null,
-        child: Icon(
-          icon,
-          color: isActive
-              ? const Color(0xFF111827)
-              : (iconColor ?? const Color(0xFF9CA3AF)),
-          size: 24
-        ),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          margin: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.all(12),
+          decoration: isActive
+              ? BoxDecoration(
+                  color: Colors.white, borderRadius: BorderRadius.circular(16),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 15, offset: const Offset(0, 4))],
+                )
+              : BoxDecoration(color: Colors.transparent, borderRadius: BorderRadius.circular(16)),
+          child: Icon(icon, color: isActive ? const Color(0xFF111827) : (iconColor ?? const Color(0xFF9CA3AF)), size: 24),
         ),
       ),
     );
@@ -306,28 +329,16 @@ class _HomePageState extends State<HomePage> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Dashboard', 
-              style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w800, color: const Color(0xFF111827))
-            ),
+            Text('Dashboard', style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
             const SizedBox(height: 4),
-            Text(
-              '¡Qué bueno verte, ${SessionManager.nombre ?? 'Usuario'}!', 
-              style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280))
-            ),
+            Text('¡Qué bueno verte, ${SessionManager.nombre ?? 'Usuario'}!', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280))),
           ],
         ),
         Row(
           children: [
-            // Input de búsqueda
             Container(
-              width: 280,
-              height: 42,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.6),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withOpacity(0.8), width: 1.5),
-              ),
+              width: 280, height: 42,
+              decoration: BoxDecoration(color: Colors.white.withOpacity(0.6), borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white, width: 1.5)),
               child: TextField(
                 controller: _searchController,
                 onChanged: (value) => setState(() {}),
@@ -336,23 +347,20 @@ class _HomePageState extends State<HomePage> {
                   hintText: 'Buscar eventos...',
                   hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF9CA3AF)),
                   prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF9CA3AF)),
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                  border: InputBorder.none, contentPadding: const EdgeInsets.symmetric(vertical: 11),
                 ),
               ),
             ),
             const SizedBox(width: 16),
-            // Botón Crear Evento
             ElevatedButton.icon(
               onPressed: _mostrarDialogoCrearEvento,
               icon: const Icon(Icons.add_rounded, size: 16),
               label: const Text('Nuevo Evento'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF111827),
-                foregroundColor: Colors.white,
+                backgroundColor: const Color(0xFF111827), foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                elevation: 0,
+                elevation: 10, shadowColor: const Color(0xFF111827).withOpacity(0.4),
               ),
             ),
           ],
@@ -374,7 +382,6 @@ class _HomePageState extends State<HomePage> {
       return rol == 'NO_INSCRITO' && e.nombre.toLowerCase().contains(searchText);
     }).toList();
 
-    // Determinar la lista según la pestaña activa
     final listToShow = _activeTab == 0 ? misEventos : disponibles;
 
     return SingleChildScrollView(
@@ -382,11 +389,8 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Banner de estadísticas con Glassmorphism refinado
           _buildGlassStatsCard(misEventos, disponibles),
           const SizedBox(height: 32),
-          
-          // Pestañas segmentadas superiores
           Row(
             children: [
               _buildTabButton('Mis Eventos', _activeTab == 0, () => setState(() => _activeTab = 0), misEventos.length),
@@ -396,35 +400,56 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 24),
 
-          // Grid Inteligente para Web Desktop
           if (listToShow.isEmpty)
-            _buildEmptySection(
-              searchText.isNotEmpty ? 'Sin resultados para la búsqueda' : 'No hay eventos en esta sección',
-              Icons.search_off_rounded,
-            )
+            _buildEmptySection(searchText.isNotEmpty ? 'Sin resultados para la búsqueda' : 'No hay eventos en esta sección', Icons.search_off_rounded)
           else if (_activeTab == 1)
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: listToShow.length,
-              itemBuilder: (context, index) => _buildDisponibleListItem(listToShow[index]),
+              itemBuilder: (context, index) => _buildAnimatedListItem(listToShow[index], index),
             )
           else
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 20,
-                mainAxisSpacing: 20,
-                childAspectRatio: 1.35,
+                // Aspect Ratio incrementado a 1.35 para hacer las tarjetas MENOS ALTAS
+                crossAxisCount: 2, crossAxisSpacing: 20, mainAxisSpacing: 20, childAspectRatio: 1.35, 
               ),
               itemCount: listToShow.length,
-              itemBuilder: (context, index) {
-                return _buildGlassEventCard(listToShow[index]);
-              },
+              itemBuilder: (context, index) => _buildAnimatedGridItem(listToShow[index], index),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAnimatedGridItem(EventoDTO evento, int index) {
+    final delay = (index * 0.1).clamp(0.0, 1.0);
+    return SlideTransition(
+      position: Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero).animate(
+        CurvedAnimation(parent: _entranceController, curve: Interval(delay, 1.0, curve: Curves.easeOutCubic)),
+      ),
+      child: FadeTransition(
+        opacity: CurvedAnimation(parent: _entranceController, curve: Interval(delay, 1.0, curve: Curves.easeOut)),
+        child: AnimatedHoverCard(child: _buildCompactEventCard(evento)),
+      ),
+    );
+  }
+
+  Widget _buildAnimatedListItem(EventoDTO evento, int index) {
+    final delay = (index * 0.08).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: SlideTransition(
+        position: Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+          CurvedAnimation(parent: _entranceController, curve: Interval(delay, 1.0, curve: Curves.easeOutBack)),
+        ),
+        child: FadeTransition(
+          opacity: CurvedAnimation(parent: _entranceController, curve: Interval(delay, 1.0, curve: Curves.easeOut)),
+          child: AnimatedHoverCard(child: _buildDisponibleListItem(evento)),
+        ),
       ),
     );
   }
@@ -433,18 +458,13 @@ class _HomePageState extends State<HomePage> {
     final activos = misEventos.where((e) => e.estado == 'ACTIVO').length;
     final organizados = misEventos.where((e) => (e.rolUsuario ?? '').toUpperCase() == 'ORGANIZADOR').length;
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(seconds: 1),
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.55),
-        borderRadius: BorderRadius.circular(28),
+        color: Colors.white.withOpacity(0.65), borderRadius: BorderRadius.circular(28),
         border: Border.all(color: Colors.white, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF6366F1).withOpacity(0.06),
-            blurRadius: 35, offset: const Offset(0, 10),
-          )
-        ],
+        boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.08), blurRadius: 40, offset: const Offset(0, 15))],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -464,59 +484,37 @@ class _HomePageState extends State<HomePage> {
   Widget _buildStatItem(String title, String count, IconData icon, Color color) {
     return Row(
       children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: color.withOpacity(0.08), shape: BoxShape.circle),
-          child: Icon(icon, color: color, size: 22),
-        ),
+        Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle), child: Icon(icon, color: color, size: 22)),
         const SizedBox(width: 14),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(count, style: GoogleFonts.inter(fontSize: 26, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
-            Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: const Color(0xFF6B7280))),
-          ],
-        )
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(count, style: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
+          Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF6B7280))),
+        ])
       ],
     );
   }
 
-  Widget _buildVerticalDivider() {
-    return Container(height: 40, width: 1, color: const Color(0xFFE5E7EB));
-  }
+  Widget _buildVerticalDivider() { return Container(height: 40, width: 1.5, color: const Color(0xFFE5E7EB)); }
 
   Widget _buildTabButton(String label, bool isActive, VoidCallback onTap, int count) {
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
+      onTap: onTap, borderRadius: BorderRadius.circular(16),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
-          color: isActive ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: isActive ? [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10)] : null,
+          color: isActive ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: isActive ? Colors.white : Colors.transparent, width: 1.5),
+          boxShadow: isActive ? [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 15, offset: const Offset(0, 4))] : null,
         ),
         child: Row(
           children: [
-            Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: 14, 
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                color: isActive ? const Color(0xFF111827) : const Color(0xFF6B7280)
-              ),
-            ),
+            Text(label, style: GoogleFonts.inter(fontSize: 14, fontWeight: isActive ? FontWeight.w800 : FontWeight.w500, color: isActive ? const Color(0xFF111827) : const Color(0xFF6B7280))),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: isActive ? const Color(0xFF111827).withOpacity(0.05) : const Color(0xFFE5E7EB),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '$count',
-                style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: isActive ? const Color(0xFF111827) : const Color(0xFF6B7280)),
-              ),
+              decoration: BoxDecoration(color: isActive ? const Color(0xFF111827).withOpacity(0.08) : const Color(0xFFE5E7EB).withOpacity(0.5), borderRadius: BorderRadius.circular(10)),
+              child: Text('$count', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: isActive ? const Color(0xFF111827) : const Color(0xFF6B7280))),
             )
           ],
         ),
@@ -524,26 +522,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildGlassEventCard(EventoDTO evento) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.75),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 15, offset: const Offset(0, 4))
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: _buildCompactEventCard(evento),
-      ),
-    );
-  }
-
   Widget _buildDisponibleListItem(EventoDTO evento) {
-    Color statusColor;
-    String statusLabel;
+    Color statusColor; String statusLabel;
     switch (evento.estado) {
       case 'ACTIVO': statusColor = const Color(0xFF059669); statusLabel = 'Activo'; break;
       case 'FINALIZADO':
@@ -552,44 +532,28 @@ class _HomePageState extends State<HomePage> {
     }
     final bool puedeUnirse = evento.estado == 'CREADO' || evento.estado == null;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.75),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 8)],
-      ),
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
       child: Row(
         children: [
           Container(
-            width: 40, height: 40,
-            decoration: BoxDecoration(
-              color: statusColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Center(
-              child: Text(
-                evento.nombre.isNotEmpty ? evento.nombre[0].toUpperCase() : '?',
-                style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: statusColor),
-              ),
-            ),
+            width: 44, height: 44, decoration: BoxDecoration(color: statusColor.withOpacity(0.15), borderRadius: BorderRadius.circular(14)),
+            child: Center(child: Text(evento.nombre.isNotEmpty ? evento.nombre[0].toUpperCase() : '?', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: statusColor))),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(evento.nombre, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 3),
+                // Evento title is slightly bigger (15) and ExtraBold
+                Text(evento.nombre, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 4),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: statusColor.withOpacity(0.1), borderRadius: BorderRadius.circular(100)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 5, height: 5, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
-                    const SizedBox(width: 4),
-                    Text(statusLabel, style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: statusColor)),
+                    Container(width: 6, height: 6, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)), const SizedBox(width: 6),
+                    Text(statusLabel, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: statusColor)),
                   ]),
                 ),
               ],
@@ -597,44 +561,73 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(width: 10),
           if (puedeUnirse) ...[
-            GestureDetector(
-              onTap: () => _inscribirseComoPublico(context, evento.id),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF059669).withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF059669).withOpacity(0.3)),
-                ),
-                child: Text('Unirse', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF059669))),
-              ),
-            ),
-            const SizedBox(width: 7),
-            GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre)))
-                  .then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos())),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEC4899).withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFEC4899).withOpacity(0.3)),
-                ),
-                child: Text('Registrar', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFEC4899))),
-              ),
+            ElevatedButton(
+              onPressed: () => _inscribirseComoPublico(context, evento.id),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669).withOpacity(0.1), foregroundColor: const Color(0xFF059669), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              child: Text('Unirse', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700)),
             ),
           ] else
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-              decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(10)),
-              child: Text('Cerrado', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF9CA3AF))),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
+              child: Text('Cerrado', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF94A3B8))),
             ),
         ],
       ),
     );
   }
 
-  // ─── Panel Lateral Derecho: Perfil + Invitaciones ─────────────────────────
+  // ─── WOW Effect: Avatar Perfil Animado ─────────────────────────────────────
+  Widget _buildAnimatedAvatar() {
+    return AnimatedBuilder(
+      animation: _bgController,
+      builder: (context, child) {
+        final angle = _bgController.value * 2 * math.pi;
+        return Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: SweepGradient(
+              colors: const [Color(0xFF2DD4BF), Color(0xFFEC4899), Color(0xFF6366F1), Color(0xFF2DD4BF)],
+              transform: GradientRotation(angle),
+            ),
+            boxShadow: [BoxShadow(color: const Color(0xFFEC4899).withOpacity(0.4), blurRadius: 10, spreadRadius: 1)],
+          ),
+          child: CircleAvatar(
+            radius: 20, backgroundColor: Colors.white,
+            child: CircleAvatar(
+              radius: 18, backgroundColor: const Color(0xFFECFDF5),
+              backgroundImage: SessionManager.avatarUrl != null && SessionManager.avatarUrl!.isNotEmpty
+                  ? NetworkImage(SessionManager.avatarUrl!)
+                  : const NetworkImage('https://ui-avatars.com/api/?name=User&background=2DD4BF&color=fff'),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ─── WOW Effect: Badge Notificación Pulso ──────────────────────────────────
+  Widget _buildPulsingBadge(String text) {
+    return AnimatedBuilder(
+      animation: _bgController,
+      builder: (context, child) {
+        final scale = 1.0 + (math.sin(_bgController.value * 15 * math.pi) * 0.08);
+        return Transform.scale(
+          scale: scale,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFFEC4899)]),
+              borderRadius: BorderRadius.circular(100),
+              boxShadow: [BoxShadow(color: const Color(0xFFEC4899).withOpacity(0.5), blurRadius: 8, spreadRadius: 1)],
+            ),
+            child: Text(text, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildRightPanel() {
     return FutureBuilder<List<EventoDTO>>(
       future: _futureEventos,
@@ -642,15 +635,14 @@ class _HomePageState extends State<HomePage> {
         final todos = snapshot.data ?? [];
         final invitaciones = todos.where((e) {
           final rol = (e.rolUsuario ?? '').toUpperCase();
-          return (rol == 'JURADO' || rol == 'PARTICIPANTE') &&
-              !_acknowledgedInvitaciones.contains(e.id);
+          return (rol == 'JURADO' || rol == 'PARTICIPANTE') && !_acknowledgedInvitaciones.contains(e.id);
         }).toList();
 
         return Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.55),
-            borderRadius: BorderRadius.circular(28),
+            color: Colors.white.withOpacity(0.65), borderRadius: BorderRadius.circular(28),
             border: Border.all(color: Colors.white, width: 1.5),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 20, offset: const Offset(0, 5))],
           ),
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -664,13 +656,7 @@ class _HomePageState extends State<HomePage> {
                   padding: const EdgeInsets.all(4.0),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor: const Color(0xFFECFDF5),
-                        backgroundImage: SessionManager.avatarUrl != null && SessionManager.avatarUrl!.isNotEmpty
-                            ? NetworkImage(SessionManager.avatarUrl!)
-                            : const NetworkImage('https://ui-avatars.com/api/?name=User&background=2DD4BF&color=fff'),
-                      ),
+                      _buildAnimatedAvatar(), // Avatar Mágico
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -686,12 +672,8 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Divider(color: Color(0xFFE5E7EB), height: 1),
-              ),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
 
-              // Cabecera de notificaciones con badge
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -700,14 +682,7 @@ class _HomePageState extends State<HomePage> {
                       Text('Notificaciones', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF111827))),
                       if (invitaciones.isNotEmpty) ...[
                         const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFFEC4899)]),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: Text('${invitaciones.length}', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
-                        ),
+                        _buildPulsingBadge('${invitaciones.length}'), // Badge Mágico Pulsante
                       ],
                     ],
                   ),
@@ -722,41 +697,18 @@ class _HomePageState extends State<HomePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Invitaciones reales
                       if (invitaciones.isNotEmpty) ...[
                         Text('Invitaciones', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF6366F1))),
                         const SizedBox(height: 10),
                         ...invitaciones.map((e) => _buildInvitacionCard(e)),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Divider(color: Color(0xFFE5E7EB), height: 1),
-                        ),
+                        const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
                       ],
 
-                      // Tips estáticos
                       if (todos.any((e) => e.estado == 'ACTIVO' && (e.rolUsuario ?? '').toUpperCase() != 'ORGANIZADOR' && (e.rolUsuario ?? '').toUpperCase() != 'NO_INSCRITO'))
-                        _buildNotificationItem(
-                          icon: Icons.timer_rounded,
-                          color: const Color(0xFFF59E0B),
-                          title: 'Votaciones activas',
-                          subtitle: 'Tienes eventos con votaciones abiertas. ¡Emite tu voto antes de que cierren!',
-                          time: 'Hoy',
-                        ),
+                        _buildNotificationItem(icon: Icons.timer_rounded, color: const Color(0xFFF59E0B), title: 'Votaciones activas', subtitle: 'Tienes eventos con votaciones abiertas. ¡Emite tu voto!', time: 'Hoy'),
                       if (invitaciones.isEmpty && todos.where((e) => (e.rolUsuario ?? '').toUpperCase() == 'JURADO').isEmpty)
-                        _buildNotificationItem(
-                          icon: Icons.explore_rounded,
-                          color: const Color(0xFFEC4899),
-                          title: 'Descubre eventos',
-                          subtitle: 'Explora la pestaña Disponibles para unirte a nuevos eventos.',
-                          time: '',
-                        ),
-                      _buildNotificationItem(
-                        icon: Icons.rocket_launch_rounded,
-                        color: const Color(0xFF2DD4BF),
-                        title: 'Registra tu proyecto',
-                        subtitle: 'En eventos activos puedes inscribir tu proyecto para competir.',
-                        time: '',
-                      ),
+                        _buildNotificationItem(icon: Icons.explore_rounded, color: const Color(0xFFEC4899), title: 'Descubre eventos', subtitle: 'Explora la pestaña Disponibles para unirte a nuevos eventos.', time: ''),
+                      _buildNotificationItem(icon: Icons.rocket_launch_rounded, color: const Color(0xFF2DD4BF), title: 'Registra tu proyecto', subtitle: 'En eventos activos puedes inscribir tu proyecto.', time: ''),
                     ],
                   ),
                 ),
@@ -773,61 +725,27 @@ class _HomePageState extends State<HomePage> {
     final bool isJurado = rol == 'JURADO';
     final Color rolColor = isJurado ? const Color(0xFFD97706) : const Color(0xFF6366F1);
     final String rolLabel = isJurado ? 'Jurado' : 'Participante';
-    final IconData rolIcon = isJurado ? Icons.gavel_rounded : Icons.person_rounded;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.7),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
+      margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.7), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE5E7EB))),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(color: rolColor.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
-            child: Icon(rolIcon, color: rolColor, size: 15),
-          ),
+          Container(padding: const EdgeInsets.all(7), decoration: BoxDecoration(color: rolColor.withOpacity(0.1), borderRadius: BorderRadius.circular(10)), child: Icon(isJurado ? Icons.gavel_rounded : Icons.person_rounded, color: rolColor, size: 15)),
           const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(evento.nombre, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(rolLabel, style: GoogleFonts.inter(fontSize: 11, color: rolColor, fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(evento.nombre, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(rolLabel, style: GoogleFonts.inter(fontSize: 11, color: rolColor, fontWeight: FontWeight.w600)),
+          ])),
           const SizedBox(width: 8),
           GestureDetector(
-            onTap: () {
-              setState(() {
-                _acknowledgedInvitaciones.add(evento.id);
-                _futureEventos = _eventoService.obtenerTodos();
-              });
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFF111827),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text('Aceptar', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
-            ),
+            onTap: () { setState(() { _acknowledgedInvitaciones.add(evento.id); _futureEventos = _eventoService.obtenerTodos(); }); },
+            child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFF111827), borderRadius: BorderRadius.circular(8)), child: Text('Aceptar', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
           ),
           const SizedBox(width: 6),
           GestureDetector(
             onTap: () => setState(() => _acknowledgedInvitaciones.add(evento.id)),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F4F6),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text('Ignorar', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF6B7280))),
-            ),
+            child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(8)), child: Text('Ignorar', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF6B7280)))),
           ),
         ],
       ),
@@ -840,31 +758,16 @@ class _HomePageState extends State<HomePage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color, size: 18),
-          ),
+          Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 18)),
           const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
-                    Text(time, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500, color: const Color(0xFF9CA3AF))),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(subtitle, style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280), height: 1.4)),
-              ],
-            ),
-          ),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Text(title, style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF111827))),
+              Text(time, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w500, color: const Color(0xFF9CA3AF))),
+            ]),
+            const SizedBox(height: 4),
+            Text(subtitle, style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF6B7280), height: 1.4)),
+          ])),
         ],
       ),
     );
@@ -874,117 +777,79 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildEmptySection(String message, IconData icon) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(40),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.4),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, size: 36, color: const Color(0xFFD1D5DB)),
-          const SizedBox(height: 12),
-          Text(message, style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF9CA3AF)), textAlign: TextAlign.center),
-        ],
-      ),
+      width: double.infinity, padding: const EdgeInsets.all(40),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.4), borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0xFFE5E7EB))),
+      child: Column(children: [
+        Icon(icon, size: 36, color: const Color(0xFFD1D5DB)), const SizedBox(height: 12),
+        Text(message, style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF9CA3AF)), textAlign: TextAlign.center),
+      ]),
     );
   }
 
   Widget _buildLoadingState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const CircularProgressIndicator(color: Color(0xFF2DD4BF), strokeWidth: 2),
-          const SizedBox(height: 16),
-          Text('Cargando eventos...', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280))),
-        ],
-      ),
-    );
+    return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const CircularProgressIndicator(color: Color(0xFF2DD4BF), strokeWidth: 2), const SizedBox(height: 16), Text('Cargando eventos...', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280)))]));
   }
 
   Widget _buildErrorState(Object? error) {
     return Center(
       child: Container(
         padding: const EdgeInsets.all(28),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0xFFE5E7EB))),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(14)),
-              child: const Icon(Icons.wifi_off_rounded, color: Color(0xFFEF4444), size: 32),
-            ),
+            Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFFFEF2F2), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.wifi_off_rounded, color: Color(0xFFEF4444), size: 32)),
             const SizedBox(height: 16),
             Text('No se pudo cargar los eventos', style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600, color: const Color(0xFF111827))),
             const SizedBox(height: 6),
             Text('$error', style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280)), textAlign: TextAlign.center),
             const SizedBox(height: 20),
-            ElevatedButton.icon(
-              onPressed: () => setState(() {
-                _futureEventos = _eventoService.obtenerTodos();
-              }),
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Reintentar'),
-            ),
+            ElevatedButton.icon(onPressed: () => setState(() { _futureEventos = _eventoService.obtenerTodos(); }), icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Reintentar')),
           ],
         ),
       ),
     );
   }
 
-  // ─── Compact event card ───────────────────────────────────────────────────
+  // ─── Compact event card (Diseño Principal) ────────────────────────────────
 
   Widget _buildCompactEventCard(EventoDTO evento) {
     final String rol = (evento.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
 
-    Color statusColor;
-    Color statusBg;
-    String statusLabel;
+    Color statusColor; Color statusBg; String statusLabel;
     switch (evento.estado) {
-      case 'ACTIVO':
-        statusColor = const Color(0xFF059669);
-        statusBg = const Color(0xFFECFDF5);
-        statusLabel = 'Activo';
-        break;
+      case 'ACTIVO': statusColor = const Color(0xFF059669); statusBg = const Color(0xFFECFDF5); statusLabel = 'Activo'; break;
       case 'FINALIZADO':
-      case 'TERMINADO':
-        statusColor = const Color(0xFFEF4444);
-        statusBg = const Color(0xFFFEF2F2);
-        statusLabel = 'Finalizado';
-        break;
-      default:
-        statusColor = const Color(0xFF7C3AED);
-        statusBg = const Color(0xFFF5F3FF);
-        statusLabel = 'Creado';
+      case 'TERMINADO': statusColor = const Color(0xFFEF4444); statusBg = const Color(0xFFFEF2F2); statusLabel = 'Finalizado'; break;
+      default: statusColor = const Color(0xFF7C3AED); statusBg = const Color(0xFFF5F3FF); statusLabel = 'Creado';
     }
 
-    Color rolColor;
-    Color rolBg;
+    Color rolColor; Color rolBg;
     switch (rol) {
-      case 'ORGANIZADOR':
-        rolColor = const Color(0xFF6366F1); rolBg = const Color(0xFFEEF2FF); break;
-      case 'JURADO':
-        rolColor = const Color(0xFFD97706); rolBg = const Color(0xFFFFFBEB); break;
-      case 'PARTICIPANTE':
-        rolColor = const Color(0xFF2DD4BF); rolBg = const Color(0xFFF0FDFA); break;
-      case 'PUBLICO':
-        rolColor = const Color(0xFF0EA5E9); rolBg = const Color(0xFFEFF6FF); break;
-      default:
-        rolColor = const Color(0xFF6B7280); rolBg = const Color(0xFFF3F4F6);
+      case 'ORGANIZADOR': rolColor = const Color(0xFF6366F1); rolBg = const Color(0xFFEEF2FF); break;
+      case 'JURADO': rolColor = const Color(0xFFD97706); rolBg = const Color(0xFFFFFBEB); break;
+      case 'PARTICIPANTE': rolColor = const Color(0xFF2DD4BF); rolBg = const Color(0xFFF0FDFA); break;
+      case 'PUBLICO': rolColor = const Color(0xFF0EA5E9); rolBg = const Color(0xFFEFF6FF); break;
+      default: rolColor = const Color(0xFF6B7280); rolBg = const Color(0xFFF3F4F6);
     }
 
     final acciones = _buildAccionesPorRol(evento, context);
     final bool mostrarProyectos = rol != 'NO_INSCRITO';
     final bool esTerminado = evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO';
 
-    // Auto-cargar una sola vez por evento
+    // Determinar la lógica de votación
+    bool puedeVotar = false;
+    final bool esInscrito = rol != 'ORGANIZADOR' && rol != 'NO_INSCRITO';
+    if (esInscrito) {
+      if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
+        final ahora = DateTime.now();
+        final activa = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
+        puedeVotar = (rol != 'PUBLICO') || activa;
+      } else {
+        puedeVotar = rol != 'PUBLICO' && !esTerminado;
+      }
+    }
+
     if (mostrarProyectos && !esTerminado && !_proyectosLoadingStarted.contains(evento.id)) {
       _proyectosLoadingStarted.add(evento.id);
       Future.microtask(() { if (mounted) _cargarProyectos(evento.id); });
@@ -994,8 +859,9 @@ class _HomePageState extends State<HomePage> {
       Future.microtask(() { if (mounted) _cargarVotacionesRanking(evento.id); });
     }
 
+    // Paddings reducidos sutilmente para acomodar la tarjeta más apaisada
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         mainAxisSize: MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1006,31 +872,18 @@ class _HomePageState extends State<HomePage> {
               Container(
                 width: 40, height: 40,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft, end: Alignment.bottomRight,
-                    colors: [statusColor.withOpacity(0.2), statusColor.withOpacity(0.05)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: statusColor.withOpacity(0.2)),
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [statusColor.withOpacity(0.2), statusColor.withOpacity(0.05)]),
+                  borderRadius: BorderRadius.circular(12), border: Border.all(color: statusColor.withOpacity(0.2)),
                 ),
-                child: Center(
-                  child: Text(
-                    evento.nombre.isNotEmpty ? evento.nombre[0].toUpperCase() : '?',
-                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: statusColor),
-                  ),
-                ),
+                child: Center(child: Text(evento.nombre.isNotEmpty ? evento.nombre[0].toUpperCase() : '?', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: statusColor))),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      evento.nombre,
-                      style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF111827)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    // Aumentado a tamaño 16 y ExtraBold (w800)
+                    Text(evento.nombre, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 4),
                     Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1038,14 +891,10 @@ class _HomePageState extends State<HomePage> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                           decoration: BoxDecoration(color: statusBg, borderRadius: BorderRadius.circular(100)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(width: 5, height: 5, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
-                              const SizedBox(width: 3),
-                              Text(statusLabel, style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w600, color: statusColor)),
-                            ],
-                          ),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Container(width: 5, height: 5, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)), const SizedBox(width: 3),
+                            Text(statusLabel, style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w600, color: statusColor)),
+                          ]),
                         ),
                         if (rol != 'NO_INSCRITO') ...[
                           const SizedBox(width: 5),
@@ -1061,26 +910,16 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
-              // Pills Admin + Progreso para ORGANIZADOR
               if (rol == 'ORGANIZADOR')
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     GestureDetector(
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditEventScreen(idEvento: evento.id)))
-                          .then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos())),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditEventScreen(idEvento: evento.id))).then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos())),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF818CF8)]),
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2))],
-                        ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.edit_rounded, color: Colors.white, size: 11),
-                          const SizedBox(width: 4),
-                          Text('Admin', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
-                        ]),
+                        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF818CF8)]), borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2))]),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.edit_rounded, color: Colors.white, size: 11), const SizedBox(width: 4), Text('Admin', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white))]),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -1088,16 +927,8 @@ class _HomePageState extends State<HomePage> {
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PanelProgresoScreen(idEvento: evento.id, nombreEvento: evento.nombre))),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF8B5CF6).withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFF8B5CF6).withOpacity(0.3)),
-                        ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.bar_chart_rounded, color: Color(0xFF8B5CF6), size: 11),
-                          const SizedBox(width: 4),
-                          Text('Progreso', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF8B5CF6))),
-                        ]),
+                        decoration: BoxDecoration(color: const Color(0xFF8B5CF6).withOpacity(0.1), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF8B5CF6).withOpacity(0.3))),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.bar_chart_rounded, color: Color(0xFF8B5CF6), size: 11), const SizedBox(width: 4), Text('Progreso', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF8B5CF6)))]),
                       ),
                     ),
                   ],
@@ -1106,7 +937,7 @@ class _HomePageState extends State<HomePage> {
           ),
 
           if (acciones.isNotEmpty) ...[
-            const Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
             Wrap(spacing: 6, runSpacing: 6, children: acciones),
           ],
 
@@ -1116,9 +947,9 @@ class _HomePageState extends State<HomePage> {
                 mainAxisSize: MainAxisSize.max,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 7), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
+                  const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
                   if (esTerminado)
-                    _buildRankingPanel(evento)
+                    Expanded(child: _buildRankingPanel(evento))
                   else
                     Expanded(child: _buildProyectosPanel(evento)),
                 ],
@@ -1126,31 +957,59 @@ class _HomePageState extends State<HomePage> {
             )
           else
             const Spacer(),
+
+          // BOTONES INFERIORES BRILLANTES
+          if (mostrarProyectos) ...[
+            const SizedBox(height: 8),
+            _buildCardActionBottomButton(evento, puedeVotar, esTerminado, rol),
+          ]
         ],
       ),
     );
   }
 
-  // ─── Ranking panel ─────────────────────────────────────────────────────────
+  Widget _buildCardActionBottomButton(EventoDTO evento, bool puedeVotar, bool esTerminado, String rol) {
+    if (esTerminado) {
+      return AnimatedShinyButton(
+        label: 'Ver Ranking Final', 
+        icon: Icons.emoji_events_rounded, 
+        colorMain: const Color(0xFFD97706), 
+        colorAccent: const Color(0xFFF59E0B),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre))),
+      );
+    } else if (puedeVotar) {
+      return AnimatedShinyButton(
+        label: 'Votar Ahora', 
+        icon: Icons.send_rounded, 
+        colorMain: const Color(0xFF059669), 
+        colorAccent: const Color(0xFF10B981),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
+      );
+    } else if (rol == 'ORGANIZADOR') {
+      return AnimatedShinyButton(
+        label: 'Ver Proyectos', 
+        icon: Icons.folder_open_rounded, 
+        colorMain: const Color(0xFF6366F1), 
+        colorAccent: const Color(0xFF818CF8),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
+      );
+    } else {
+      // BOTÓN ROJO para deshabilitado
+      return const AnimatedShinyButton(
+        label: 'Votación no disponible', 
+        icon: Icons.block_rounded, 
+        colorMain: Color(0xFFDC2626), // Rojo
+        colorAccent: Color(0xFFEF4444), // Rojo claro
+        onTap: null, // Mantiene el componente inhabilitado pero rojo
+      );
+    }
+  }
 
+  // ─── Ranking panel (Optimizado, sin "Ver completo") ────────────────────────
   Widget _buildRankingPanel(EventoDTO evento) {
     final votaciones = _votacionesPorEvento[evento.id];
-
-    if (votaciones == null) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD97706))),
-        ),
-      );
-    }
-
-    if (votaciones.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text('Sin votaciones para este evento', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF))),
-      );
-    }
+    if (votaciones == null) return const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD97706)))));
+    if (votaciones.isEmpty) return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Sin votaciones para este evento', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF))));
 
     final int? selectedId = _selectedVotacionId[evento.id];
     final VotacionDTO selectedVotacion = votaciones.firstWhere((v) => v.id == selectedId, orElse: () => votaciones.first);
@@ -1161,21 +1020,7 @@ class _HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Rankings', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF374151))),
-            GestureDetector(
-              onTap: () => Navigator.push(context, PageRouteBuilder(
-                pageBuilder: (_, __, ___) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre),
-                transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
-                transitionDuration: const Duration(milliseconds: 180),
-                reverseTransitionDuration: const Duration(milliseconds: 180),
-              )),
-              child: Text('Ver completo →', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFFD97706))),
-            ),
-          ],
-        ),
+        Text('Rankings Finalizados', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: const Color(0xFF374151))),
         const SizedBox(height: 8),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -1185,19 +1030,11 @@ class _HomePageState extends State<HomePage> {
               return GestureDetector(
                 onTap: () {
                   final nuevoTipo = v.votacionPopular ? 'POPULAR' : 'EXPERTA';
-                  setState(() {
-                    _selectedVotacionId[evento.id] = v.id;
-                    _selectedTipoRanking[evento.id] = nuevoTipo;
-                    _ensureRankingFuture(evento.id, v.id, nuevoTipo);
-                  });
+                  setState(() { _selectedVotacionId[evento.id] = v.id; _selectedTipoRanking[evento.id] = nuevoTipo; _ensureRankingFuture(evento.id, v.id, nuevoTipo); });
                 },
                 child: Container(
-                  margin: const EdgeInsets.only(right: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFD97706) : const Color(0xFFF3F4F6),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
+                  margin: const EdgeInsets.only(right: 6), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(color: isSelected ? const Color(0xFFD97706) : const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(100)),
                   child: Text(v.nombre, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: isSelected ? Colors.white : const Color(0xFF6B7280))),
                 ),
               );
@@ -1205,123 +1042,61 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
         if (future != null)
-          FutureBuilder<List<RankingDTO>>(
-            future: future,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFFD97706)))));
-              }
-              if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
-                return Padding(padding: const EdgeInsets.only(top: 6), child: Text('Sin datos disponibles', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF))));
-              }
+          Expanded(
+            child: FutureBuilder<List<RankingDTO>>(
+              future: future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFFD97706)))));
+                if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) return Padding(padding: const EdgeInsets.only(top: 6), child: Text('Sin datos disponibles', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF))));
 
-              final entries = snapshot.data!.take(3).toList();
-              return Column(
-                children: List.generate(entries.length, (i) {
-                  final entry = entries[i];
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Row(
-                      children: [
-                        Text('${i + 1}. ', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700)),
-                        Expanded(child: Text(entry.tituloProyecto, style: GoogleFonts.inter(fontSize: 12), overflow: TextOverflow.ellipsis)),
-                        Text(entry.puntuacionTotal.toStringAsFixed(1), style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFFD97706))),
-                      ],
-                    ),
-                  );
-                }),
-              );
-            },
+                final entries = snapshot.data!.take(3).toList();
+                return SingleChildScrollView(
+                  child: Column(
+                    children: List.generate(entries.length, (i) {
+                      final entry = entries[i];
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Row(
+                          children: [
+                            Text('${i + 1}. ', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800)),
+                            Expanded(child: Text(entry.tituloProyecto, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis)),
+                            Text(entry.puntuacionTotal.toStringAsFixed(1), style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFFD97706))),
+                          ],
+                        ),
+                      );
+                    }),
+                  ),
+                );
+              },
+            ),
           )
       ],
     );
   }
 
-  // ─── Projects panel ────────────────────────────────────────────────────────
-
+  // ─── Projects panel (Optimizado, sin "Ver todos") ──────────────────────────
   Widget _buildProyectosPanel(EventoDTO evento) {
     final proyectos = _proyectosPorEvento[evento.id];
-    final String rol = (evento.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
-    final bool esInscrito = rol != 'ORGANIZADOR' && rol != 'NO_INSCRITO';
-
-    bool puedeVotar = false;
-    bool votacionTerminada = false;
-    if (esInscrito) {
-      if (evento.fechaInicioVotacion != null && evento.fechaFinVotacion != null) {
-        final ahora = DateTime.now();
-        final activa = ahora.isAfter(evento.fechaInicioVotacion!) && ahora.isBefore(evento.fechaFinVotacion!);
-        puedeVotar = (rol != 'PUBLICO') || activa;
-        votacionTerminada = ahora.isAfter(evento.fechaFinVotacion!);
-      } else {
-        // sin fechas: jurado/participante pueden votar siempre mientras evento no esté terminado
-        puedeVotar = rol != 'PUBLICO' && (evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO');
-        votacionTerminada = evento.estado == 'FINALIZADO' || evento.estado == 'TERMINADO';
-      }
-    }
 
     if (proyectos == null) {
       return const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2DD4BF))));
     }
 
     return Column(
-      mainAxisSize: MainAxisSize.max,
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Proyectos (${proyectos.length})', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF374151))),
-            GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
-              child: Text('Ver todos →', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF2DD4BF))),
-            ),
-          ],
-        ),
+        Text('Proyectos Registrados (${proyectos.length})', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: const Color(0xFF374151))),
         const SizedBox(height: 8),
         if (proyectos.isEmpty)
-          Text('Sin proyectos registrados', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF)))
+          Text('Nadie ha registrado un proyecto aún...', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF)))
         else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: proyectos.map((p) => _buildProyectoMiniCard(p, evento)).toList(),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: proyectos.map((p) => _buildProyectoMiniCard(p, evento)).toList()),
             ),
           ),
-        const Spacer(),
-        if (esInscrito) ...[
-          const SizedBox(height: 8),
-          if (puedeVotar)
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
-                icon: const Icon(Icons.how_to_vote_rounded, size: 14),
-                label: const Text('Ir a Votar'),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)), elevation: 0),
-              ),
-            )
-          else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFFECACA)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.lock_rounded, size: 13, color: Color(0xFFEF4444)),
-                  const SizedBox(width: 6),
-                  Text(
-                    votacionTerminada ? 'Votación finalizada' : 'Votación no disponible',
-                    style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFFEF4444)),
-                  ),
-                ],
-              ),
-            ),
-        ],
       ],
     );
   }
@@ -1334,8 +1109,7 @@ class _HomePageState extends State<HomePage> {
     return GestureDetector(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
       child: Container(
-        width: 120,
-        margin: const EdgeInsets.only(right: 8),
+        width: 120, margin: const EdgeInsets.only(right: 8),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE5E7EB))),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
@@ -1358,25 +1132,18 @@ class _HomePageState extends State<HomePage> {
 
   Widget _projectImagePlaceholder() {
     return Container(
-      height: 64, width: 120,
-      color: const Color(0xFFF0FDFA),
+      height: 64, width: 120, color: const Color(0xFFF0FDFA),
       child: const Center(child: Icon(Icons.rocket_launch_rounded, color: Color(0xFF2DD4BF), size: 20)),
     );
   }
 
   // ─── Action button helpers ─────────────────────────────────────────────────
-
   Widget _actionBtn({required IconData icon, required Color color, required String tooltip, VoidCallback? onPressed}) {
     return Tooltip(
       message: tooltip,
       child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: color.withOpacity(0.08), borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, color: color, size: 16),
-        ),
+        onTap: onPressed, borderRadius: BorderRadius.circular(10),
+        child: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: color.withOpacity(0.08), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: color, size: 16)),
       ),
     );
   }
@@ -1384,11 +1151,7 @@ class _HomePageState extends State<HomePage> {
   Widget _lockedIndicator(String tooltip) {
     return Tooltip(
       message: tooltip,
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(10)),
-        child: const Icon(Icons.lock_outline_rounded, color: Color(0xFF9CA3AF), size: 16),
-      ),
+      child: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFFF3F4F6), borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.lock_outline_rounded, color: Color(0xFF9CA3AF), size: 16)),
     );
   }
 
@@ -1398,100 +1161,160 @@ class _HomePageState extends State<HomePage> {
 
     if (rol == 'NO_INSCRITO') {
       if (evento.estado == 'CREADO' || evento.estado == null) {
-        acciones.add(_actionBtn(
-          icon: Icons.person_add_rounded, color: const Color(0xFF059669), tooltip: 'Unirse al Evento',
-          onPressed: () => _inscribirseComoPublico(context, evento.id),
-        ));
-        acciones.add(_actionBtn(
-          icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Proyecto',
-          onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre)))
-            .then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos()));
-          },
-        ));
+        acciones.add(_actionBtn(icon: Icons.person_add_rounded, color: const Color(0xFF059669), tooltip: 'Unirse al Evento', onPressed: () => _inscribirseComoPublico(context, evento.id)));
+        acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Proyecto', onPressed: () {
+            Navigator.push(context, MaterialPageRoute(builder: (context) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))).then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos()));
+        }));
       } else {
         acciones.add(_lockedIndicator('Inscripciones cerradas'));
       }
     }
-
-    if (rol == 'ORGANIZADOR') {
-      if (evento.estado == 'CREADO' || evento.estado == null) {
-        acciones.add(_actionBtn(
-          icon: Icons.delete_rounded, color: const Color(0xFFEF4444), tooltip: 'Eliminar Evento',
-          onPressed: () => _confirmarBorrado(context, evento.id),
-        ));
-      }
-    }
+    // NOTA: Se ha removido el botón de Eliminar Evento para los Organizadores
 
     if (rol == 'PARTICIPANTE' && evento.estado == 'CREADO') {
-      acciones.add(_actionBtn(
-        icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto',
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))),
-      ));
+      acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre)))));
     }
 
     return acciones;
   }
 
   // ─── Dialog / actions ──────────────────────────────────────────────────────
-
   void _mostrarDialogoCrearEvento() {
     showDialog(
-      context: context,
-      barrierColor: Colors.black.withOpacity(0.3),
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        child: const ModalCrearEvento(),
-      ),
-    ).then((_) {
-      setState(() => _futureEventos = _eventoService.obtenerTodos());
-    });
+      context: context, barrierColor: Colors.black.withOpacity(0.3),
+      builder: (context) => Dialog(backgroundColor: Colors.transparent, insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24), child: const ModalCrearEvento()),
+    ).then((_) { setState(() => _futureEventos = _eventoService.obtenerTodos()); });
   }
 
   void _inscribirseComoPublico(BuildContext context, int idEvento) async {
     try {
       await _eventoService.unirseEvento(idEvento);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('¡Te has unido al evento con éxito!'), backgroundColor: Color(0xFF059669)),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('¡Te has unido al evento con éxito!'), backgroundColor: Color(0xFF059669)));
         setState(() => _futureEventos = _eventoService.obtenerTodos());
       }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al inscribirse: $e'), backgroundColor: const Color(0xFFEF4444)),
-        );
-      }
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al inscribirse: $e'), backgroundColor: const Color(0xFFEF4444)));
     }
   }
+}
 
-  void _confirmarBorrado(BuildContext context, int id) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Eliminar evento', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
-        content: Text('Esta acción es permanente y no se puede deshacer.', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444), foregroundColor: Colors.white),
-            onPressed: () async {
-              final scaffoldMessenger = ScaffoldMessenger.of(context);
-              Navigator.pop(ctx);
-              try {
-                await _eventoService.eliminarEvento(id);
-                setState(() => _futureEventos = _eventoService.obtenerTodos());
-                scaffoldMessenger.showSnackBar(const SnackBar(content: Text('Evento eliminado exitosamente')));
-              } catch (e) {
-                scaffoldMessenger.showSnackBar(SnackBar(content: Text('Error al eliminar: $e'), backgroundColor: const Color(0xFFEF4444)));
-              }
-            },
-            child: const Text('Eliminar'),
+// ─── CLASE PRIVADA: Tarjeta Interactiva WOW ─────────────────────────────────
+class AnimatedHoverCard extends StatefulWidget {
+  final Widget child;
+  const AnimatedHoverCard({Key? key, required this.child}) : super(key: key);
+
+  @override
+  _AnimatedHoverCardState createState() => _AnimatedHoverCardState();
+}
+
+class _AnimatedHoverCardState extends State<AnimatedHoverCard> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.identity()
+          ..translate(0.0, _isHovered ? -6.0 : 0.0)
+          ..scale(_isHovered ? 1.01 : 1.0),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.85),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: _isHovered ? Colors.white : Colors.white.withOpacity(0.5), width: 1.5),
+          boxShadow: [
+            if (_isHovered)
+              BoxShadow(color: const Color(0xFF2DD4BF).withOpacity(0.12), blurRadius: 30, offset: const Offset(0, 15))
+            else
+              BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 15, offset: const Offset(0, 5)),
+          ],
+        ),
+        child: ClipRRect(borderRadius: BorderRadius.circular(24), child: widget.child),
+      ),
+    );
+  }
+}
+
+// ─── CLASE PRIVADA: Botón Degradado Minimalista ─────────────────────────────
+/// Un botón con un degradado sutil y premium. Al hacer hover, se eleva 
+/// levemente y el degradado invierte sus tonos para un efecto de luz natural.
+class AnimatedShinyButton extends StatefulWidget {
+  final String label;
+  final IconData icon;
+  final Color colorMain;
+  final Color colorAccent;
+  final VoidCallback? onTap;
+
+  const AnimatedShinyButton({
+    Key? key,
+    required this.label,
+    required this.icon,
+    required this.colorMain,
+    required this.colorAccent,
+    this.onTap,
+  }) : super(key: key);
+
+  @override
+  State<AnimatedShinyButton> createState() => _AnimatedShinyButtonState();
+}
+
+class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
+  bool _isHovered = false;
+
+  bool get isEnabled => widget.onTap != null;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) {
+        if (isEnabled) setState(() => _isHovered = true);
+      },
+      onExit: (_) {
+        if (isEnabled) setState(() => _isHovered = false);
+      },
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 10), // Padding ajustado
+          transform: Matrix4.identity()..scale(_isHovered ? 1.02 : 1.0),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: _isHovered
+                ? [BoxShadow(color: widget.colorMain.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 5))]
+                : [BoxShadow(color: widget.colorMain.withOpacity(0.15), blurRadius: 4, offset: const Offset(0, 2))],
+            // Gradiente dual-tone sutil. Al hacer hover, se invierte para dar sensación de brillo
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: _isHovered && isEnabled
+                  ? [widget.colorAccent, widget.colorMain]
+                  : [widget.colorMain, widget.colorAccent],
+            ),
           ),
-        ],
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(widget.icon, size: 16, color: Colors.white),
+              const SizedBox(width: 8),
+              Text(
+                widget.label,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  letterSpacing: 0.2, // Elegancia sutil
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
