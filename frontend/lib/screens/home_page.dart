@@ -7,6 +7,7 @@ import 'edit_event_screen.dart';
 import 'proyectos_evento_screen.dart';
 import '../services/session_manager.dart';
 import '../widgets/modal_crear_evento.dart';
+import '../widgets/app_sidebar.dart';
 import '../services/evento_service.dart';
 import '../services/proyecto_service.dart';
 import '../models/EventoDTO.dart';
@@ -34,6 +35,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   // Estado de la pestaña activa (0: Mis Eventos, 1: Disponibles)
   int _activeTab = 0;
+  // Filtro estado (0=Todas, 1=Votación activa, 2=Finalizadas, 3=Sin votación)
+  int _filtroEstado = 0;
 
   // Ranking state
   final Map<int, List<VotacionDTO>?> _votacionesPorEvento = {};
@@ -133,7 +136,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildSidebar(),
+                AppSidebar(
+                  activePage: 'home',
+                  isDark: false,
+                  onDashboard: () {},
+                  onRankings: () => Navigator.push(context, PageRouteBuilder(
+                    pageBuilder: (_, __, ___) => const RankingScreen(),
+                    transitionsBuilder: (_, anim, __, child) => FadeTransition(
+                      opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
+                      child: child,
+                    ),
+                    transitionDuration: const Duration(milliseconds: 350),
+                  )),
+                ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(right: 24.0, top: 24.0, bottom: 24.0),
@@ -336,27 +351,28 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         ),
         Row(
           children: [
-            // Barra de Búsqueda Mejorada
-            Container(
-              width: 280, height: 44,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.85), 
-                borderRadius: BorderRadius.circular(22), 
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: [
-                  BoxShadow(color: const Color(0xFF111827).withOpacity(0.04), blurRadius: 15, offset: const Offset(0, 4))
-                ],
-              ),
+            SizedBox(
+              width: 280,
               child: TextField(
                 controller: _searchController,
-                onChanged: (value) => setState(() {}),
-                style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
+                onChanged: (_) => setState(() {}),
+                style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: const Color(0xFF111827)),
                 decoration: InputDecoration(
                   hintText: 'Buscar eventos...',
                   hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF9CA3AF)),
                   prefixIcon: const Icon(Icons.search_rounded, size: 18, color: Color(0xFF9CA3AF)),
-                  border: InputBorder.none, 
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                  filled: true,
+                  fillColor: Colors.white.withOpacity(0.85),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: const BorderSide(color: Colors.white, width: 2),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide(color: const Color(0xFF6366F1).withOpacity(0.3), width: 2),
+                  ),
                 ),
               ),
             ),
@@ -367,7 +383,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               label: const Text('Nuevo Evento'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF111827), foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20), // Un poquito más alto para emparejar
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 elevation: 10, shadowColor: const Color(0xFF111827).withOpacity(0.4),
               ),
@@ -376,6 +392,34 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         ),
       ],
     );
+  }
+
+  // Replica exacta de la lógica puedeVotar de _buildCompactEventCard
+  bool _puedeVotarEnEvento(EventoDTO e) {
+    final rol = (e.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
+    final esTerminado = e.estado == 'FINALIZADO' || e.estado == 'TERMINADO';
+    final esInscrito = rol != 'ORGANIZADOR' && rol != 'NO_INSCRITO';
+    if (!esInscrito || esTerminado) return false;
+    if (e.fechaInicioVotacion != null && e.fechaFinVotacion != null) {
+      final ahora = DateTime.now();
+      final enVentana = ahora.isAfter(e.fechaInicioVotacion!) && ahora.isBefore(e.fechaFinVotacion!);
+      return rol != 'PUBLICO' || enVentana;
+    }
+    return rol != 'PUBLICO';
+  }
+
+  List<EventoDTO> _aplicarFiltroEstado(List<EventoDTO> eventos) {
+    if (_filtroEstado == 0) return eventos;
+    return eventos.where((e) {
+      final rol = (e.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
+      final esTerminado = e.estado == 'FINALIZADO' || e.estado == 'TERMINADO';
+      final puedeVotar = _puedeVotarEnEvento(e);
+      if (_filtroEstado == 1) return puedeVotar;
+      if (_filtroEstado == 2) return esTerminado;
+      if (_filtroEstado == 3) return !puedeVotar && !esTerminado && rol != 'ORGANIZADOR';
+      if (_filtroEstado == 4) return rol == 'ORGANIZADOR';
+      return true;
+    }).toList();
   }
 
   Widget _buildDashboardContent(List<EventoDTO> todos) {
@@ -391,7 +435,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       return rol == 'NO_INSCRITO' && e.nombre.toLowerCase().contains(searchText);
     }).toList();
 
-    final listToShow = _activeTab == 0 ? misEventos : disponibles;
+    final filtrados = _activeTab == 0 ? _aplicarFiltroEstado(misEventos) : disponibles;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -402,33 +446,82 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           const SizedBox(height: 32),
           Row(
             children: [
-              _buildTabButton('Mis Eventos', _activeTab == 0, () => setState(() => _activeTab = 0), misEventos.length),
+              _buildTabButton('Mis Eventos', _activeTab == 0, () => setState(() { _activeTab = 0; _filtroEstado = 0; }), misEventos.length),
               const SizedBox(width: 12),
-              _buildTabButton('Explorar Disponibles', _activeTab == 1, () => setState(() => _activeTab = 1), disponibles.length),
+              _buildTabButton('Explorar Disponibles', _activeTab == 1, () => setState(() { _activeTab = 1; _filtroEstado = 0; }), disponibles.length),
             ],
           ),
-          const SizedBox(height: 24),
+          if (_activeTab == 0) ...[
+            const SizedBox(height: 16),
+            _buildFiltroEstadoPills(),
+          ],
+          const SizedBox(height: 20),
 
-          if (listToShow.isEmpty)
+          if (filtrados.isEmpty)
             _buildEmptySection(searchText.isNotEmpty ? 'Sin resultados para la búsqueda' : 'No hay eventos en esta sección', Icons.search_off_rounded)
           else if (_activeTab == 1)
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: listToShow.length,
-              itemBuilder: (context, index) => _buildAnimatedListItem(listToShow[index], index),
+              itemCount: filtrados.length,
+              itemBuilder: (context, index) => _buildAnimatedListItem(filtrados[index], index),
             )
           else
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2, crossAxisSpacing: 20, mainAxisSpacing: 20, childAspectRatio: 1.35, 
+                crossAxisCount: 2,
+                crossAxisSpacing: 20,
+                mainAxisSpacing: 20,
+                mainAxisExtent: 268,
               ),
-              itemCount: listToShow.length,
-              itemBuilder: (context, index) => _buildAnimatedGridItem(listToShow[index], index),
+              itemCount: filtrados.length,
+              itemBuilder: (context, index) => _buildAnimatedGridItem(filtrados[index], index),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFiltroEstadoPills() {
+    const filtros = [
+      (0, 'Todas', Icons.grid_view_rounded),
+      (1, 'Votación activa', Icons.how_to_vote_rounded),
+      (2, 'Finalizadas', Icons.flag_rounded),
+      (3, 'Sin votación', Icons.block_rounded),
+      (4, 'Organizo', Icons.manage_accounts_rounded),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: filtros.map((f) {
+          final isActive = _filtroEstado == f.$1;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              onTap: () => setState(() => _filtroEstado = f.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isActive ? const Color(0xFF111827) : Colors.white.withOpacity(0.7),
+                  borderRadius: BorderRadius.circular(100),
+                  border: Border.all(color: isActive ? const Color(0xFF111827) : const Color(0xFFE5E7EB), width: 1.5),
+                  boxShadow: isActive ? [BoxShadow(color: const Color(0xFF111827).withOpacity(0.15), blurRadius: 10, offset: const Offset(0, 3))] : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(f.$3, size: 13, color: isActive ? Colors.white : const Color(0xFF6B7280)),
+                    const SizedBox(width: 6),
+                    Text(f.$2, style: GoogleFonts.inter(fontSize: 12, fontWeight: isActive ? FontWeight.w700 : FontWeight.w500, color: isActive ? Colors.white : const Color(0xFF6B7280))),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
@@ -978,7 +1071,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         icon: Icons.emoji_events_rounded, 
         colorMain: const Color(0xFFD97706), 
         colorAccent: const Color(0xFFF59E0B),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre))),
+        onTap: () => Navigator.push(context, PageRouteBuilder(
+          pageBuilder: (_, __, ___) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre),
+          transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut), child: child),
+          transitionDuration: const Duration(milliseconds: 350),
+        )),
       );
     } else if (puedeVotar) {
       return AnimatedShinyButton(
