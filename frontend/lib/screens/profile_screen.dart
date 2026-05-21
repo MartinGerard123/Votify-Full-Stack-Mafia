@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/session_manager.dart';
 import '../services/auth_service.dart';
+import '../widgets/app_dialog.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -95,6 +96,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _cerrarSesion() async {
+    final confirmar = await mostrarConfirmacion(
+      context,
+      '¿Estás seguro de que quieres cerrar sesión?',
+      titulo: 'Cerrar Sesión',
+      textoConfirmar: 'Cerrar sesión',
+      icono: Icons.logout_rounded,
+    );
+
+    if (confirmar != true) return;
+
     await SessionManager.logout();
     if (mounted) {
       Navigator.pushAndRemoveUntil(

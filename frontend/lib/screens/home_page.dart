@@ -21,6 +21,7 @@ import 'RankingScreen.dart';
 import 'RegistrarProyectoScreen.dart';
 import 'profile_screen.dart';
 import 'panel_progreso_screen.dart';
+import 'login_screen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -457,11 +458,32 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ))),
           _buildSidebarItem(Icons.notifications_rounded, false, tooltip: 'Notificaciones'),
           const Spacer(),
-          _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444)),
+          _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444), onTap: _cerrarSesion),
           const SizedBox(height: 28),
         ],
       ),
     );
+  }
+
+  void _cerrarSesion() async {
+    final confirmar = await mostrarConfirmacion(
+      context,
+      '¿Estás seguro de que quieres cerrar sesión?',
+      titulo: 'Cerrar Sesión',
+      textoConfirmar: 'Cerrar sesión',
+      icono: Icons.logout_rounded,
+    );
+
+    if (confirmar != true) return;
+
+    await SessionManager.logout();
+    if (mounted) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        (route) => false,
+      );
+    }
   }
 
   Widget _buildSidebarItem(IconData icon, bool isActive, {required String tooltip, Color? iconColor, VoidCallback? onTap}) {
