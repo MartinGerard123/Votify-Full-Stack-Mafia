@@ -149,8 +149,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Future<void> _rechazarInvitacion(EventoDTO evento) async {
     try {
       final participantes = await _eventoService.obtenerParticipantes(evento.id);
-      final propio = participantes.where((p) => p.idUsuario == SessionManager.idUsuario).firstOrNull;
-      if (propio != null) await _eventoService.eliminarParticipante(propio.id);
+      final propio = participantes.where((p) => p.nombreUsuario == SessionManager.nombre).firstOrNull;
+      if (propio != null) {
+        await _eventoService.eliminarParticipante(propio.id);
+      }
     } catch (_) {}
     if (!mounted) return;
     setState(() {
@@ -166,6 +168,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     });
     await _persistInvitacionesEstado();
     await _persistActividadExtra();
+  }
+
+  bool _isInvitacionPendiente(EventoDTO e) {
+    final rol = (e.rolUsuario ?? '').toUpperCase();
+    if (rol != 'JURADO' && rol != 'PARTICIPANTE') return false;
+    return !_acceptedInvitaciones.contains(e.id);
+  }
+
+  void _validarAcceso(EventoDTO evento, VoidCallback onNavegar) {
+    if (_isInvitacionPendiente(evento)) {
+      mostrarAlerta(
+        context,
+        'Para poder entrar primero tienes que aceptar la invitación en el panel de Actividad.',
+        titulo: 'Invitación Pendiente',
+      );
+      return;
+    }
+    onNavegar();
   }
 
   void _detectStateChanges(List<EventoDTO> eventos) {
@@ -1254,27 +1274,27 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         icon: Icons.emoji_events_rounded, 
         colorMain: const Color(0xFFD97706), 
         colorAccent: const Color(0xFFF59E0B),
-        onTap: () => Navigator.push(context, PageRouteBuilder(
+        onTap: () => _validarAcceso(evento, () => Navigator.push(context, PageRouteBuilder(
           pageBuilder: (_, __, ___) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre),
           transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut), child: child),
           transitionDuration: const Duration(milliseconds: 350),
-        )),
+        ))),
       );
-    } else if (puedeVotar) {
+    } else if (puedeVotar && evento.estado == 'ACTIVO') {
       return AnimatedShinyButton(
         label: 'Votar Ahora', 
         icon: Icons.send_rounded, 
         colorMain: const Color(0xFF059669), 
         colorAccent: const Color(0xFF10B981),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
+        onTap: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol)))),
       );
-    } else if (rol == 'ORGANIZADOR') {
+    } else if (rol == 'ORGANIZADOR' || evento.estado == 'CREADO' || evento.estado == null) {
       return AnimatedShinyButton(
         label: 'Ver Proyectos', 
         icon: Icons.folder_open_rounded, 
         colorMain: const Color(0xFF6366F1), 
         colorAccent: const Color(0xFF818CF8),
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
+        onTap: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol)))),
       );
     } else {
       return const AnimatedShinyButton(
@@ -1389,7 +1409,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final String rol = (evento.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
 
     return GestureDetector(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol))),
+      onTap: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol)))),
       child: Container(
         width: 110, margin: const EdgeInsets.only(right: 8), // Más estrecho
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE5E7EB))),
@@ -1453,7 +1473,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
     
     if (rol == 'PARTICIPANTE' && evento.estado == 'CREADO') {
-      acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre)))));
+      acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto', onPressed: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))))));
     }
 
     return acciones;
