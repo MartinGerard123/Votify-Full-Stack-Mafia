@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:ui';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -21,7 +21,7 @@ import 'RankingScreen.dart';
 import 'RegistrarProyectoScreen.dart';
 import 'profile_screen.dart';
 import 'panel_progreso_screen.dart';
-import 'login_screen.dart';
+import 'FaqScreen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -297,7 +297,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                     transitionDuration: const Duration(milliseconds: 350),
                   )),
-                  onLogout: _cerrarSesion,
                 ),
                 Expanded(
                   child: Padding(
@@ -318,7 +317,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                   future: _futureEventos,
                                   builder: (context, snapshot) {
                                     if (snapshot.connectionState == ConnectionState.waiting) return _buildLoadingState();
-                                    if (snapshot.hasError) return _buildErrorState(snapshot.error);
+                                    if (snapshot.hasError) return _buildErrorState("El servicio no está disponible en este momento, inténtelo de nuevo más tarde.");
                                     if (!snapshot.hasData) return _buildLoadingState();
                                     
                                     _entranceController.forward(from: 0.0);
@@ -459,32 +458,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ))),
           _buildSidebarItem(Icons.notifications_rounded, false, tooltip: 'Notificaciones'),
           const Spacer(),
-          _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444), onTap: _cerrarSesion),
+          _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444)),
           const SizedBox(height: 28),
         ],
       ),
     );
-  }
-
-  void _cerrarSesion() async {
-    final confirmar = await mostrarConfirmacion(
-      context,
-      '¿Estás seguro de que quieres cerrar sesión?',
-      titulo: 'Cerrar Sesión',
-      textoConfirmar: 'Cerrar sesión',
-      icono: Icons.logout_rounded,
-    );
-
-    if (confirmar != true) return;
-
-    await SessionManager.logout();
-    if (mounted) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-        (route) => false,
-      );
-    }
   }
 
   Widget _buildSidebarItem(IconData icon, bool isActive, {required String tooltip, Color? iconColor, VoidCallback? onTap}) {
@@ -547,12 +525,25 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            const SizedBox(width: 16),
-            ElevatedButton.icon(
-              onPressed: _mostrarDialogoCrearEvento,
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Nuevo Evento'),
-              style: ElevatedButton.styleFrom(
+              const SizedBox(width: 16),
+                ElevatedButton.icon(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FaqScreen())),
+                    icon: const Icon(Icons.help_outline_rounded, size: 16),
+                    label: const Text('Ayuda'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2DD4BF),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      elevation: 0,
+                    ),
+                  ),
+                const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: _mostrarDialogoCrearEvento,
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('Nuevo Evento'),
+                style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF111827), foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -802,7 +793,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       case 'TERMINADO': statusColor = const Color(0xFFEF4444); statusLabel = 'Finalizado'; break;
       default: statusColor = const Color(0xFF7C3AED); statusLabel = 'Creado';
     }
-    final bool puedeUnirse = evento.estado == 'CREADO' || evento.estado == null;
+    final bool puedeUnirse = evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO';
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -1255,7 +1246,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         colorMain: const Color(0xFFD97706), 
         colorAccent: const Color(0xFFF59E0B),
         onTap: () => Navigator.push(context, PageRouteBuilder(
-          pageBuilder: (_, __, ___) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre),
+          pageBuilder: (_, __, ___) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre, rolUsuario: rol),
           transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut), child: child),
           transitionDuration: const Duration(milliseconds: 350),
         )),
@@ -1376,7 +1367,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(children: proyectos.take(3).map((p) => _buildProyectoMiniCard(p, evento)).toList()),
+              child: Row(children: proyectos.map((p) => _buildProyectoMiniCard(p, evento)).toList()),
             ),
           ),
       ],
@@ -1442,7 +1433,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     List<Widget> acciones = [];
 
     if (rol == 'NO_INSCRITO') {
-      if (evento.estado == 'CREADO' || evento.estado == null) {
+      if (evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
         acciones.add(_actionBtn(icon: Icons.person_add_rounded, color: const Color(0xFF059669), tooltip: 'Unirse al Evento', onPressed: () => _inscribirseComoPublico(context, evento.id)));
         acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Proyecto', onPressed: () {
             Navigator.push(context, MaterialPageRoute(builder: (context) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))).then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos()));
@@ -1610,3 +1601,6 @@ class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
     );
   }
 }
+
+
+
