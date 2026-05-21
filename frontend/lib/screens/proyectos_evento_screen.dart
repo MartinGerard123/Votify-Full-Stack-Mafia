@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../widgets/votify_loader.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../models/VotacionDTO.dart';
@@ -205,9 +206,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                     future: _proyectosFuture,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Center(
-                          child: CircularProgressIndicator(color: Color(0xFF2DD4BF), strokeWidth: 3),
-                        );
+                        return const Center(child: VotifyLoader());
                       } else if (snapshot.hasError) {
                         return Center(
                           child: Text('Error: ${snapshot.error}', style: GoogleFonts.inter(color: const Color(0xFF6B7280))),
@@ -317,9 +316,9 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
               Text('Selecciona una Categoría', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF374151))),
               const SizedBox(height: 12),
               if (_isLoadingVotaciones)
-                const SizedBox(
-                  width: 200,
-                  child: LinearProgressIndicator(color: Color(0xFF2DD4BF), backgroundColor: Color(0xFFEEF2FF)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4),
+                  child: VotifyLoader(dotSize: 7),
                 )
               else if (_votaciones.isEmpty)
                 Container(

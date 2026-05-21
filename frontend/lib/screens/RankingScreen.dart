@@ -78,8 +78,13 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
   }
 
   void _seleccionarVotacion(VotacionDTO v) {
-    // Si solo tiene experta, arranca en EXPERTA; en cualquier otro caso arranca en POPULAR
-    final String tipo = (v.votacionExperta && !v.votacionPopular) ? 'EXPERTA' : 'POPULAR';
+    String? tipo;
+    if (v.votacionExperta && !v.votacionPopular) {
+      tipo = 'EXPERTA';
+    } else if (v.votacionPopular) {
+      tipo = 'POPULAR';
+    }
+    // Si ninguno está activo, tipo = null → backend devuelve todos los votos sin filtrar por rol
     setState(() { _votacionSeleccionada = v; _tipoRanking = tipo; _rankingData = null; });
     _cargarRanking(v.id, tipo);
   }
@@ -90,7 +95,7 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
     _cargarRanking(_votacionSeleccionada!.id, tipo);
   }
 
-  Future<void> _cargarRanking(int idVotacion, String tipo) async {
+  Future<void> _cargarRanking(int idVotacion, String? tipo) async {
     setState(() => _isLoading = true);
     try {
       final data = await _rankingService.obtenerRanking(idVotacion, tipo);
@@ -98,7 +103,7 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
       setState(() { _rankingData = data; _isLoading = false; });
       _staggerController.forward(from: 0.0);
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() { _isLoading = false; _rankingData = []; });
     }
   }
 

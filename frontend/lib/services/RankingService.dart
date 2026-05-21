@@ -20,12 +20,15 @@ class RankingService {
     };
   }
 
-  Future<List<RankingDTO>> obtenerRanking(int idVotacion, String tipoRanking) async {
-    final url = Uri.parse('$baseUrl/votaciones/$idVotacion/ranking?filtro=$tipoRanking');
-    
+  Future<List<RankingDTO>> obtenerRanking(int idVotacion, String? tipoRanking) async {
+    final path = tipoRanking != null
+        ? '$baseUrl/votaciones/$idVotacion/ranking?filtro=$tipoRanking'
+        : '$baseUrl/votaciones/$idVotacion/ranking';
+    final url = Uri.parse(path);
+
     try {
       final response = await http.get(url, headers: _getAuthHeaders());
-      
+
       if (response.statusCode == 200) {
         List<dynamic> jsonList = json.decode(utf8.decode(response.bodyBytes));
         return jsonList.map((json) => RankingDTO.fromJson(json)).toList();
