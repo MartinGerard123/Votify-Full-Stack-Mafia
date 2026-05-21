@@ -61,6 +61,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
       });
 
       if (_votaciones.isNotEmpty) {
+        // Cargar estado de autovoto y votos ya emitidos para la votación inicial
         try {
           final datos = await _votacionService.obtenerPorId(_votaciones.first.id);
           if (mounted) {
@@ -69,6 +70,8 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
             });
           }
         } catch (_) {}
+        // Cargar proyectos ya votados para mostrar el estado correcto desde el inicio
+        await _cargarProyectosVotados();
       }
     } catch (e) {
       setState(() { _isLoadingVotaciones = false; });
@@ -126,6 +129,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
       backgroundColor: const Color(0xFFF3F4FA),
       extendBodyBehindAppBar: true,
       appBar: AppBar(
+        toolbarHeight: 80, // Añadimos más altura para que respire
         backgroundColor: Colors.transparent,
         elevation: 0,
         flexibleSpace: ClipRect(
@@ -141,7 +145,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
         ),
         leadingWidth: 80,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 24.0, top: 8, bottom: 8),
+          padding: const EdgeInsets.only(left: 24.0, top: 16, bottom: 16), // Centramos el botón en la nueva altura
           child: InkWell(
             onTap: () => Navigator.pop(context),
             borderRadius: BorderRadius.circular(16),
@@ -158,20 +162,32 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
             ),
           ),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              mostrarInterfaz ? 'Proceso de Votación' : 'Explorar Proyectos',
-              style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF111827)),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              widget.nombreEvento,
-              style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: const Color(0xFF6B7280)),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+        title: Padding(
+          padding: const EdgeInsets.only(left: 8.0), // Un poco de aire desde el botón de retroceso
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                mostrarInterfaz ? 'Proceso de Votación' : 'Explorar Proyectos',
+                style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w800, color: const Color(0xFF111827), letterSpacing: -0.5),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.event_note_rounded, size: 14, color: Color(0xFF2DD4BF)),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      widget.nombreEvento,
+                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500, color: const Color(0xFF6B7280)),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
       body: Stack(
@@ -201,14 +217,13 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                       }
                       final proyectos = snapshot.data!;
                       
-                      // Ajuste de Grid para Web: Más espaciado y tarjetas menos alargadas
                       return GridView.builder(
                         padding: const EdgeInsets.all(32),
                         gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 400, // Ajusta el ancho de la tarjeta según la pantalla web
+                          maxCrossAxisExtent: 400, 
                           crossAxisSpacing: 24,
                           mainAxisSpacing: 24,
-                          childAspectRatio: 0.85, // Tarjetas más cuadradas, menos "móvil"
+                          childAspectRatio: 0.85, 
                         ),
                         itemCount: proyectos.length,
                         itemBuilder: (context, index) {
@@ -237,7 +252,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
             width: 500, height: 500,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFF2DD4BF).withOpacity(0.12), // Turquesa sutil
+              color: const Color(0xFF2DD4BF).withOpacity(0.12),
             ),
           ),
         ),
@@ -247,7 +262,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
             width: 450, height: 450,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFFEC4899).withOpacity(0.10), // Rosa sutil
+              color: const Color(0xFFEC4899).withOpacity(0.10),
             ),
           ),
         ),
@@ -388,7 +403,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.75), // Glassmorphism base
+        color: Colors.white.withOpacity(0.75), 
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
           color: yaVotado ? const Color(0xFF10B981) : Colors.white,
@@ -405,7 +420,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Imagen del Proyecto
+          // ─── IMAGEN DEL PROYECTO ───────────────────────────────────────────
           Expanded(
             flex: 4,
             child: Stack(
@@ -417,7 +432,6 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                       ? Image.network(imagenUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _gridImagePlaceholder())
                       : _gridImagePlaceholder(),
                 ),
-                // Badge de "Votado"
                 if (yaVotado)
                   Positioned(
                     top: 16, right: 16,
@@ -442,22 +456,45 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
             ),
           ),
           
-          // Contenido de la tarjeta
+          // ─── CONTENIDO DE LA TARJETA ───────────────────────────────────────
           Expanded(
             flex: 5,
-            child: SingleChildScrollView(
+            child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(titulo, style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF111827), letterSpacing: -0.5)),
-                  if (descripcion.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(descripcion, style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280), height: 1.5), maxLines: 6, overflow: TextOverflow.ellipsis),
-                  ],
+                  // Título fijado en la parte superior del contenedor inferior
+                  Text(
+                    titulo, 
+                    style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF111827), letterSpacing: -0.5),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Descripción flexible: Se expande para empujar los botones hacia abajo.
+                  if (descripcion.isNotEmpty)
+                    Expanded(
+                      child: Scrollbar(
+                        thumbVisibility: true,
+                        radius: const Radius.circular(8),
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: const EdgeInsets.only(right: 12), // Espacio para que el scrollbar no pise el texto
+                          child: Text(
+                            descripcion, 
+                            style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280), height: 1.5),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    const Expanded(child: SizedBox()), // Si no hay descripción, empuja los botones igualmente
+
                   const SizedBox(height: 16),
 
-                  // Botonera de Acción
+                  // Botonera de Acción fijada siempre al fondo de la tarjeta
                   Row(
                     children: [
                       if (showComentarios)
@@ -506,7 +543,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   Widget _gridImagePlaceholder() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF0FDFA), // Fondo Turquesa súper claro
+        color: const Color(0xFFF0FDFA), 
         border: Border(bottom: BorderSide(color: const Color(0xFF2DD4BF).withOpacity(0.1), width: 1)),
       ),
       child: const Center(
@@ -515,7 +552,6 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     );
   }
 
-  // Botón Principal de Votar estilo Apple (Negro/Verde)
   Widget _buildAppleVoteButton(dynamic p, bool yaVotado) {
     final int idUsuario = SessionManager.idUsuario ?? -1;
     final List<dynamic> participantes = (p['participantes'] is List) ? p['participantes'] : [];
@@ -540,7 +576,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     } else if (bloqueadoPorAutovoto || todosVotosGastados) {
       btnBgColor = const Color(0xFFF3F4F6); btnTextColor = const Color(0xFF9CA3AF); btnIcon = Icons.lock_rounded; btnLabel = 'Limitado';
     } else {
-      btnBgColor = const Color(0xFF111827); btnTextColor = Colors.white; btnIcon = Icons.how_to_vote_rounded; btnLabel = 'Votar Ahora'; // Estilo Oscuro Premium
+      btnBgColor = const Color(0xFF111827); btnTextColor = Colors.white; btnIcon = Icons.how_to_vote_rounded; btnLabel = 'Votar Ahora'; 
     }
 
     return InkWell(

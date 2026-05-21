@@ -8,6 +8,7 @@ import '../services/voto_service.dart';
 import '../services/criterio_service.dart';
 import '../models/voto_bulk_dto.dart';
 import '../models/votacion_criterio_dto.dart';
+import '../widgets/app_dialog.dart';
 
 class PanelEvaluacionScreen extends StatefulWidget {
   final int idProyecto;
@@ -44,7 +45,11 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
   List<dynamic> _sesionesVotacion = [];
   bool _enviando = false;
   bool _cargandoSesiones = true;
-  bool _mostrarExito = false; // Controla la animación WOW de éxito
+  bool _mostrarExito = false;
+  bool _comentariosObligatorios = false;
+
+  // Estado para la animación de pulsación del botón
+  bool _isBotonPresionado = false;
 
   List<VotacionCriterioDTO> _criteriosMulticriterio = [];
   Map<int, double> _notasMulticriterio = {};
@@ -86,6 +91,11 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
       setState(() {
         _sesionesVotacion = sesiones;
         _cargandoSesiones = false;
+        // Leer configuración de comentarios obligatorios de la votación actual
+        final s = sesiones.firstWhere((v) => v['id'] == widget.idVotacion, orElse: () => null);
+        if (s != null) {
+          _comentariosObligatorios = s['comentariosObligatorios'] == true;
+        }
       });
       _cargarPuntosGastadosSiEsReparto(widget.idVotacion);
       if (_obtenerMecanicaActual() == 'MULTICRITERIO') {
@@ -155,15 +165,21 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
   Future<void> _enviarVoto() async {
     final mecanica = _obtenerMecanicaActual();
 
+    // Validar comentario obligatorio (aplica a todas las mecánicas)
+    if (_comentariosObligatorios && _comentarioController.text.trim().isEmpty) {
+      mostrarAlerta(context, 'El feedback es obligatorio en esta votación. Por favor añade un comentario antes de enviar.');
+      return;
+    }
+
     if (mecanica == 'MULTICRITERIO') {
       for (final c in _criteriosMulticriterio) {
         final nota = _notasMulticriterio[c.idCriterio];
         if (nota == null) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ingresa una nota para: ${c.nombre}')));
+          mostrarAlerta(context, 'Ingresa una nota para el criterio: ${c.nombre}');
           return;
         }
         if (nota < c.valorMin || nota > c.valorMax) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('La nota de "${c.nombre}" debe estar entre ${c.valorMin.toStringAsFixed(0)} y ${c.valorMax.toStringAsFixed(0)}')));
+          mostrarAlerta(context, 'La nota de "${c.nombre}" debe estar entre ${c.valorMin.toStringAsFixed(0)} y ${c.valorMax.toStringAsFixed(0)}');
           return;
         }
       }
@@ -181,7 +197,9 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
         );
         _lanzarAnimacionExito();
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: const Color(0xFFEF4444)));
+        if (mounted) {
+          mostrarAlerta(context, 'No se pudo registrar el voto. Verifica tu conexión e inténtalo de nuevo.\n\nDetalle: $e', esError: true);
+        }
         setState(() => _enviando = false);
       }
       return;
@@ -191,13 +209,13 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
 
     if (mecanica == 'ESTANDAR') {
       if (_puntuacionSeleccionada == 0) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona una puntuación del 1 al 10')));
+        mostrarAlerta(context, 'Selecciona una puntuación del 1 al 10 antes de enviar.');
         return;
       }
       puntuacionFinal = _puntuacionSeleccionada.toDouble();
     } else if (mecanica == 'REPARTO') {
       if (_puntosReparto <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Asigna una cantidad de puntos válida')));
+        mostrarAlerta(context, 'Asigna una cantidad de puntos mayor a 0 antes de enviar.');
         return;
       }
 
@@ -208,13 +226,13 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
       }
       double restantes = puntosMaximos - _puntosGastadosAnteriormente;
       if (_puntosReparto > restantes) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No tienes suficientes puntos (Máximo disponible: ${restantes.toInt()})')));
+        mostrarAlerta(context, 'No tienes suficientes puntos disponibles.\nMáximo disponible: ${restantes.toInt()} pts.');
         return;
       }
       puntuacionFinal = _puntosReparto;
     } else if (mecanica == 'RANKING') {
       if (_posicionRanking == null) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona una posición del Top 3')));
+        mostrarAlerta(context, 'Selecciona una posición del podio (Oro, Plata o Bronce) antes de enviar.');
         return;
       }
       if (_posicionRanking == 1) puntuacionFinal = 10.0;
@@ -238,7 +256,9 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
       ));
       _lanzarAnimacionExito();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: const Color(0xFFEF4444)));
+      if (mounted) {
+        mostrarAlerta(context, 'No se pudo registrar el voto. Verifica tu conexión e inténtalo de nuevo.\n\nDetalle: $e', esError: true);
+      }
       setState(() => _enviando = false);
     }
   }
@@ -412,44 +432,75 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
                                       textAlignVertical: TextAlignVertical.top,
                                       style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF0F172A)),
                                       decoration: InputDecoration(
-                                        hintText: 'Añadir feedback constructivo (opcional)...',
+                                        hintText: _comentariosObligatorios ? 'Añadir feedback constructivo (obligatorio)...' : 'Añadir feedback constructivo (opcional)...',
                                         hintStyle: GoogleFonts.inter(color: const Color(0xFF94A3B8), fontSize: 14),
                                         filled: true,
                                         fillColor: Colors.white.withOpacity(0.85),
-                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
-                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
-                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: const BorderSide(color: Color(0xFF10B981), width: 2)),
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: _comentariosObligatorios ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0), width: 1.5)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: _comentariosObligatorios ? const Color(0xFFFCA5A5) : const Color(0xFFE2E8F0), width: 1.5)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: _comentariosObligatorios ? const Color(0xFFEF4444) : const Color(0xFF10B981), width: 2)),
                                         contentPadding: const EdgeInsets.all(20),
                                       ),
                                     ),
                                   ),
                                   const SizedBox(height: 14),
 
-                                  // 3. Botón de Envío
+                                  // 3. Botón de Envío Animado y Moderno
                                   GestureDetector(
-                                    onTap: _enviando ? null : _enviarVoto,
-                                    child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 200),
-                                      height: 56,
-                                      decoration: BoxDecoration(
-                                        gradient: _enviando ? null : const LinearGradient(colors: [Color(0xFF34D399), Color(0xFF059669)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                                        color: _enviando ? const Color(0xFFE2E8F0) : null,
-                                        borderRadius: BorderRadius.circular(16),
-                                        boxShadow: _enviando ? null : [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 8))],
-                                      ),
-                                      child: Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          if (_enviando)
-                                            const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Color(0xFF94A3B8), strokeWidth: 2.5))
-                                          else
-                                            const Icon(Icons.send_rounded, size: 20, color: Colors.white),
-                                          const SizedBox(width: 10),
-                                          Text(
-                                            _enviando ? 'Procesando evaluación...' : 'Enviar Evaluación',
-                                            style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: _enviando ? const Color(0xFF64748B) : Colors.white, letterSpacing: 0.3),
+                                    onTapDown: _enviando ? null : (_) => setState(() => _isBotonPresionado = true),
+                                    onTapUp: _enviando ? null : (_) {
+                                      setState(() => _isBotonPresionado = false);
+                                      _enviarVoto();
+                                    },
+                                    onTapCancel: _enviando ? null : () => setState(() => _isBotonPresionado = false),
+                                    child: AnimatedScale(
+                                      scale: _isBotonPresionado ? 0.96 : 1.0,
+                                      duration: const Duration(milliseconds: 150),
+                                      curve: Curves.easeOutBack,
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 300),
+                                        curve: Curves.easeInOut,
+                                        height: 56,
+                                        decoration: BoxDecoration(
+                                          gradient: _enviando 
+                                              ? const LinearGradient(colors: [Color(0xFF94A3B8), Color(0xFF64748B)])
+                                              : const LinearGradient(colors: [Color(0xFF34D399), Color(0xFF059669)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                                          borderRadius: BorderRadius.circular(_enviando ? 28 : 16),
+                                          boxShadow: _enviando ? [] : [
+                                            BoxShadow(
+                                              color: const Color(0xFF10B981).withOpacity(0.4), 
+                                              blurRadius: 20, 
+                                              offset: const Offset(0, 8)
+                                            )
+                                          ],
+                                        ),
+                                        child: Center(
+                                          child: AnimatedSwitcher(
+                                            duration: const Duration(milliseconds: 250),
+                                            transitionBuilder: (Widget child, Animation<double> animation) {
+                                              return ScaleTransition(scale: animation, child: FadeTransition(opacity: animation, child: child));
+                                            },
+                                            child: _enviando
+                                                ? const SizedBox(
+                                                    key: ValueKey('loading'),
+                                                    height: 24, 
+                                                    width: 24, 
+                                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5)
+                                                  )
+                                                : Row(
+                                                    key: const ValueKey('text'),
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      const Icon(Icons.send_rounded, size: 20, color: Colors.white),
+                                                      const SizedBox(width: 10),
+                                                      Text(
+                                                        'Enviar Evaluación',
+                                                        style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 0.3),
+                                                      ),
+                                                    ],
+                                                  ),
                                           ),
-                                        ],
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -556,7 +607,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
   }
 
   Widget _buildSelectorNumerico() {
-    Color _noteColor(int nota, bool seleccionado) {
+    Color noteColor(int nota, bool seleccionado) {
       if (!seleccionado) return Colors.white;
       if (nota <= 4) return const Color(0xFFEF4444); 
       if (nota <= 7) return const Color(0xFFF59E0B); 
@@ -567,71 +618,87 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_puntuacionSeleccionada > 0) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 20),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+        // Uso de SizedBox de altura fija para evitar que la interfaz salte
+        SizedBox(
+          height: 48,
+          child: _puntuacionSeleccionada > 0 
+            ? Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 18),
+                      const SizedBox(width: 8),
+                      Text('Calificación elegida: ', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF64748B))),
+                      Text('$_puntuacionSeleccionada / 10', style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A))),
+                    ],
+                  ),
+                ),
+              )
+            : Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Selecciona una puntuación del 1 al 10:', 
+                  style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF64748B))
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 18),
-                  const SizedBox(width: 8),
-                  Text('Calificación elegida: ', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF64748B))),
-                  Text('$_puntuacionSeleccionada / 10', style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A))),
-                ],
-              ),
-            ),
-          ),
-        ],
-        // Solución Horizontal
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: List.generate(10, (index) {
-              final int nota = index + 1;
-              final bool seleccionado = _puntuacionSeleccionada == nota;
-              final Color bg = _noteColor(nota, seleccionado);
-              
-              return Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: GestureDetector(
-                  onTap: () => setState(() => _puntuacionSeleccionada = seleccionado ? 0 : nota),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    width: 60, // Un poco más grandes para que se vean geniales
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: seleccionado ? bg : const Color(0xFFE2E8F0),
-                        width: 1.5,
+        ),
+        
+        const SizedBox(height: 16),
+        
+        // Magia: Row envuelto en FittedBox para escalar siempre a una línea
+        SizedBox(
+          width: double.infinity,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: List.generate(10, (index) {
+                final int nota = index + 1;
+                final bool seleccionado = _puntuacionSeleccionada == nota;
+                final Color bg = noteColor(nota, seleccionado);
+                
+                return Padding(
+                  padding: EdgeInsets.only(right: index < 9 ? 10.0 : 0.0),
+                  child: GestureDetector(
+                    onTap: () => setState(() => _puntuacionSeleccionada = seleccionado ? 0 : nota),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 56, 
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: bg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: seleccionado ? bg : const Color(0xFFE2E8F0),
+                          width: 1.5,
+                        ),
+                        boxShadow: seleccionado
+                            ? [BoxShadow(color: bg.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))]
+                            : [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2))],
                       ),
-                      boxShadow: seleccionado
-                          ? [BoxShadow(color: bg.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))]
-                          : [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2))],
-                    ),
-                    child: Center(
-                      child: Text(
-                        '$nota',
-                        style: GoogleFonts.inter(
-                          fontSize: 22,
-                          fontWeight: seleccionado ? FontWeight.w800 : FontWeight.w600,
-                          color: seleccionado ? Colors.white : const Color(0xFF475569),
+                      child: Center(
+                        child: Text(
+                          '$nota',
+                          style: GoogleFonts.inter(
+                            fontSize: 22,
+                            fontWeight: seleccionado ? FontWeight.w800 : FontWeight.w600,
+                            color: seleccionado ? Colors.white : const Color(0xFF475569),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }),
+                );
+              }),
+            ),
           ),
         ),
       ],
@@ -866,69 +933,69 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  flex: 7,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        c.nombre,
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF0F172A)),
+                      Expanded(
+                        flex: 7,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              c.nombre,
+                              style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF0F172A)),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
+                                  child: Text('Peso: ${c.peso.toStringAsFixed(0)}%', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF64748B))),
+                                ),
+                                const SizedBox(width: 8),
+                                Text('Rango: ${c.valorMin.toStringAsFixed(0)} a ${c.valorMax.toStringAsFixed(0)}', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF94A3B8))),
+                              ],
+                            )
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
-                            child: Text('Peso: ${c.peso.toStringAsFixed(0)}%', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF64748B))),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        flex: 3,
+                        child: TextFormField(
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
+                          textAlign: TextAlign.center,
+                          decoration: InputDecoration(
+                            hintText: '-',
+                            hintStyle: GoogleFonts.inter(color: const Color(0xFFCBD5E1)),
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 2)),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
                           ),
-                          const SizedBox(width: 8),
-                          Text('Rango: ${c.valorMin.toStringAsFixed(0)} a ${c.valorMax.toStringAsFixed(0)}', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF94A3B8))),
-                        ],
-                      )
+                          onChanged: (val) {
+                            final nota = double.tryParse(val);
+                            setState(() {
+                              if (nota != null) {
+                                _notasMulticriterio[c.idCriterio] = nota;
+                              } else {
+                                _notasMulticriterio.remove(c.idCriterio);
+                              }
+                            });
+                          },
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 24),
-                Expanded(
-                  flex: 3,
-                  child: TextFormField(
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
-                    textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      hintText: '-',
-                      hintStyle: GoogleFonts.inter(color: const Color(0xFFCBD5E1)),
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 2)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-                    ),
-                    onChanged: (val) {
-                      final nota = double.tryParse(val);
-                      setState(() {
-                        if (nota != null) {
-                          _notasMulticriterio[c.idCriterio] = nota;
-                        } else {
-                          _notasMulticriterio.remove(c.idCriterio);
-                        }
-                      });
-                    },
-                  ),
-                ),
-              ],
+                );
+              }).toList(),
             ),
-          );
-        }).toList(),
+          ),
         ),
-      ),
-    ),
-    ],
-  );
-}
+      ],
+    );
+  }
 }

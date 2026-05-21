@@ -11,6 +11,7 @@ import '../models/criterio_dto.dart';
 import '../models/criterio_fila_data.dart';
 import '../widgets/modal_asignar_usuario.dart';
 import '../services/categoria_service.dart';
+import '../widgets/app_dialog.dart';
 
 class EditEventScreen extends StatefulWidget {
   final int idEvento;
@@ -135,7 +136,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         DateTime? nuevaFin = esInicio ? _fechaFin : dateTimeCompleto;
 
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+          mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.');
           return;
         }
 
@@ -178,15 +179,15 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
         DateTime? nuevaFin = esInicio ? _fechaFinVotacion : dateTimeCompleto;
 
         if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+          mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.');
           return;
         }
         if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore(_fechaInicio!)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio de la votación no puede ser anterior a la del evento'), backgroundColor: Colors.red));
+          mostrarAlerta(context, 'La fecha de inicio de la votación no puede ser anterior a la del evento.', esError: true);
           return;
         }
         if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter(_fechaFin!)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de fin de la votación no puede ser posterior a la del evento'), backgroundColor: Colors.red));
+          mostrarAlerta(context, 'La fecha de fin de la votación no puede ser posterior a la del evento.', esError: true);
           return;
         }
 
@@ -234,11 +235,11 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
           else nuevaInicio = nuevaFin.subtract(const Duration(hours: 1));
         }
         if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore(_fechaInicio!)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio de la votación no puede ser anterior a la del evento'), backgroundColor: Colors.red));
+          mostrarAlerta(context, 'La fecha de inicio de la votación no puede ser anterior a la del evento.', esError: true);
           return;
         }
         if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter(_fechaFin!)) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de fin de la votación no puede ser posterior a la del evento'), backgroundColor: Colors.red));
+          mostrarAlerta(context, 'La fecha de fin de la votación no puede ser posterior a la del evento.', esError: true);
           return;
         }
 
@@ -879,15 +880,15 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                           try {
                             int? puntos = _nuevaMecanica == 'REPARTO' ? int.tryParse(_nuevosPuntosController.text) : null;
                             if (_nuevaMecanica == 'REPARTO' && (puntos == null || puntos <= 0)) {
-                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Debe indicar los puntos a repartir'))); return;
+                              mostrarAlerta(context, 'Debe indicar los puntos a repartir.', esError: true); return;
                             }
                             if (_nuevaMecanica == 'MULTICRITERIO') {
                               if (_nuevosCriteriosMulti.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Añade al menos un criterio'))); return;
+                                mostrarAlerta(context, 'Añade al menos un criterio para la votación multicriterio.', esError: true); return;
                               }
                               final total = _totalPesoNuevo();
                               if ((total - 100.0).abs() > 0.01) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Los pesos deben sumar 100% (actual: ${total.toStringAsFixed(0)}%)'))); return;
+                                mostrarAlerta(context, 'Los pesos deben sumar 100% (actual: ${total.toStringAsFixed(0)}%).', esError: true); return;
                               }
                             }
 
@@ -922,7 +923,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                             });
                             _cargarVotaciones();
                           } catch (e) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                            mostrarAlerta(context, 'No se pudo crear la votación. Inténtalo de nuevo.\n\nDetalle: $e', esError: true);
                           }
                         }
                       },
@@ -1285,11 +1286,11 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                             ],
                             if (estadoVotacion == 'ACTIVA') ...[
                               const SizedBox(height: 12),
-                              _buildSheetActionTile(icon: Icons.pause_circle_outline_rounded, color: const Color(0xFFD97706), title: 'Pausar votación', enabled: true, onTap: () async { Navigator.pop(ctx); try { await _votacionService.pausarVotacion(votacion['id']); _cargarVotaciones(); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación pausada'))); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'))); } }),
+                              _buildSheetActionTile(icon: Icons.pause_circle_outline_rounded, color: const Color(0xFFD97706), title: 'Pausar votación', enabled: true, onTap: () async { Navigator.pop(ctx); try { await _votacionService.pausarVotacion(votacion['id']); _cargarVotaciones(); if (context.mounted) mostrarAlerta(context, 'La votación ha sido pausada.', esExito: true); } catch (e) { if (context.mounted) mostrarAlerta(context, 'No se pudo pausar la votación.\n\nDetalle: $e', esError: true); } }),
                             ],
                             if (estadoVotacion == 'PAUSADA') ...[
                               const SizedBox(height: 12),
-                              _buildSheetActionTile(icon: Icons.play_circle_outline_rounded, color: const Color(0xFF059669), title: 'Reanudar votación', enabled: true, onTap: () async { Navigator.pop(ctx); try { await _votacionService.reanudarVotacion(votacion['id']); _cargarVotaciones(); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación reanudada'))); } catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'))); } }),
+                              _buildSheetActionTile(icon: Icons.play_circle_outline_rounded, color: const Color(0xFF059669), title: 'Reanudar votación', enabled: true, onTap: () async { Navigator.pop(ctx); try { await _votacionService.reanudarVotacion(votacion['id']); _cargarVotaciones(); if (context.mounted) mostrarAlerta(context, 'La votación ha sido reanudada.', esExito: true); } catch (e) { if (context.mounted) mostrarAlerta(context, 'No se pudo reanudar la votación.\n\nDetalle: $e', esError: true); } }),
                             ],
                             if (isActivaOPausada) ...[
                               const SizedBox(height: 12),
@@ -1452,10 +1453,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                                   await _eventoService.actualizarRolParticipante(p.id, nuevoRol);
                                   if (mounted) {
                                     setState(() { _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento); });
-                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rol actualizado'), backgroundColor: Color(0xFF10B981)));
                                   }
                                 } catch (e) {
-                                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: const Color(0xFFEF4444)));
+                                  if (mounted) mostrarAlerta(context, 'No se pudo actualizar el rol. Inténtalo de nuevo.', esError: true);
                                 }
                               }
                             },
@@ -1483,18 +1483,18 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   // ─── Dialogs y Logica ───────────────────────────────────────────────────
 
   void _guardarReglas() {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reglas actualizadas'), duration: Duration(seconds: 1)));
+    // Silencioso — los cambios se guardan automáticamente sin notificación intrusiva
   }
 
   Future<void> _guardarCambiosGeneral() async {
     if (_esFinalizado) return;
     if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+      if (mounted) mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.');
       return;
     }
     try {
       await _eventoService.editarEvento(widget.idEvento, _nombreController.text, _descripcionController.text, null, _fechaInicio, _fechaFin);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 1)));
+      // Guardado automático silencioso — sin notificación intrusiva
     } catch (e) {
       debugPrint('Error al guardar: $e');
     }
@@ -1507,7 +1507,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
       DateTime? fechaFinVotacion = votacion['fin'] != null ? DateTime.tryParse(votacion['fin'].toString()) : null;
 
       if (fechaInicioVotacion != null && fechaFinVotacion != null && fechaInicioVotacion.isAfter(fechaFinVotacion)) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('La fecha de inicio no puede ser posterior a la fecha de fin'), backgroundColor: Colors.red));
+        if (mounted) mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.');
         return;
       }
 
@@ -1518,10 +1518,10 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
       final int? puntos = votacion['puntosMaximos'] != null ? int.tryParse(votacion['puntosMaximos'].toString()) : null;
 
       await _votacionService.editarVotacion(idVotacion, widget.idEvento, votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre', fechaInicioVotacion, fechaFinVotacion, esPopular, esExperta, mecanica, puntos);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Guardado automáticamente'), duration: Duration(seconds: 1)));
+      // Guardado silencioso
     } catch (e) {
       debugPrint('Error al guardar votación: $e');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al guardar: $e'), backgroundColor: Colors.red));
+      if (mounted) mostrarAlerta(context, 'No se pudo guardar la votación. Verifica tu conexión.', esError: true);
     }
   }
 
@@ -1591,7 +1591,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                                     CircleAvatar(radius: 16, backgroundColor: const Color(0xFFD97706), child: Text('${p['orden']}', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white))),
                                     const SizedBox(width: 16),
                                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(p['nombre'] ?? '', style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF111827))), if ((p['cuantia'] ?? '').isNotEmpty) Text(p['cuantia'], style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280)))])),
-                                    IconButton(onPressed: () async { try { await _categoriaService.eliminarPremio(p['id'] as int); final actualizados = await _categoriaService.obtenerPremiosPorVotacion(idVotacion); setStateDialog(() { premios = actualizados; ordenCtrl.text = (premios.length + 1).toString(); }); } catch (e) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red)); } }, icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444)), style: IconButton.styleFrom(backgroundColor: const Color(0xFFFEF2F2))),
+                                    IconButton(onPressed: () async { try { await _categoriaService.eliminarPremio(p['id'] as int); final actualizados = await _categoriaService.obtenerPremiosPorVotacion(idVotacion); setStateDialog(() { premios = actualizados; ordenCtrl.text = (premios.length + 1).toString(); }); } catch (e) { if (mounted) mostrarAlerta(context, 'No se pudo eliminar el premio.', esError: true); } }, icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444)), style: IconButton.styleFrom(backgroundColor: const Color(0xFFFEF2F2))),
                                   ],
                                 ),
                               );
@@ -1625,7 +1625,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                                     final actualizados = await _categoriaService.obtenerPremiosPorVotacion(idVotacion);
                                     setStateDialog(() { premios = actualizados; nombreCtrl.clear(); cuantiaCtrl.clear(); ordenCtrl.text = (premios.length + 1).toString(); });
                                   } catch (e) {
-                                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                                    if (mounted) mostrarAlerta(context, 'No se pudo crear el premio.', esError: true);
                                   }
                                 },
                                 icon: const Icon(Icons.add_rounded, size: 18),
@@ -1666,10 +1666,10 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 await _votacionService.finalizarVotacion(idVotacion);
                 if (mounted) {
                   _cargarVotaciones();
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación finalizada')));
+                  mostrarAlerta(context, 'La votación ha sido finalizada correctamente.', esExito: true);
                 }
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al finalizar: $e'), backgroundColor: Colors.red));
+                if (mounted) mostrarAlerta(context, 'No se pudo finalizar la votación.\n\nDetalle: $e', esError: true);
               }
             },
             child: const Text('Finalizar Definitivamente'),
@@ -1699,10 +1699,10 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 await _votacionService.eliminarVotacion(idVotacion);
                 if (mounted) {
                   _cargarVotaciones();
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Votación eliminada')));
+                  mostrarAlerta(context, 'La votación ha sido eliminada.', esExito: true);
                 }
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                if (mounted) mostrarAlerta(context, 'No se pudo eliminar la votación.\n\nDetalle: $e', esError: true);
               }
             },
             child: const Text('Sí, Eliminar'),
@@ -1756,11 +1756,10 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
               try {
                 await _eventoService.eliminarEvento(widget.idEvento);
                 if (mounted) {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Evento eliminado'), backgroundColor: Color(0xFF10B981)));
+                  Navigator.pop(context, {'deleted': true, 'nombre': _nombreController.text});
                 }
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al eliminar: $e'), backgroundColor: const Color(0xFFEF4444)));
+                if (mounted) mostrarAlerta(context, 'No se pudo eliminar el evento.\n\nDetalle: $e', esError: true);
               }
             },
             child: Text('Sí, Eliminar', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
@@ -1787,10 +1786,10 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 await _eventoService.eliminarParticipante(idParticipante);
                 if (mounted) {
                   setState(() { _futureParticipantes = _eventoService.obtenerParticipantes(widget.idEvento); });
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Participante eliminado')));
+                  mostrarAlerta(context, '$nombre ha sido eliminado del evento.', esExito: true);
                 }
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                if (mounted) mostrarAlerta(context, 'No se pudo eliminar al participante.\n\nDetalle: $e', esError: true);
               }
             },
             child: const Text('Sí, Eliminar'),

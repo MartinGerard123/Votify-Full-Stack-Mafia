@@ -1,13 +1,16 @@
+import 'dart:convert';
 import 'dart:ui';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'edit_event_screen.dart';
 import 'proyectos_evento_screen.dart';
 import '../services/session_manager.dart';
 import '../widgets/modal_crear_evento.dart';
 import '../widgets/app_sidebar.dart';
+import '../widgets/app_dialog.dart';
 import '../services/evento_service.dart';
 import '../services/proyecto_service.dart';
 import '../models/EventoDTO.dart';
@@ -49,17 +52,162 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   final Set<int> _proyectosLoadingStarted = {};
   final Set<int> _rankingLoadingStarted = {};
 
-  // Invitaciones
-  final Set<int> _acknowledgedInvitaciones = {};
+  // Invitaciones — persistidas por usuario en SharedPreferences
+  final Set<int> _acceptedInvitaciones = {};
+  final Set<int> _rejectedInvitaciones = {};
+
+  // Actividades extra (eventos creados, eliminados, cambios de estado)
+  final List<Map<String, dynamic>> _actividadExtra = [];
+
+  // Último estado conocido de cada evento para detectar transiciones
+  final Map<int, String> _prevEventStates = {};
 
   // --- Animadores de Efecto WOW ---
   late AnimationController _bgController;
   late AnimationController _entranceController;
 
+  static const Map<String, Color> _actividadColorMap = {
+    'created':  Color(0xFF6366F1),
+    'deleted':  Color(0xFFEF4444),
+    'started':  Color(0xFF10B981),
+    'finished': Color(0xFF8B5CF6),
+    'joined':   Color(0xFF2DD4BF),
+    'declined': Color(0xFF9CA3AF),
+    'welcome':  Color(0xFF6366F1),
+  };
+
+  String get _prefKeyActividad  => 'actividad_extra_${SessionManager.idUsuario ?? 0}';
+  String get _prefKeyAccepted   => 'invitaciones_aceptadas_${SessionManager.idUsuario ?? 0}';
+  String get _prefKeyRejected => 'invitaciones_rechazadas_${SessionManager.idUsuario ?? 0}';
+
+  Future<void> _loadInvitacionesEstado() async {
+    final prefs = await SharedPreferences.getInstance();
+    final accepted = prefs.getStringList(_prefKeyAccepted) ?? [];
+    final rejected = prefs.getStringList(_prefKeyRejected) ?? [];
+    if (mounted) {
+      setState(() {
+        _acceptedInvitaciones.addAll(accepted.map(int.parse));
+        _rejectedInvitaciones.addAll(rejected.map(int.parse));
+      });
+    }
+  }
+
+  Future<void> _persistInvitacionesEstado() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_prefKeyAccepted, _acceptedInvitaciones.map((e) => e.toString()).toList());
+    await prefs.setStringList(_prefKeyRejected, _rejectedInvitaciones.map((e) => e.toString()).toList());
+  }
+
+  Future<void> _loadActividadExtra() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_prefKeyActividad);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final List<dynamic> decoded = jsonDecode(raw);
+      if (!mounted) return;
+      setState(() {
+        _actividadExtra.addAll(decoded.map<Map<String, dynamic>>((item) {
+          final type = item['type'] as String;
+          return {
+            'type': type,
+            'color': _actividadColorMap[type] ?? const Color(0xFF6B7280),
+            'title': item['title'] as String,
+            'subtitle': item['subtitle'] as String,
+          };
+        }));
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _persistActividadExtra() async {
+    final prefs = await SharedPreferences.getInstance();
+    final data = _actividadExtra.map((item) => {
+      'type': item['type'],
+      'title': item['title'],
+      'subtitle': item['subtitle'],
+    }).toList();
+    await prefs.setString(_prefKeyActividad, jsonEncode(data));
+  }
+
+  Future<void> _aceptarInvitacion(EventoDTO evento, String rolLabel) async {
+    setState(() {
+      _acceptedInvitaciones.add(evento.id);
+      _actividadExtra.insert(0, {
+        'type': 'joined',
+        'color': const Color(0xFF2DD4BF),
+        'title': 'Te has unido a "${evento.nombre}"',
+        'subtitle': 'Eres $rolLabel en este evento.',
+      });
+      _futureEventos = _eventoService.obtenerTodos()
+        ..then((evs) { if (mounted) setState(() => _detectStateChanges(evs)); });
+    });
+    await _persistInvitacionesEstado();
+    await _persistActividadExtra();
+  }
+
+  Future<void> _rechazarInvitacion(EventoDTO evento) async {
+    try {
+      final participantes = await _eventoService.obtenerParticipantes(evento.id);
+      final propio = participantes.where((p) => p.idUsuario == SessionManager.idUsuario).firstOrNull;
+      if (propio != null) await _eventoService.eliminarParticipante(propio.id);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _rejectedInvitaciones.add(evento.id);
+      _actividadExtra.insert(0, {
+        'type': 'declined',
+        'color': const Color(0xFF9CA3AF),
+        'title': 'Has decidido no participar',
+        'subtitle': 'No te unirás a "${evento.nombre}".',
+      });
+      _futureEventos = _eventoService.obtenerTodos()
+        ..then((evs) { if (mounted) setState(() => _detectStateChanges(evs)); });
+    });
+    await _persistInvitacionesEstado();
+    await _persistActividadExtra();
+  }
+
+  void _detectStateChanges(List<EventoDTO> eventos) {
+    bool changed = false;
+    for (final e in eventos) {
+      final prev = _prevEventStates[e.id];
+      final curr = (e.estado ?? '').toUpperCase();
+      if (prev != null && prev != curr) {
+        if (curr == 'ACTIVO') {
+          _actividadExtra.insert(0, {
+            'type': 'started',
+            'color': const Color(0xFF10B981),
+            'title': 'El evento "${e.nombre}" ha comenzado',
+            'subtitle': 'La votación está ahora activa.',
+          });
+          changed = true;
+        } else if (curr == 'FINALIZADO' || curr == 'TERMINADO') {
+          _actividadExtra.insert(0, {
+            'type': 'finished',
+            'color': const Color(0xFF8B5CF6),
+            'title': 'El evento "${e.nombre}" ha finalizado',
+            'subtitle': 'La votación ha sido cerrada.',
+          });
+          changed = true;
+        }
+      }
+      _prevEventStates[e.id] = curr;
+    }
+    if (changed) _persistActividadExtra();
+  }
+
   @override
   void initState() {
     super.initState();
-    _futureEventos = _eventoService.obtenerTodos();
+    _futureEventos = _eventoService.obtenerTodos()
+      ..then((eventos) {
+        for (final e in eventos) {
+          _prevEventStates[e.id] = (e.estado ?? '').toUpperCase();
+        }
+      });
+
+    _loadInvitacionesEstado();
+    _loadActividadExtra();
 
     // Controlador para animaciones continuas (Fondo, Logo, Avatar, Notificaciones)
     _bgController = AnimationController(
@@ -734,24 +882,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       builder: (context, snapshot) {
         final todos = snapshot.data ?? [];
 
-        final List<Map<String, dynamic>> items = [];
+        final List<Map<String, dynamic>> items = List.from(_actividadExtra);
         for (final e in todos) {
           final rol = (e.rolUsuario ?? '').toUpperCase();
-          final estado = (e.estado ?? '').toUpperCase();
-          if (rol == 'NO_INSCRITO' || rol == 'PUBLICO' || rol.isEmpty) continue;
-          final isFinished = estado == 'FINALIZADO' || estado == 'TERMINADO';
-          if (isFinished) {
-            items.add({'type': 'finished', 'color': const Color(0xFF8B5CF6), 'title': 'El evento "${e.nombre}" ha finalizado', 'subtitle': 'La votación ha sido cerrada.'});
-          } else if (rol == 'ORGANIZADOR') {
-            items.add({'type': 'created', 'color': const Color(0xFF6366F1), 'title': 'Has creado "${e.nombre}"', 'subtitle': 'Eres organizador de este evento.'});
-          } else if ((rol == 'JURADO' || rol == 'PARTICIPANTE') && !_acknowledgedInvitaciones.contains(e.id)) {
-            final rolLabel = rol == 'JURADO' ? 'Jurado' : 'Participante';
-            items.add({'type': 'invite', 'color': const Color(0xFF10B981), 'title': e.nombre, 'subtitle': 'Te han invitado como $rolLabel', 'evento': e});
-          } else if ((rol == 'JURADO' || rol == 'PARTICIPANTE') && _acknowledgedInvitaciones.contains(e.id)) {
-            final rolLabel = rol == 'JURADO' ? 'Jurado' : 'Participante';
-            items.add({'type': 'joined', 'color': const Color(0xFF2DD4BF), 'title': 'Te has unido a "${e.nombre}"', 'subtitle': 'Eres $rolLabel en este evento.'});
-          }
+          if (rol != 'JURADO' && rol != 'PARTICIPANTE') continue;
+          if (_acceptedInvitaciones.contains(e.id)) continue;
+          if (_rejectedInvitaciones.contains(e.id)) continue;
+          final rolLabel = rol == 'JURADO' ? 'Jurado' : 'Participante';
+          items.add({'type': 'invite', 'color': const Color(0xFF10B981), 'title': e.nombre, 'subtitle': 'Te han invitado como $rolLabel', 'evento': e});
         }
+        items.add({'type': 'welcome', 'color': const Color(0xFF6366F1), 'title': '¡Crea tu primer evento!', 'subtitle': 'Pulsa el botón + para empezar.'});
+        items.add({'type': 'welcome', 'color': const Color(0xFF6366F1), 'title': '¡Bienvenido a Votify!', 'subtitle': 'Has creado tu cuenta. Échale un vistazo a nuestra sección de ayuda.'});
         final pendingInvites = items.where((i) => i['type'] == 'invite').length;
 
         return Container(
@@ -850,7 +991,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     Row(
                       children: [
                         GestureDetector(
-                          onTap: () => setState(() { _acknowledgedInvitaciones.add(evento.id); _futureEventos = _eventoService.obtenerTodos(); }),
+                          onTap: () {
+                            final rolLabel = (item['subtitle'] as String).replaceFirst('Te han invitado como ', '');
+                            _aceptarInvitacion(evento, rolLabel);
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                             decoration: BoxDecoration(color: const Color(0xFF10B981), borderRadius: BorderRadius.circular(8)),
@@ -859,8 +1003,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                         ),
                         const SizedBox(width: 8),
                         GestureDetector(
-                          onTap: () => setState(() => _acknowledgedInvitaciones.add(evento.id)),
-                          child: Text('Ignorar', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF))),
+                          onTap: () => _rechazarInvitacion(evento),
+                          child: Text('Rechazar', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF))),
                         ),
                       ],
                     ),
@@ -1013,7 +1157,22 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     GestureDetector(
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditEventScreen(idEvento: evento.id))).then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos())),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditEventScreen(idEvento: evento.id))).then((result) {
+                        setState(() {
+                          _futureEventos = _eventoService.obtenerTodos()
+                            ..then((evs) { if (mounted) setState(() => _detectStateChanges(evs)); });
+                          if (result is Map && result['deleted'] == true) {
+                            final nombre = result['nombre'] as String? ?? 'evento';
+                            _actividadExtra.insert(0, {
+                              'type': 'deleted',
+                              'color': const Color(0xFFEF4444),
+                              'title': 'Has eliminado "$nombre"',
+                              'subtitle': 'El evento fue eliminado permanentemente.',
+                            });
+                          }
+                        });
+                        _persistActividadExtra();
+                      }),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF818CF8)]), borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2))]),
@@ -1282,18 +1441,32 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     showDialog(
       context: context, barrierColor: Colors.black.withOpacity(0.3),
       builder: (context) => Dialog(backgroundColor: Colors.transparent, insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24), child: const ModalCrearEvento()),
-    ).then((_) { setState(() => _futureEventos = _eventoService.obtenerTodos()); });
+    ).then((result) {
+      setState(() {
+        _futureEventos = _eventoService.obtenerTodos()
+          ..then((evs) { if (mounted) setState(() => _detectStateChanges(evs)); });
+        if (result is String && result.isNotEmpty) {
+          _actividadExtra.insert(0, {
+            'type': 'created',
+            'color': const Color(0xFF6366F1),
+            'title': 'Has creado "$result"',
+            'subtitle': 'Eres organizador de este evento.',
+          });
+        }
+      });
+      _persistActividadExtra();
+    });
   }
 
   void _inscribirseComoPublico(BuildContext context, int idEvento) async {
     try {
       await _eventoService.unirseEvento(idEvento);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('¡Te has unido al evento con éxito!'), backgroundColor: Color(0xFF059669)));
+        mostrarAlerta(context, '¡Te has unido al evento con éxito!', esExito: true);
         setState(() => _futureEventos = _eventoService.obtenerTodos());
       }
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error al inscribirse: $e'), backgroundColor: const Color(0xFFEF4444)));
+      if (context.mounted) mostrarAlerta(context, 'No se pudo completar la inscripción.\n\nDetalle: $e', esError: true);
     }
   }
 }
