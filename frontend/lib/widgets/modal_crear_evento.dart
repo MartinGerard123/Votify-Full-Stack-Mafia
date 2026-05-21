@@ -19,7 +19,6 @@ class CategoriaItem {
   List<CriterioFilaData> criteriosMulti;
   bool isExpanded;
   bool permiteAutovoto;
-  bool esAnonima;
   bool comentariosObligatorios;
 
   CategoriaItem({
@@ -33,7 +32,6 @@ class CategoriaItem {
     List<CriterioFilaData>? criteriosMulti,
     this.isExpanded = true,
     this.permiteAutovoto = true,
-    this.esAnonima = false,
     this.comentariosObligatorios = false,
   })  : puntosController = puntosController ?? TextEditingController(),
         criteriosMulti = criteriosMulti ?? [];
@@ -900,7 +898,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento>
                         const SizedBox(height: 6),
                         Wrap(spacing: 6, runSpacing: 6, children: [
                           _voteToggle(value: cat.permiteAutovoto, label: 'AutoVoto', icon: Icons.how_to_vote_rounded, color: const Color(0xFF2DD4BF), bgColor: const Color(0xFFF0FDFA), onChanged: (v) => setState(() => cat.permiteAutovoto = v)),
-                          _voteToggle(value: cat.esAnonima, label: 'Anónima', icon: Icons.visibility_off_rounded, color: const Color(0xFF8B5CF6), bgColor: const Color(0xFFF5F3FF), onChanged: (v) => setState(() => cat.esAnonima = v)),
                           _voteToggle(value: cat.comentariosObligatorios, label: 'Comentarios', icon: Icons.comment_rounded, color: const Color(0xFFEC4899), bgColor: const Color(0xFFFDF2F8), onChanged: (v) => setState(() => cat.comentariosObligatorios = v)),
                         ]),
                         const SizedBox(height: 11),
@@ -1184,7 +1181,6 @@ class _ModalCrearEventoState extends State<ModalCrearEvento>
             cat.fechaFinVotacion ?? DateTime.now(),
             cat.popularHabilitada, cat.expertaHabilitada, cat.tipoMecanica, puntos,
             permiteAutovoto: cat.permiteAutovoto,
-            esAnonima: cat.esAnonima,
             comentariosObligatorios: cat.comentariosObligatorios,
           );
           if (cat.tipoMecanica == 'MULTICRITERIO' && cat.criteriosMulti.isNotEmpty) {

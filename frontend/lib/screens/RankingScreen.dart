@@ -78,11 +78,10 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
   }
 
   void _seleccionarVotacion(VotacionDTO v) {
-    String? tipo;
-    if (v.votacionPopular && !v.votacionExperta) tipo = 'POPULAR';
-    else if (v.votacionExperta && !v.votacionPopular) tipo = 'EXPERTA';
+    // Si solo tiene experta, arranca en EXPERTA; en cualquier otro caso arranca en POPULAR
+    final String tipo = (v.votacionExperta && !v.votacionPopular) ? 'EXPERTA' : 'POPULAR';
     setState(() { _votacionSeleccionada = v; _tipoRanking = tipo; _rankingData = null; });
-    if (tipo != null) _cargarRanking(v.id, tipo);
+    _cargarRanking(v.id, tipo);
   }
 
   void _seleccionarTipo(String tipo) {
