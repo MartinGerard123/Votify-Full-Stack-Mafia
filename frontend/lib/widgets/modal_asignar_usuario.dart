@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/evento_service.dart';
+import '../widgets/app_dialog.dart';
 
 class ModalAsignarUsuario extends StatefulWidget {
   final int idEvento;
@@ -33,9 +34,7 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
 
   Future<void> _asignar() async {
     if (_emailController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor ingresa un email')),
-      );
+      mostrarAlerta(context, 'Por favor ingresa un email.', esError: true);
       return;
     }
 
@@ -48,19 +47,17 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('¡Usuario asignado correctamente!'),
-            backgroundColor: Color(0xFF059669),
-          ),
-        );
+        mostrarAlerta(context, '¡Usuario asignado correctamente!', esExito: true);
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: const Color(0xFFEF4444)),
-        );
+        String errorMsg = e.toString();
+        if (errorMsg.contains('el usuario no existe') || errorMsg.contains('404')) {
+          mostrarAlerta(context, 'El correo electrónico ingresado no está registrado en la aplicación.', titulo: 'Usuario no encontrado', esError: true);
+        } else {
+          mostrarAlerta(context, 'No se pudo añadir al usuario.\n\nDetalle: $errorMsg', titulo: 'Error al asignar', esError: true);
+        }
       }
     } finally {
       if (mounted) setState(() => _cargando = false);
