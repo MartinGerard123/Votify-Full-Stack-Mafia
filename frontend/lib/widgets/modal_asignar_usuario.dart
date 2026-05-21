@@ -47,8 +47,10 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
       );
 
       if (mounted) {
-        mostrarAlerta(context, '¡Usuario asignado correctamente!', esExito: true);
-        Navigator.pop(context);
+        await mostrarAlerta(context, '¡Usuario asignado correctamente!', esExito: true);
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
       }
     } catch (e) {
       if (mounted) {

@@ -3,15 +3,15 @@ import 'package:google_fonts/google_fonts.dart';
 
 /// Muestra un diálogo elegante en el centro de la pantalla,
 /// reemplazando los SnackBars que aparecían desde abajo.
-void mostrarAlerta(
+Future<void> mostrarAlerta(
   BuildContext context,
   String mensaje, {
   bool esError = false,
   bool esExito = false,
   String? titulo,
 }) {
-  if (!context.mounted) return;
-  showDialog(
+  if (!context.mounted) return Future.value();
+  return showDialog<void>(
     context: context,
     barrierColor: Colors.black.withOpacity(0.15),
     barrierDismissible: true,
