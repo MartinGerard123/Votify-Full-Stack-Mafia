@@ -45,6 +45,12 @@ public class Votacion {
     @Column(name = "fecha_pausa")
     private LocalDateTime fechaPausa;
 
+    @Column(name = "es_anonima")
+    private boolean esAnonima = false;
+
+    @Column(name = "comentarios_obligatorios")
+    private boolean comentariosObligatorios = false;
+
 
 
     // --- CONSTRUCTORES ---
@@ -93,6 +99,12 @@ public class Votacion {
 
     public LocalDateTime getFechaPausa() { return fechaPausa; }
     public void setFechaPausa(LocalDateTime fechaPausa) { this.fechaPausa = fechaPausa; }
+
+    public boolean isEsAnonima() { return esAnonima; }
+    public void setEsAnonima(boolean esAnonima) { this.esAnonima = esAnonima; }
+
+    public boolean isComentariosObligatorios() { return comentariosObligatorios; }
+    public void setComentariosObligatorios(boolean comentariosObligatorios) { this.comentariosObligatorios = comentariosObligatorios; }
 
     public String calcularEstadoReal() {
         if ("FINALIZADA".equals(estado) || "CERRADA".equals(estado)) return "FINALIZADA";

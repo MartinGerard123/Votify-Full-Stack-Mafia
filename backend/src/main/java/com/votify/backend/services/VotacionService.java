@@ -35,10 +35,12 @@ public class VotacionService {
             default           -> builder.estandar();
         }
 
-        if (datos.getPermiteAutovoto())         builder.permitiendoAutovoto();
-        if (datos.isVotacionPopular())          builder.esPopular();
-        if (datos.isVotacionExperta())          builder.esExperta();
-        if (datos.getIdCategoria() != null)     builder.enCategoria(datos.getIdCategoria());
+        if (datos.getPermiteAutovoto())             builder.permitiendoAutovoto();
+        if (datos.isVotacionPopular())              builder.esPopular();
+        if (datos.isVotacionExperta())              builder.esExperta();
+        if (datos.isEsAnonima())                    builder.anonima();
+        if (datos.isComentariosObligatorios())      builder.conComentariosObligatorios();
+        if (datos.getIdCategoria() != null)         builder.enCategoria(datos.getIdCategoria());
 
         return votacionRepository.save(builder.build());
     }
@@ -69,6 +71,8 @@ public class VotacionService {
             votacionExistente.setEstado(nuevosDatos.getEstado());
             votacionExistente.setTipoMecanica(nuevosDatos.getTipoMecanica());
             votacionExistente.setPuntosMaximos(nuevosDatos.getPuntosMaximos());
+            votacionExistente.setEsAnonima(nuevosDatos.isEsAnonima());
+            votacionExistente.setComentariosObligatorios(nuevosDatos.isComentariosObligatorios());
         }
 
         return votacionRepository.save(votacionExistente);

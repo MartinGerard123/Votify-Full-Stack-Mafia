@@ -151,6 +151,28 @@ public class VotacionController {
         }).orElse(ResponseEntity.notFound().build());
     }
 
+    // ACTUALIZAR ANONIMATO
+    @PatchMapping("/{id}/anonima")
+    public ResponseEntity<?> actualizarAnonima(@PathVariable Long id,
+                                                @RequestParam boolean valor) {
+        return votacionRepository.findById(id).map(votacion -> {
+            votacion.setEsAnonima(valor);
+            votacionRepository.save(votacion);
+            return ResponseEntity.ok(votacion);
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+    // ACTUALIZAR COMENTARIOS OBLIGATORIOS
+    @PatchMapping("/{id}/comentarios-obligatorios")
+    public ResponseEntity<?> actualizarComentariosObligatorios(@PathVariable Long id,
+                                                                @RequestParam boolean valor) {
+        return votacionRepository.findById(id).map(votacion -> {
+            votacion.setComentariosObligatorios(valor);
+            votacionRepository.save(votacion);
+            return ResponseEntity.ok(votacion);
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
     // UT-3: OBTENER CRITERIOS DETALLADOS DE UNA VOTACIÓN MULTICRITERIO
     @GetMapping("/{id}/criterios")
     public ResponseEntity<List<VotacionCriterioDetalladoDTO>> obtenerCriterios(@PathVariable Long id) {
