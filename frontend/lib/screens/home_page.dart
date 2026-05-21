@@ -17,6 +17,7 @@ import '../models/EventoDTO.dart';
 import '../models/VotacionDTO.dart';
 import '../models/RankingDTO.dart';
 import '../services/RankingService.dart';
+import '../widgets/votify_loader.dart';
 import 'RankingScreen.dart';
 import 'RegistrarProyectoScreen.dart';
 import 'profile_screen.dart';
@@ -69,6 +70,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   // --- Animadores de Efecto WOW ---
   late AnimationController _bgController;
   late AnimationController _entranceController;
+  Future<List<EventoDTO>>? _lastAnimatedFuture;
 
   static const Map<String, Color> _actividadColorMap = {
     'created':  Color(0xFF6366F1),
@@ -152,11 +154,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   Future<void> _rechazarInvitacion(EventoDTO evento) async {
     try {
       final participantes = await _eventoService.obtenerParticipantes(evento.id);
-      final propio = participantes.where((p) => p.nombreUsuario == SessionManager.nombre).firstOrNull;
+      final propio = participantes.where((p) => p.idUsuario == SessionManager.idUsuario).firstOrNull;
       if (propio != null) {
         await _eventoService.eliminarParticipante(propio.id);
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) mostrarAlerta(context, 'No se pudo rechazar la invitación. Inténtalo de nuevo.', esError: true);
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _rejectedInvitaciones.add(evento.id);
@@ -176,7 +181,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   bool _isInvitacionPendiente(EventoDTO e) {
     final rol = (e.rolUsuario ?? '').toUpperCase();
     if (rol != 'JURADO' && rol != 'PARTICIPANTE') return false;
-    return !_acceptedInvitaciones.contains(e.id);
+    return !_acceptedInvitaciones.contains(e.id) && !_rejectedInvitaciones.contains(e.id);
   }
 
   void _validarAcceso(EventoDTO evento, VoidCallback onNavegar) {
@@ -245,30 +250,27 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    
-    _loadInvitacionesEstado();
-    _loadActividadExtra();
 
-    _futureEventos = _eventoService.obtenerTodos()
-      ..then((eventos) {
-        if (mounted) {
-          setState(() {
-            _detectStateChanges(eventos);
-          });
-        }
-      });
-
-    // Controlador para animaciones continuas (Fondo, Logo, Avatar, Notificaciones)
     _bgController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 15),
     )..repeat();
-
-    // Controlador para la animación de entrada en cascada
     _entranceController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     );
+
+    // Cargar prefs PRIMERO, luego eventos — elimina la race condition
+    // donde eventos llegaban antes que SharedPreferences en localhost
+    _futureEventos = _cargarPrefsYEventos();
+  }
+
+  Future<List<EventoDTO>> _cargarPrefsYEventos() async {
+    await _loadInvitacionesEstado();
+    await _loadActividadExtra();
+    final eventos = await _eventoService.obtenerTodos();
+    if (mounted) setState(() => _detectStateChanges(eventos));
+    return eventos;
   }
 
   @override
@@ -396,7 +398,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                     if (snapshot.hasError) return _buildErrorState("El servicio no está disponible en este momento, inténtelo de nuevo más tarde.");
                                     if (!snapshot.hasData) return _buildLoadingState();
                                     
-                                    _entranceController.forward(from: 0.0);
+                                    if (_lastAnimatedFuture != _futureEventos) {
+                                      _lastAnimatedFuture = _futureEventos;
+                                      _entranceController.forward(from: 0.0);
+                                    }
                                     return _buildDashboardContent(snapshot.data!);
                                   },
                                 ),
@@ -665,11 +670,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     final misEventos = todos.where((e) {
       final rol = (e.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
-      return rol != 'NO_INSCRITO' && e.nombre.toLowerCase().contains(searchText);
+      if (rol == 'NO_INSCRITO') return false;
+      if (_isInvitacionPendiente(e)) return false;
+      return e.nombre.toLowerCase().contains(searchText);
     }).toList();
 
     final disponibles = todos.where((e) {
       final rol = (e.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
+      if (_isInvitacionPendiente(e)) return false;
       return rol == 'NO_INSCRITO' && e.nombre.toLowerCase().contains(searchText);
     }).toList();
 
@@ -901,8 +909,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           if (puedeUnirse) ...[
             _joiningEvents.contains(evento.id)
                 ? const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                    child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF059669))),
+                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: VotifyLoader(dotSize: 6),
                   )
                 : ElevatedButton(
                     onPressed: () => _inscribirseComoPublico(context, evento.id),
@@ -1127,7 +1135,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   Widget _buildLoadingState() {
-    return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const CircularProgressIndicator(color: Color(0xFF2DD4BF), strokeWidth: 2), const SizedBox(height: 16), Text('Cargando eventos...', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280)))]));
+    return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const VotifyLoader(), const SizedBox(height: 20), Text('Cargando eventos...', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280)))]));
   }
 
   Widget _buildErrorState(Object? error) {
@@ -1362,7 +1370,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   // ─── Ranking panel (Optimizado, sin "Ver completo") ────────────────────────
   Widget _buildRankingPanel(EventoDTO evento) {
     final votaciones = _votacionesPorEvento[evento.id];
-    if (votaciones == null) return const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFD97706)))));
+    if (votaciones == null) return const Center(child: Padding(padding: EdgeInsets.symmetric(vertical: 8), child: VotifyLoader(dotSize: 7)));
     if (votaciones.isEmpty) return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text('Sin votaciones para este evento', style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9CA3AF))));
 
     final int? selectedId = _selectedVotacionId[evento.id];
@@ -1400,31 +1408,39 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         ),
         if (future != null)
           Expanded(
-            child: FutureBuilder<List<RankingDTO>>(
-              future: future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: Color(0xFFD97706)))));
-                if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) return Padding(padding: const EdgeInsets.only(top: 6), child: Text('Sin datos disponibles', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF))));
-
-                final entries = snapshot.data!.take(3).toList();
-                return SingleChildScrollView(
-                  child: Column(
-                    children: List.generate(entries.length, (i) {
-                      final entry = entries[i];
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Row(
-                          children: [
-                            Text('${i + 1}. ', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800)),
-                            Expanded(child: Text(entry.tituloProyecto, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis)),
-                            Text(entry.puntuacionTotal.toStringAsFixed(1), style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFFD97706))),
-                          ],
-                        ),
-                      );
-                    }),
-                  ),
-                );
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              transitionBuilder: (child, animation) {
+                final slide = Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut));
+                return FadeTransition(opacity: animation, child: SlideTransition(position: slide, child: child));
               },
+              child: FutureBuilder<List<RankingDTO>>(
+                key: ValueKey(rankingKey),
+                future: future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: Padding(padding: EdgeInsets.all(6), child: VotifyLoader(dotSize: 6)));
+                  if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) return Padding(padding: const EdgeInsets.only(top: 6), child: Text('Sin datos disponibles', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF))));
+
+                  final entries = snapshot.data!.take(3).toList();
+                  return SingleChildScrollView(
+                    child: Column(
+                      children: List.generate(entries.length, (i) {
+                        final entry = entries[i];
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            children: [
+                              Text('${i + 1}. ', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800)),
+                              Expanded(child: Text(entry.tituloProyecto, style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis)),
+                              Text(entry.puntuacionTotal.toStringAsFixed(1), style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w800, color: const Color(0xFFD97706))),
+                            ],
+                          ),
+                        );
+                      }),
+                    ),
+                  );
+                },
+              ),
             ),
           )
       ],
@@ -1436,11 +1452,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     final proyectos = _proyectosPorEvento[evento.id];
 
     if (proyectos == null) {
-      return const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2DD4BF))));
+      return const Center(child: VotifyLoader(dotSize: 7));
     }
 
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Proyectos Registrados (${proyectos.length})', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: const Color(0xFF374151))),
@@ -1519,7 +1535,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (rol == 'NO_INSCRITO') {
       if (evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
         if (_joiningEvents.contains(evento.id)) {
-          acciones.add(Container(padding: const EdgeInsets.all(8), child: const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF059669)))));
+          acciones.add(const Padding(padding: EdgeInsets.all(6), child: VotifyLoader(dotSize: 6)));
         } else {
           acciones.add(_actionBtn(icon: Icons.person_add_rounded, color: const Color(0xFF059669), tooltip: 'Unirse al Evento', onPressed: () => _inscribirseComoPublico(context, evento.id)));
         }

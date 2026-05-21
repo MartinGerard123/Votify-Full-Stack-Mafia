@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -30,6 +32,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   final _eventoService = EventoService();
 
   bool _enviando = false;
+  bool _mostrandoExito = false;
   XFile? _imageFile;
   Uint8List? _imageBytes;
 
@@ -59,11 +62,23 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   Future<String?> _uploadImage() async {
     if (_imageFile == null || _imageBytes == null) return null;
     try {
-      final ext = _imageFile!.name.split('.').last;
+      final ext = _imageFile!.name.split('.').last.toLowerCase();
+      // El bucket solo permite estos MIME types — especificarlo es obligatorio
+      final mimeType = switch (ext) {
+        'jpg' || 'jpeg' => 'image/jpeg',
+        'png'           => 'image/png',
+        'webp'          => 'image/webp',
+        'gif'           => 'image/gif',
+        _               => 'image/jpeg',
+      };
       final fileName = 'proyecto_${DateTime.now().millisecondsSinceEpoch}.$ext';
       await Supabase.instance.client.storage
           .from('proyectos')
-          .uploadBinary(fileName, _imageBytes!);
+          .uploadBinary(
+            fileName,
+            _imageBytes!,
+            fileOptions: FileOptions(contentType: mimeType),
+          );
       return Supabase.instance.client.storage
           .from('proyectos')
           .getPublicUrl(fileName);
@@ -109,27 +124,22 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final idUsuario = SessionManager.idUsuario;
-        bool rolAsignado = false;
         if (idUsuario != null) {
           try {
             await _eventoService.asignarRolAUsuario(
                 widget.idEvento, idUsuario, 'PARTICIPANTE');
-            rolAsignado = true;
           } catch (e) {
             debugPrint('Aviso al asignar rol: $e');
           }
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(rolAsignado
-                  ? '¡Proyecto registrado y ahora eres Participante!'
-                  : '¡Proyecto registrado con éxito!'),
-              backgroundColor: const Color(0xFF059669),
-            ),
-          );
-          Navigator.pop(context);
+          setState(() {
+            _enviando = false;
+            _mostrandoExito = true;
+          });
+          await Future.delayed(const Duration(milliseconds: 2700));
+          if (mounted) Navigator.pop(context);
         }
       } else {
         if (mounted) {
@@ -151,7 +161,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _enviando = false);
+      if (mounted && !_mostrandoExito) setState(() => _enviando = false);
     }
   }
 
@@ -197,7 +207,6 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
       ),
       body: Stack(
         children: [
-          // Fondo decorativo
           Positioned(
             top: -80, right: -60,
             child: Container(
@@ -242,7 +251,128 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
               ),
             ),
           ),
+          if (_mostrandoExito) _buildSuccessOverlay(),
         ],
+      ),
+    );
+  }
+
+  // ─── Overlay de éxito animado ────────────────────────────────────────────────
+  Widget _buildSuccessOverlay() {
+    return Positioned.fill(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+        child: Container(
+          color: Colors.black.withOpacity(0.42),
+          child: Center(
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 36),
+              padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 44),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(32),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF6366F1).withOpacity(0.22),
+                    blurRadius: 60,
+                    offset: const Offset(0, 24),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 96,
+                    height: 96,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF6366F1), Color(0xFF2DD4BF)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.rocket_launch_rounded,
+                        color: Colors.white, size: 48),
+                  )
+                      .animate()
+                      .scale(
+                          begin: 0.0,
+                          end: 1.0,
+                          duration: 700.ms,
+                          curve: Curves.elasticOut)
+                      .fadeIn(duration: 300.ms),
+                  const SizedBox(height: 28),
+                  Text(
+                    '¡Proyecto lanzado!',
+                    style: GoogleFonts.inter(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF111827),
+                      letterSpacing: -0.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  )
+                      .animate()
+                      .slideY(
+                          begin: 0.4,
+                          end: 0,
+                          duration: 400.ms,
+                          delay: 350.ms,
+                          curve: Curves.easeOut)
+                      .fadeIn(duration: 300.ms, delay: 350.ms),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Tu proyecto ya participa en el evento.\n¡Mucha suerte! 🚀',
+                    style: GoogleFonts.inter(
+                        fontSize: 14,
+                        color: const Color(0xFF6B7280),
+                        height: 1.5),
+                    textAlign: TextAlign.center,
+                  )
+                      .animate()
+                      .slideY(
+                          begin: 0.4,
+                          end: 0,
+                          duration: 400.ms,
+                          delay: 480.ms,
+                          curve: Curves.easeOut)
+                      .fadeIn(duration: 300.ms, delay: 480.ms),
+                  const SizedBox(height: 28),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      5,
+                      (i) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: const Icon(Icons.star_rounded,
+                            color: Color(0xFFFBBF24), size: 22),
+                      )
+                          .animate(
+                              delay: Duration(milliseconds: 620 + i * 90))
+                          .scale(
+                              begin: 0.0,
+                              end: 1.0,
+                              duration: 350.ms,
+                              curve: Curves.elasticOut)
+                          .fadeIn(
+                              delay:
+                                  Duration(milliseconds: 620 + i * 90)),
+                    ),
+                  ),
+                ],
+              ),
+            )
+                .animate()
+                .scale(
+                    begin: 0.85,
+                    end: 1.0,
+                    duration: 400.ms,
+                    curve: Curves.easeOut)
+                .fadeIn(duration: 300.ms),
+          ),
+        ),
       ),
     );
   }
@@ -331,7 +461,6 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
       fit: StackFit.expand,
       children: [
         Image.memory(_imageBytes!, fit: BoxFit.cover),
-        // Gradient overlay bottom
         Positioned(
           bottom: 0, left: 0, right: 0,
           child: Container(
@@ -345,7 +474,6 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
             ),
           ),
         ),
-        // Remove button
         Positioned(
           top: 10, right: 10,
           child: GestureDetector(
@@ -364,7 +492,6 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
             ),
           ),
         ),
-        // Change label
         Positioned(
           bottom: 10, right: 12,
           child: Row(
@@ -398,19 +525,21 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
               color: Color(0xFF6366F1), size: 22),
         ),
         const SizedBox(width: 14),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Añadir imagen',
-                style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFF6366F1))),
-            Text('Opcional · toca para seleccionar',
-                style: GoogleFonts.inter(
-                    fontSize: 11, color: const Color(0xFF9CA3AF))),
-          ],
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Añadir imagen',
+                  style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF6366F1))),
+              Text('Opcional · toca para seleccionar',
+                  style: GoogleFonts.inter(
+                      fontSize: 11, color: const Color(0xFF9CA3AF))),
+            ],
+          ),
         ),
       ],
     );
@@ -479,7 +608,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
       style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF111827)),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.inter(fontSize: 14, color: const Color(0xFFBEC3D4)),
+        hintStyle:
+            GoogleFonts.inter(fontSize: 14, color: const Color(0xFFBEC3D4)),
         filled: true,
         fillColor: const Color(0xFFF8F9FF),
         contentPadding:
@@ -494,8 +624,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide:
-              const BorderSide(color: Color(0xFF6366F1), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.5),
         ),
       ),
     );
@@ -545,33 +674,81 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
         onPressed: _enviando ? null : _registrarProyecto,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF6366F1),
-          disabledBackgroundColor: const Color(0xFFB0B3E0),
+          disabledBackgroundColor: const Color(0xFF6366F1),
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          shadowColor: const Color(0xFF6366F1).withOpacity(0.4),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (_enviando)
-              const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                      color: Colors.white, strokeWidth: 2))
-            else
-              const Icon(Icons.rocket_launch_rounded, size: 18),
-            const SizedBox(width: 10),
-            Text(
-              _enviando ? 'Registrando...' : 'Registrar Proyecto',
-              style: GoogleFonts.inter(
-                  fontSize: 15, fontWeight: FontWeight.w700),
+        child: _enviando
+            ? const _DotsLoader()
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.rocket_launch_rounded, size: 18),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Registrar Proyecto',
+                    style: GoogleFonts.inter(
+                        fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+// ─── Dots loader en blanco para el botón de envío ────────────────────────────
+class _DotsLoader extends StatefulWidget {
+  const _DotsLoader();
+  @override
+  State<_DotsLoader> createState() => _DotsLoaderState();
+}
+
+class _DotsLoaderState extends State<_DotsLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+            vsync: this, duration: const Duration(milliseconds: 1100))
+        ..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, __) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(3, (i) {
+          final t = (_ctrl.value + i / 3.0) % 1.0;
+          final scale = 0.4 + 0.6 * math.sin(t * math.pi);
+          return Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            child: Transform.scale(
+              scale: scale,
+              child: Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.9),
+                  shape: BoxShape.circle,
+                ),
+              ),
             ),
-          ],
-        ),
+          );
+        }),
       ),
     );
   }
