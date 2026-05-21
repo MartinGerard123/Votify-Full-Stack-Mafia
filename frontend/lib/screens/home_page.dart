@@ -192,9 +192,30 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   void _detectStateChanges(List<EventoDTO> eventos) {
     bool changed = false;
+    bool invitesChanged = false;
+
     for (final e in eventos) {
       final prev = _prevEventStates[e.id];
       final curr = (e.estado ?? '').toUpperCase();
+      final rol = (e.rolUsuario ?? '').toUpperCase();
+
+      // Autocuración de invitaciones
+      if (rol == 'JURADO' || rol == 'PARTICIPANTE') {
+        if (_rejectedInvitaciones.contains(e.id)) {
+          _rejectedInvitaciones.remove(e.id);
+          invitesChanged = true;
+        }
+      } else {
+        if (_acceptedInvitaciones.contains(e.id)) {
+          _acceptedInvitaciones.remove(e.id);
+          invitesChanged = true;
+        }
+        if (_rejectedInvitaciones.contains(e.id)) {
+          _rejectedInvitaciones.remove(e.id);
+          invitesChanged = true;
+        }
+      }
+
       if (prev != null && prev != curr) {
         if (curr == 'ACTIVO') {
           _actividadExtra.insert(0, {
@@ -217,20 +238,24 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       _prevEventStates[e.id] = curr;
     }
     if (changed) _persistActividadExtra();
+    if (invitesChanged) _persistInvitacionesEstado();
   }
 
   @override
   void initState() {
     super.initState();
-    _futureEventos = _eventoService.obtenerTodos()
-      ..then((eventos) {
-        for (final e in eventos) {
-          _prevEventStates[e.id] = (e.estado ?? '').toUpperCase();
-        }
-      });
-
+    
     _loadInvitacionesEstado();
     _loadActividadExtra();
+
+    _futureEventos = _eventoService.obtenerTodos()
+      ..then((eventos) {
+        if (mounted) {
+          setState(() {
+            _detectStateChanges(eventos);
+          });
+        }
+      });
 
     // Controlador para animaciones continuas (Fondo, Logo, Avatar, Notificaciones)
     _bgController = AnimationController(
