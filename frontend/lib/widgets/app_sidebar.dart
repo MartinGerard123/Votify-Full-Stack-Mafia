@@ -6,6 +6,7 @@ class AppSidebar extends StatefulWidget {
   final bool isDark;
   final VoidCallback? onDashboard;
   final VoidCallback? onRankings;
+  final VoidCallback? onLogout;
 
   const AppSidebar({
     super.key,
@@ -13,6 +14,7 @@ class AppSidebar extends StatefulWidget {
     this.isDark = false,
     this.onDashboard,
     this.onRankings,
+    this.onLogout,
   });
 
   @override
@@ -63,7 +65,7 @@ class _AppSidebarState extends State<AppSidebar> with SingleTickerProviderStateM
           _buildItem(Icons.dashboard_rounded, 'home', tooltip: 'Dashboard', onTap: widget.onDashboard),
           _buildItem(Icons.leaderboard_rounded, 'rankings', tooltip: 'Rankings', onTap: widget.onRankings),
           const Spacer(),
-          _buildItem(Icons.logout_rounded, 'logout', tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444)),
+          _buildItem(Icons.logout_rounded, 'logout', tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444), onTap: widget.onLogout),
           const SizedBox(height: 28),
         ],
       ),

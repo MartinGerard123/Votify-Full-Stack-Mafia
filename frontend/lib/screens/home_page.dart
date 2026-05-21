@@ -297,6 +297,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                     transitionDuration: const Duration(milliseconds: 350),
                   )),
+                  onLogout: _cerrarSesion,
                 ),
                 Expanded(
                   child: Padding(
