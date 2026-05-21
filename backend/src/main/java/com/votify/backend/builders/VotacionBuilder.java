@@ -14,6 +14,8 @@ public class VotacionBuilder {
     private boolean permiteAutovoto = false;
     private boolean votacionPopular = false;
     private boolean votacionExperta = false;
+    private boolean esAnonima = false;
+    private boolean comentariosObligatorios = false;
     private Integer puntosMaximos;
     private Long idCategoria;
 
@@ -73,6 +75,16 @@ public class VotacionBuilder {
         return this;
     }
 
+    public VotacionBuilder anonima() {
+        this.esAnonima = true;
+        return this;
+    }
+
+    public VotacionBuilder conComentariosObligatorios() {
+        this.comentariosObligatorios = true;
+        return this;
+    }
+
     public VotacionBuilder enCategoria(Long idCategoria) {
         this.idCategoria = idCategoria;
         return this;
@@ -101,6 +113,8 @@ public class VotacionBuilder {
         v.setPermiteAutovoto(permiteAutovoto);
         v.setVotacionPopular(votacionPopular);
         v.setVotacionExperta(votacionExperta);
+        v.setEsAnonima(esAnonima);
+        v.setComentariosObligatorios(comentariosObligatorios);
         v.setPuntosMaximos(puntosMaximos);
         v.setIdCategoria(idCategoria);
         v.setEstado("CREADO");

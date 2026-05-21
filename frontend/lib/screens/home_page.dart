@@ -1353,7 +1353,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           Expanded(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(children: proyectos.map((p) => _buildProyectoMiniCard(p, evento)).toList()),
+              child: Row(children: proyectos.take(3).map((p) => _buildProyectoMiniCard(p, evento)).toList()),
             ),
           ),
       ],

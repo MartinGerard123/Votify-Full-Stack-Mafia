@@ -895,6 +895,9 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                             final idVotacion = await _votacionService.crearVotacion(
                               widget.idEvento, _nuevaVotacionController.text, _fechaInicioVotacion ?? DateTime.now(), _fechaFinVotacion ?? DateTime.now(),
                               _nuevaEsPopular, _nuevaEsExperta, _nuevaMecanica, puntos,
+                              permiteAutovoto: _nuevaPermiteAutovoto,
+                              esAnonima: _nuevaEsAnonima,
+                              comentariosObligatorios: _nuevaComentariosObligatorios,
                             );
 
                             if (_nuevaMecanica == 'MULTICRITERIO' && _nuevosCriteriosMulti.isNotEmpty) {
@@ -907,10 +910,6 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                                 }
                               }).toList();
                               await _votacionService.asignarCriterios(idVotacion, criterios);
-                            }
-
-                            if (!_nuevaPermiteAutovoto) {
-                              try { await _votacionService.actualizarAutovoto(idVotacion, false); } catch (_) {}
                             }
 
                             _nuevaVotacionController.clear();
@@ -1257,8 +1256,8 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                                 spacing: 12, runSpacing: 12,
                                 children: [
                                   _buildVoteToggle(value: localAutoVoto, label: 'AutoVoto', icon: Icons.how_to_vote_rounded, color: const Color(0xFF2DD4BF), bgColor: const Color(0xFFF0FDFA), onChanged: (v) async { setStateDialog(() => localAutoVoto = v); votacion['permiteAutovoto'] = v; try { await _votacionService.actualizarAutovoto(votacion['id'], v); } catch (_) {} }),
-                                  _buildVoteToggle(value: localAnonima, label: 'Anónima', icon: Icons.visibility_off_rounded, color: const Color(0xFF8B5CF6), bgColor: const Color(0xFFF5F3FF), onChanged: (v) { setStateDialog(() => localAnonima = v); votacion['anonima'] = v; _guardarCambiosVotacion(votacion); }),
-                                  _buildVoteToggle(value: localComentarios, label: 'Comentarios', icon: Icons.comment_rounded, color: const Color(0xFFEC4899), bgColor: const Color(0xFFFDF2F8), onChanged: (v) { setStateDialog(() => localComentarios = v); votacion['comentariosObligatorios'] = v; _guardarCambiosVotacion(votacion); }),
+                                  _buildVoteToggle(value: localAnonima, label: 'Anónima', icon: Icons.visibility_off_rounded, color: const Color(0xFF8B5CF6), bgColor: const Color(0xFFF5F3FF), onChanged: (v) async { setStateDialog(() => localAnonima = v); votacion['esAnonima'] = v; try { await _votacionService.actualizarAnonima(votacion['id'], v); } catch (_) { _guardarCambiosVotacion(votacion); } }),
+                                  _buildVoteToggle(value: localComentarios, label: 'Comentarios', icon: Icons.comment_rounded, color: const Color(0xFFEC4899), bgColor: const Color(0xFFFDF2F8), onChanged: (v) async { setStateDialog(() => localComentarios = v); votacion['comentariosObligatorios'] = v; try { await _votacionService.actualizarComentariosObligatorios(votacion['id'], v); } catch (_) { _guardarCambiosVotacion(votacion); } }),
                                 ],
                               ),
                               const SizedBox(height: 24),
@@ -1516,8 +1515,11 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
       final String mecanica = votacion['tipoMecanica'] ?? votacion['tipo_mecanica'] ?? 'ESTANDAR';
       final int idVotacion = votacion['id'] is int ? votacion['id'] : int.parse(votacion['id'].toString());
       final int? puntos = votacion['puntosMaximos'] != null ? int.tryParse(votacion['puntosMaximos'].toString()) : null;
+      final bool permiteAutovoto = votacion['permiteAutovoto'] ?? true;
+      final bool esAnonima = votacion['esAnonima'] ?? votacion['anonima'] ?? false;
+      final bool comentariosOblig = votacion['comentariosObligatorios'] ?? false;
 
-      await _votacionService.editarVotacion(idVotacion, widget.idEvento, votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre', fechaInicioVotacion, fechaFinVotacion, esPopular, esExperta, mecanica, puntos);
+      await _votacionService.editarVotacion(idVotacion, widget.idEvento, votacion['nombre'] ?? votacion['tipo'] ?? 'Sin nombre', fechaInicioVotacion, fechaFinVotacion, esPopular, esExperta, mecanica, puntos, permiteAutovoto: permiteAutovoto, esAnonima: esAnonima, comentariosObligatorios: comentariosOblig);
       // Guardado silencioso
     } catch (e) {
       debugPrint('Error al guardar votación: $e');

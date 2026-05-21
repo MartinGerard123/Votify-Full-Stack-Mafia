@@ -36,7 +36,6 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   final VotacionService _votacionService = VotacionService();
 
   late Future<List<dynamic>> _proyectosFuture;
-  bool _mostrarTodos = false;
 
   List<VotacionDTO> _votaciones = [];
   VotacionDTO? _votacionSeleccionada;
@@ -217,72 +216,21 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                         return _buildEmptyState();
                       }
                       final proyectos = snapshot.data!;
-                      final visibles = _mostrarTodos ? proyectos : proyectos.take(3).toList();
-                      final hayMas = proyectos.length > 3;
 
-                      return CustomScrollView(
-                        slivers: [
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(32, 32, 32, 0),
-                            sliver: SliverGrid(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final p = visibles[index];
-                                  final bool yaVotado = _proyectosVotadosIds.contains(p['id']);
-                                  return _buildProjectCard(p, yaVotado, mostrarInterfaz);
-                                },
-                                childCount: visibles.length,
-                              ),
-                              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 400,
-                                crossAxisSpacing: 24,
-                                mainAxisSpacing: 24,
-                                childAspectRatio: 0.85,
-                              ),
-                            ),
-                          ),
-                          if (hayMas)
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(32, 20, 32, 40),
-                                child: GestureDetector(
-                                  onTap: () => setState(() => _mostrarTodos = !_mostrarTodos),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 16),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.7),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(color: Colors.white, width: 1.5),
-                                      boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 12, offset: const Offset(0, 4))],
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          _mostrarTodos ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                                          color: const Color(0xFF6B7280),
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          _mostrarTodos
-                                              ? 'Ver menos'
-                                              : 'Ver todos los proyectos (${proyectos.length})',
-                                          style: GoogleFonts.inter(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: const Color(0xFF6B7280),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            )
-                          else
-                            const SliverToBoxAdapter(child: SizedBox(height: 40)),
-                        ],
+                      return GridView.builder(
+                        padding: const EdgeInsets.all(32),
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 400,
+                          crossAxisSpacing: 24,
+                          mainAxisSpacing: 24,
+                          childAspectRatio: 0.85,
+                        ),
+                        itemCount: proyectos.length,
+                        itemBuilder: (context, index) {
+                          final p = proyectos[index];
+                          final bool yaVotado = _proyectosVotadosIds.contains(p['id']);
+                          return _buildProjectCard(p, yaVotado, mostrarInterfaz);
+                        },
                       );
                     },
                   ),
@@ -481,7 +429,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
                   child: imagenUrl != null && imagenUrl.isNotEmpty
-                      ? Image.network(imagenUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _gridImagePlaceholder())
+                      ? Image.network(imagenUrl, fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => _gridImagePlaceholder())
                       : _gridImagePlaceholder(),
                 ),
                 if (yaVotado)
@@ -637,7 +585,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
         if (p['id'] is int) parsedId = p['id'];
         else if (p['id'] != null) parsedId = int.tryParse(p['id'].toString()) ?? 0;
         Navigator.push(context, MaterialPageRoute(
-          builder: (_) => PanelEvaluacionScreen(idProyecto: parsedId, idEvento: widget.idEvento, idVotacion: _votacionSeleccionada!.id, tituloProyecto: p['titulo'] ?? 'Sin título', descripcionProyecto: p['descripcion'] ?? ''),
+          builder: (_) => PanelEvaluacionScreen(idProyecto: parsedId, idEvento: widget.idEvento, idVotacion: _votacionSeleccionada!.id, tituloProyecto: p['titulo'] ?? 'Sin título', descripcionProyecto: p['descripcion'] ?? '', imagenUrl: p['imagenUrl'] as String?),
         )).then((_) { _cargarProyectosVotados(); _cargarVotaciones(); });
       },
       borderRadius: BorderRadius.circular(16),
