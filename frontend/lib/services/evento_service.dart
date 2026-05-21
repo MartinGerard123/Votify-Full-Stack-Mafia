@@ -128,11 +128,10 @@ class EventoService {
     final url = Uri.parse('$_baseUrl/eventos/$idEvento/participantes');
     final response = await http.post(url, headers: _getAuthHeaders(), body: jsonEncode({
       'email': email,
-      'rol': rol.toUpperCase(), 
+      'rol': rol.toUpperCase(),
     }));
-    if (response.statusCode >= 400) throw Exception('Error al asignar participante (${response.statusCode})');
+    if (response.statusCode >= 400) throw Exception('Error al asignar participante (${response.statusCode}): ${response.body}');
   }
-
   Future<void> unirseEvento(int idEvento) async {
     final idUsuario = SessionManager.idUsuario;
     if (idUsuario == null) throw Exception('Usuario no autenticado');

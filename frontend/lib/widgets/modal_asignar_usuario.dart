@@ -57,6 +57,8 @@ class _ModalAsignarUsuarioState extends State<ModalAsignarUsuario> {
         String errorMsg = e.toString();
         if (errorMsg.contains('el usuario no existe') || errorMsg.contains('404')) {
           mostrarAlerta(context, 'El correo electrónico ingresado no está registrado en la aplicación.', titulo: 'Usuario no encontrado', esError: true);
+        } else if (errorMsg.contains('ya es participante') || errorMsg.contains('ya está participando') || errorMsg.contains('409') || errorMsg.toLowerCase().contains('ya existe') || errorMsg.toLowerCase().contains('already')) {
+          mostrarAlerta(context, 'El usuario que intentas añadir ya está participando en este evento.', titulo: 'Usuario ya participa', esError: true);
         } else {
           mostrarAlerta(context, 'No se pudo añadir al usuario.\n\nDetalle: $errorMsg', titulo: 'Error al asignar', esError: true);
         }
