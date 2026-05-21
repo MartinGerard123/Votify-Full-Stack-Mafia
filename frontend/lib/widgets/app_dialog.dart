@@ -128,11 +128,12 @@ Future<bool?> mostrarConfirmacion(
   IconData icono = Icons.help_outline_rounded,
   Color colorIcono = const Color(0xFFEF4444),
   Color colorFondoIcono = const Color(0xFFFEF2F2),
+  bool isDark = false,
 }) {
   if (!context.mounted) return Future.value(false);
   return showDialog<bool>(
     context: context,
-    barrierColor: Colors.black.withOpacity(0.15),
+    barrierColor: isDark ? Colors.black.withOpacity(0.6) : Colors.black.withOpacity(0.15),
     barrierDismissible: true,
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,
@@ -142,12 +143,12 @@ Future<bool?> mostrarConfirmacion(
         child: Container(
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.97),
+            color: isDark ? const Color(0xFF111827).withOpacity(0.95) : Colors.white.withOpacity(0.97),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : Colors.white, width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.08),
+                color: Colors.black.withOpacity(isDark ? 0.3 : 0.08),
                 blurRadius: 40,
                 offset: const Offset(0, 20),
               )
@@ -159,12 +160,12 @@ Future<bool?> mostrarConfirmacion(
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: colorFondoIcono,
+                  color: isDark ? colorConfirmar.withOpacity(0.15) : colorFondoIcono,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   icono,
-                  color: colorIcono,
+                  color: isDark ? colorConfirmar : colorIcono,
                   size: 30,
                 ),
               ),
@@ -174,7 +175,7 @@ Future<bool?> mostrarConfirmacion(
                 style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF111827),
+                  color: isDark ? Colors.white : const Color(0xFF111827),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -183,7 +184,7 @@ Future<bool?> mostrarConfirmacion(
                 mensaje,
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  color: const Color(0xFF6B7280),
+                  color: isDark ? Colors.white.withOpacity(0.7) : const Color(0xFF6B7280),
                   height: 1.5,
                 ),
                 textAlign: TextAlign.center,
@@ -195,7 +196,7 @@ Future<bool?> mostrarConfirmacion(
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF6B7280),
+                      foregroundColor: isDark ? Colors.white.withOpacity(0.6) : const Color(0xFF6B7280),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),

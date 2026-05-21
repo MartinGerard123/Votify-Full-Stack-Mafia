@@ -7,6 +7,9 @@ import '../models/RankingDTO.dart';
 import '../models/VotacionDTO.dart';
 import '../services/RankingService.dart';
 import '../widgets/app_sidebar.dart';
+import '../widgets/app_dialog.dart';
+import '../services/session_manager.dart';
+import 'login_screen.dart';
 
 class RankingScreen extends StatefulWidget {
   final int? idEvento;
@@ -100,6 +103,28 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
     }
   }
 
+  void _cerrarSesion() async {
+    final confirmar = await mostrarConfirmacion(
+      context,
+      '¿Estás seguro de que quieres cerrar sesión?',
+      titulo: 'Cerrar Sesión',
+      textoConfirmar: 'Cerrar sesión',
+      icono: Icons.logout_rounded,
+      isDark: true,
+    );
+
+    if (confirmar != true) return;
+
+    await SessionManager.logout();
+    if (mounted) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        (route) => false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -115,6 +140,7 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
                   isDark: true,
                   onDashboard: () => Navigator.pop(context),
                   onRankings: () {},
+                  onLogout: _cerrarSesion,
                 ),
                 Expanded(child: _buildMain()),
                 _buildRightPanel(),
