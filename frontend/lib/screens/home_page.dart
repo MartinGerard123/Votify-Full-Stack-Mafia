@@ -53,6 +53,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   final Set<int> _proyectosLoadingStarted = {};
   final Set<int> _rankingLoadingStarted = {};
 
+  final Set<int> _joiningEvents = {};
+
   // Invitaciones — persistidas por usuario en SharedPreferences
   final Set<int> _acceptedInvitaciones = {};
   final Set<int> _rejectedInvitaciones = {};
@@ -843,11 +845,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           ),
           const SizedBox(width: 10),
           if (puedeUnirse) ...[
-            ElevatedButton(
-              onPressed: () => _inscribirseComoPublico(context, evento.id),
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669).withOpacity(0.1), foregroundColor: const Color(0xFF059669), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-              child: Text('Unirse', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700)),
-            ),
+            _joiningEvents.contains(evento.id)
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                    child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF059669))),
+                  )
+                : ElevatedButton(
+                    onPressed: () => _inscribirseComoPublico(context, evento.id),
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF059669).withOpacity(0.1), foregroundColor: const Color(0xFF059669), elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    child: Text('Unirse', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
           ] else
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
@@ -1454,7 +1461,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     if (rol == 'NO_INSCRITO') {
       if (evento.estado != 'FINALIZADO' && evento.estado != 'TERMINADO') {
-        acciones.add(_actionBtn(icon: Icons.person_add_rounded, color: const Color(0xFF059669), tooltip: 'Unirse al Evento', onPressed: () => _inscribirseComoPublico(context, evento.id)));
+        if (_joiningEvents.contains(evento.id)) {
+          acciones.add(Container(padding: const EdgeInsets.all(8), child: const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF059669)))));
+        } else {
+          acciones.add(_actionBtn(icon: Icons.person_add_rounded, color: const Color(0xFF059669), tooltip: 'Unirse al Evento', onPressed: () => _inscribirseComoPublico(context, evento.id)));
+        }
         acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Proyecto', onPressed: () {
             Navigator.push(context, MaterialPageRoute(builder: (context) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))).then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos()));
         }));
@@ -1493,14 +1504,26 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   void _inscribirseComoPublico(BuildContext context, int idEvento) async {
+    if (_joiningEvents.contains(idEvento)) return;
+    setState(() => _joiningEvents.add(idEvento));
+
     try {
       await _eventoService.unirseEvento(idEvento);
       if (context.mounted) {
         mostrarAlerta(context, '¡Te has unido al evento con éxito!', esExito: true);
-        setState(() => _futureEventos = _eventoService.obtenerTodos());
       }
     } catch (e) {
-      if (context.mounted) mostrarAlerta(context, 'No se pudo completar la inscripción.\n\nDetalle: $e', esError: true);
+      if (context.mounted) {
+        mostrarAlerta(context, 'No se pudo completar la inscripción.\n\nDetalle: $e', esError: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _joiningEvents.remove(idEvento);
+          _futureEventos = _eventoService.obtenerTodos()
+            ..then((evs) { if (mounted) setState(() => _detectStateChanges(evs)); });
+        });
+      }
     }
   }
 }
