@@ -19,10 +19,13 @@ class SessionManager {
     _loadFromPrefs(prefs);
   }
 
-  // Limpiamos los datos al hacer logout
+  // Limpiamos los datos al hacer logout (solo claves de sesión, no preferencias de usuario)
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    await prefs.remove('idUsuario');
+    await prefs.remove('nombre');
+    await prefs.remove('token');
+    await prefs.remove('avatarUrl');
 
     idUsuario = null;
     nombre = null;
