@@ -312,8 +312,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         if (votaciones.isNotEmpty) {
           final first = votaciones.first;
           _selectedVotacionId[idEvento] = first.id;
-          _selectedTipoRanking[idEvento] = first.votacionPopular ? 'POPULAR' : 'EXPERTA';
-          _ensureRankingFuture(idEvento, first.id, _selectedTipoRanking[idEvento]!);
+          // Si tiene ambos tipos activos, pedimos sin filtro (todos los votos combinados)
+          // para que nunca quede vacío por filtrar solo popular o solo experta
+          String tipoDefault;
+          if (first.votacionPopular && !first.votacionExperta) tipoDefault = 'POPULAR';
+          else if (first.votacionExperta && !first.votacionPopular) tipoDefault = 'EXPERTA';
+          else tipoDefault = 'TODOS';
+          _selectedTipoRanking[idEvento] = tipoDefault;
+          _ensureRankingFuture(idEvento, first.id, tipoDefault);
         }
       });
     } catch (_) {
@@ -1377,7 +1383,10 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               final isSelected = v.id == (selectedId ?? votaciones.first.id);
               return GestureDetector(
                 onTap: () {
-                  final nuevoTipo = v.votacionPopular ? 'POPULAR' : 'EXPERTA';
+                  String nuevoTipo;
+                  if (v.votacionPopular && !v.votacionExperta) nuevoTipo = 'POPULAR';
+                  else if (v.votacionExperta && !v.votacionPopular) nuevoTipo = 'EXPERTA';
+                  else nuevoTipo = 'TODOS';
                   setState(() { _selectedVotacionId[evento.id] = v.id; _selectedTipoRanking[evento.id] = nuevoTipo; _ensureRankingFuture(evento.id, v.id, nuevoTipo); });
                 },
                 child: Container(

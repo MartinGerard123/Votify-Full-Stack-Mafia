@@ -40,7 +40,7 @@ Map<String, String> _getAuthHeaders() {
   }
 
   // Devuelve el ID de la votación creada para poder enlazarle criterios si es MULTICRITERIO
-  Future<int> crearVotacion(int idEvento, String nombre, DateTime fechaInicio, DateTime fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos, {bool permiteAutovoto = true, bool esAnonima = false, bool comentariosObligatorios = false}) async {
+  Future<int> crearVotacion(int idEvento, String nombre, DateTime fechaInicio, DateTime fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos, {bool permiteAutovoto = true, bool comentariosObligatorios = false}) async {
     final response = await http.post(
       Uri.parse(baseUrl),
       headers: _getAuthHeaders(),
@@ -54,7 +54,6 @@ Map<String, String> _getAuthHeaders() {
         'tipoMecanica': tipoMecanica,
         'puntosMaximos': puntosMaximos,
         'permiteAutovoto': permiteAutovoto,
-        'esAnonima': esAnonima,
         'comentariosObligatorios': comentariosObligatorios,
       }),
     );
@@ -103,7 +102,7 @@ Map<String, String> _getAuthHeaders() {
     }
   }
 
-Future<void> editarVotacion(int idVotacion, int idEvento, String nombre, DateTime? fechaInicio, DateTime? fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos, {bool permiteAutovoto = true, bool esAnonima = false, bool comentariosObligatorios = false}) async {
+Future<void> editarVotacion(int idVotacion, int idEvento, String nombre, DateTime? fechaInicio, DateTime? fechaFin, bool popular, bool experta, String tipoMecanica, int? puntosMaximos, {bool permiteAutovoto = true, bool comentariosObligatorios = false}) async {
     final url = Uri.parse('$baseUrl/$idVotacion');
     final response = await http.put(url, headers: _getAuthHeaders(), body: jsonEncode({
       'idEvento': idEvento,
@@ -115,18 +114,9 @@ Future<void> editarVotacion(int idVotacion, int idEvento, String nombre, DateTim
       'tipoMecanica': tipoMecanica,
       'puntosMaximos': puntosMaximos,
       'permiteAutovoto': permiteAutovoto,
-      'esAnonima': esAnonima,
       'comentariosObligatorios': comentariosObligatorios,
     }));
     if (response.statusCode != 200) throw Exception('Error al editar votación: ${response.statusCode} - ${response.body}');
-  }
-
-  Future<void> actualizarAnonima(int idVotacion, bool valor) async {
-    final response = await http.patch(
-      Uri.parse('$baseUrl/$idVotacion/anonima?valor=$valor'),
-      headers: _getAuthHeaders(),
-    );
-    if (response.statusCode != 200) throw Exception('Error al actualizar anonimato: ${response.statusCode}');
   }
 
   Future<void> actualizarComentariosObligatorios(int idVotacion, bool valor) async {
