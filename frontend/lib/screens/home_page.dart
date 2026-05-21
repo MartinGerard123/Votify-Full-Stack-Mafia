@@ -22,6 +22,7 @@ import 'RegistrarProyectoScreen.dart';
 import 'profile_screen.dart';
 import 'panel_progreso_screen.dart';
 import 'FaqScreen.dart';
+import 'login_screen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -278,6 +279,27 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  void _cerrarSesion() async {
+    final confirmar = await mostrarConfirmacion(
+      context,
+      '¿Estás seguro de que quieres cerrar sesión?',
+      titulo: 'Cerrar Sesión',
+      textoConfirmar: 'Cerrar sesión',
+      icono: Icons.logout_rounded,
+    );
+
+    if (confirmar != true) return;
+
+    await SessionManager.logout();
+    if (mounted) {
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        (route) => false,
+      );
+    }
+  }
+
   // ─── Ranking helpers ───────────────────────────────────────────────────────
 
   Future<void> _cargarVotacionesRanking(int idEvento) async {
@@ -344,6 +366,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                     transitionDuration: const Duration(milliseconds: 350),
                   )),
+                  onLogout: _cerrarSesion,
                 ),
                 Expanded(
                   child: Padding(
@@ -505,7 +528,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   ))),
           _buildSidebarItem(Icons.notifications_rounded, false, tooltip: 'Notificaciones'),
           const Spacer(),
-          _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444)),
+          _buildSidebarItem(Icons.logout_rounded, false, tooltip: 'Cerrar Sesión', iconColor: const Color(0xFFEF4444), onTap: _cerrarSesion),
           const SizedBox(height: 28),
         ],
       ),
