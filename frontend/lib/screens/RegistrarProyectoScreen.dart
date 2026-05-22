@@ -139,7 +139,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
             _mostrandoExito = true;
           });
           await Future.delayed(const Duration(milliseconds: 2700));
-          if (mounted) Navigator.pop(context);
+          if (mounted) Navigator.pop(context, true);
         }
       } else {
         if (mounted) {

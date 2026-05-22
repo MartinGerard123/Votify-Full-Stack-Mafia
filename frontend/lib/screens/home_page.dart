@@ -336,8 +336,8 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
-  Future<void> _cargarProyectos(int idEvento) async {
-    if (_proyectosPorEvento[idEvento] != null) return;
+  Future<void> _cargarProyectos(int idEvento, {bool forceRefresh = false}) async {
+    if (!forceRefresh && _proyectosPorEvento[idEvento] != null) return;
     try {
       final proyectos = await _proyectoService.obtenerProyectosPorEvento(idEvento);
       if (!mounted) return;
@@ -1540,7 +1540,12 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           acciones.add(_actionBtn(icon: Icons.person_add_rounded, color: const Color(0xFF059669), tooltip: 'Unirse al Evento', onPressed: () => _inscribirseComoPublico(context, evento.id)));
         }
         acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Proyecto', onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))).then((_) => setState(() => _futureEventos = _eventoService.obtenerTodos()));
+            Navigator.push(context, MaterialPageRoute(builder: (context) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))).then((result) {
+              if (result == true) {
+                _cargarProyectos(evento.id, forceRefresh: true);
+              }
+              setState(() => _futureEventos = _eventoService.obtenerTodos());
+            });
         }));
       } else {
         acciones.add(_lockedIndicator('Inscripciones cerradas'));
@@ -1548,7 +1553,11 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
     
     if (rol == 'PARTICIPANTE' && evento.estado == 'CREADO') {
-      acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto', onPressed: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))))));
+      acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto', onPressed: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))).then((result) {
+        if (result == true) {
+          _cargarProyectos(evento.id, forceRefresh: true);
+        }
+      }))));
     }
 
     return acciones;
@@ -1717,6 +1726,3 @@ class _AnimatedShinyButtonState extends State<AnimatedShinyButton> {
     );
   }
 }
-
-
-
