@@ -1246,7 +1246,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                               Wrap(
                                 spacing: 12, runSpacing: 12,
                                 children: [
-                                  _buildVoteToggle(value: localAutoVoto, label: 'AutoVoto', icon: Icons.how_to_vote_rounded, color: const Color(0xFF2DD4BF), bgColor: const Color(0xFFF0FDFA), onChanged: (v) async { setStateDialog(() => localAutoVoto = v); votacion['permiteAutovoto'] = v; try { await _votacionService.actualizarAutovoto(votacion['id'], v); } catch (_) {} }),
+                                  _buildVoteToggle(value: localAutoVoto, label: 'Permitir AutoVoto', icon: Icons.how_to_vote_rounded, color: const Color(0xFF2DD4BF), bgColor: const Color(0xFFF0FDFA), onChanged: (v) async { setStateDialog(() => localAutoVoto = v); votacion['permiteAutovoto'] = v; try { await _votacionService.actualizarAutovoto(votacion['id'], v); } catch (_) {} }),
                                   _buildVoteToggle(value: localComentarios, label: 'Comentarios', icon: Icons.comment_rounded, color: const Color(0xFFEC4899), bgColor: const Color(0xFFFDF2F8), onChanged: (v) async { setStateDialog(() => localComentarios = v); votacion['comentariosObligatorios'] = v; try { await _votacionService.actualizarComentariosObligatorios(votacion['id'], v); } catch (_) { _guardarCambiosVotacion(votacion); } }),
                                 ],
                               ),
