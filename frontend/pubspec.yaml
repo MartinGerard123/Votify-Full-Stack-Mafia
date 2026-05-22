@@ -46,6 +46,9 @@ dependencies:
   data_table_2: 2.5.10
   page_transition: 2.1.0
   image_picker: ^1.2.1
+  file_picker: ^11.0.2
+  dio: ^5.9.2
+
 
 dev_dependencies:
   flutter_test:

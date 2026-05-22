@@ -1,9 +1,14 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import '../services/session_manager.dart';
 import '../services/evento_service.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 
 class RegistrarProyectoScreen extends StatefulWidget {
   final int idEvento;
@@ -26,13 +31,24 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   final _eventoService = EventoService();
 
   bool _enviando = false;
+  bool _subiendo = false;
 
+  List<PlatformFile> _archivosSeleccionados = [];
+
+  Future<File?> descargarArchivo(String url, String name) async{
+    final appStorage = await getApplicationDocumentsDirectory();
+    final file = File('${appStorage.path}/$name');
+
+  
+
+  }
   @override
   void dispose() {
     _tituloController.dispose();
     _descripcionController.dispose();
     super.dispose();
   }
+
 
   void _registrarProyecto() async {
     if (_tituloController.text.trim().isEmpty) {
@@ -167,17 +183,124 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                           decoration: _inputDecoration('Descripción', Icons.description),
                           maxLines: 4,
                         ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          initialValue: widget.nombreEvento,
-                      readOnly: true,
-                          decoration: _inputDecoration('Evento', Icons.event).copyWith(
-                            fillColor: Colors.black12, 
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          height: 54,
+                          child: ElevatedButton(
+                            onPressed: _subiendo ? null : () async {
+                              setState(() => _subiendo = true);
+                              try {
+                                FilePickerResult? result = await FilePicker.pickFiles(
+                                  type: FileType.custom,
+                                  allowedExtensions: ['pdf', 'docx', 'pptx', 'zip', 'rar', 'txt', 'png', 'jpg', 'jpeg'],
+                                  allowMultiple: true,
+                                );
+                                if (result != null) {
+                                  if(result.files.length == 1) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('Archivo "${result.files.first.name}" seleccionado')),
+                                    );
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('${result.files.length} archivos seleccionados')),
+                                    );
+                                  }
+                                  for (var file in result.files) {
+                                    _archivosSeleccionados.add(result.files.elementAt(result.files.indexOf(file)));
+                                  }
+                                }
+                              } catch (e) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Error al seleccionar el archivo')),
+                                );
+                              } finally {
+                                if (mounted) setState(() => _subiendo = false);
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color.fromARGB(221, 118, 145, 255),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              
+                              elevation: 0,
+                            ),
+                            child: _subiendo
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const SizedBox(
+                                  width: 140, 
+                                  height: 20,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                  Icon(Icons.file_upload, size: 20, color: Colors.white),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Subir archivos',
+                                    style: TextStyle(
+                                        fontSize: 16, fontWeight: FontWeight.w600),
+                                  ),
+                                  ]
+                                  )
+                                )
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                        const SizedBox(height: 10),
+                        if (_archivosSeleccionados.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.8),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.black12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Archivos seleccionados:',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                ..._archivosSeleccionados.map((archivo) => ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(Icons.insert_drive_file, color: Colors.black45),
+                                  title: InkWell(child: Text(
+                                    archivo.name,
+                                    style: const TextStyle(fontSize: 14, color: Colors.black87),
+                                  ),
+                                  onTap: () => {
+                                    launchUrl(_archivosSeleccionados.first.path != null ? Uri.file(_archivosSeleccionados.first.path!) : Uri.parse(''))
+                                  },
+                                  ),
+                                  
+                                )),
+                              ],
+                            ),
+                          ),
+
+                              const SizedBox(height: 20),
+                              TextFormField(
+                              initialValue: widget.nombreEvento,
+                              readOnly: true,
+                                decoration: _inputDecoration('Evento', Icons.event).copyWith(
+                                  fillColor: Colors.black12, 
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                   const SizedBox(height: 20),
                   SizedBox(
                     height: 54,
@@ -190,6 +313,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         elevation: 0,
+                        
                       ),
                       child: _enviando
                           ? const SizedBox(
