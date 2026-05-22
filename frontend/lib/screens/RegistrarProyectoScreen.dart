@@ -123,6 +123,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        final proyectoCreado = json.decode(response.body);
+        final idProyecto = proyectoCreado['id'];
         final idUsuario = SessionManager.idUsuario;
         if (idUsuario != null) {
           try {
@@ -130,6 +132,21 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                 widget.idEvento, idUsuario, 'PARTICIPANTE');
           } catch (e) {
             debugPrint('Aviso al asignar rol: $e');
+          }
+          if (idProyecto != null) {
+            try {
+              await http.post(
+                Uri.parse('http://localhost:8080/api/proyectos/$idProyecto/participantes'),
+                headers: {
+                  'Content-Type': 'application/json',
+                  if (SessionManager.token != null)
+                    'Authorization': 'Bearer ${SessionManager.token}',
+                },
+                body: json.encode({'idUsuario': idUsuario}),
+              );
+            } catch (e) {
+              debugPrint('Aviso al registrar creador como participante: $e');
+            }
           }
         }
 
