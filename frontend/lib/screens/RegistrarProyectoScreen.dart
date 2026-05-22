@@ -298,8 +298,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                   )
                       .animate()
                       .scale(
-                          begin: 0.0,
-                          end: 1.0,
+                          begin: const Offset(0.0, 0.0),
+                          end: const Offset(1.0, 1.0),
                           duration: 700.ms,
                           curve: Curves.elasticOut)
                       .fadeIn(duration: 300.ms),
@@ -317,7 +317,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                       .animate()
                       .slideY(
                           begin: 0.4,
-                          end: 0,
+                          end: 0.0,
                           duration: 400.ms,
                           delay: 350.ms,
                           curve: Curves.easeOut)
@@ -334,7 +334,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                       .animate()
                       .slideY(
                           begin: 0.4,
-                          end: 0,
+                          end: 0.0,
                           duration: 400.ms,
                           delay: 480.ms,
                           curve: Curves.easeOut)
@@ -352,8 +352,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                           .animate(
                               delay: Duration(milliseconds: 620 + i * 90))
                           .scale(
-                              begin: 0.0,
-                              end: 1.0,
+                              begin: const Offset(0.0, 0.0),
+                              end: const Offset(1.0, 1.0),
                               duration: 350.ms,
                               curve: Curves.elasticOut)
                           .fadeIn(
@@ -366,8 +366,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
             )
                 .animate()
                 .scale(
-                    begin: 0.85,
-                    end: 1.0,
+                    begin: const Offset(0.85, 0.85),
+                    end: const Offset(1.0, 1.0),
                     duration: 400.ms,
                     curve: Curves.easeOut)
                 .fadeIn(duration: 300.ms),

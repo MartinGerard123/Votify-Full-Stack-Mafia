@@ -15,10 +15,10 @@ dependencies:
 
   # Iconos y diseño base
   cupertino_icons: ^1.0.8
-  font_awesome_flutter: 10.7.0
-  google_fonts: 6.3.3
+  font_awesome_flutter: ^11.0.0
+  google_fonts: ^8.1.0
   auto_size_text: 3.0.0
-  flutter_animate: 4.5.0
+  flutter_animate: ^4.5.2
   from_css_color: 2.0.0
   
   # Backend y API
@@ -26,25 +26,25 @@ dependencies:
   supabase_flutter: ^2.0.2  # Añadida para que funcionen tus servicios de Supabase
   
   # Navegación y Estado
-  go_router: 12.1.3
-  provider: 6.1.5
+  go_router: ^17.2.3
+  provider: ^6.1.5+1
   
   # Utilidades de datos e imágenes
   cached_network_image: 3.4.1
   collection: 1.19.1
   intl: ^0.20.2
   timeago: 3.7.1
-  json_path: 0.7.2
+  json_path: ^0.9.0
   
   # Almacenamiento y Archivos
-  shared_preferences: 2.5.3
-  path_provider: 2.1.4
-  sqflite: 2.3.3+1
+  shared_preferences: ^2.5.5
+  path_provider: ^2.1.5
+  sqflite: ^2.4.2+1
   
   # Otros
-  dropdown_button2: 2.3.9
-  data_table_2: 2.5.10
-  page_transition: 2.1.0
+  dropdown_button2: ^3.1.0
+  data_table_2: ^2.7.2
+  page_transition: ^2.2.1
   image_picker: ^1.2.1
   flutter_localizations:
     sdk: flutter
@@ -52,7 +52,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
+  flutter_lints: ^6.0.0
 
 flutter:
   uses-material-design: true
