@@ -25,7 +25,7 @@ class AuthService {
         throw Exception('Credenciales incorrectas o usuario no registrado.');
       }
     } catch (e) {
-      throw Exception('Problema de conexión con el servidor: $e');
+      throw Exception('$e');
     }
   }
 
