@@ -7,6 +7,7 @@ import '../services/criterio_service.dart';
 import '../models/criterio_dto.dart';
 import '../models/criterio_fila_data.dart';
 import 'app_dialog.dart';
+import 'date_picker_helper.dart';
 
 class CategoriaItem {
   TextEditingController controller;
@@ -89,56 +90,38 @@ class _ModalCrearEventoState extends State<ModalCrearEvento>
   // ─── Lógica de fechas ────────────────────────────────────────────────────
 
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await mostrarSelectorFechaHora(
+      context,
       initialDate: (esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now(),
       firstDate: DateTime.now(),
       lastDate: DateTime(2050),
+      dateHelpText: esInicio ? 'Inicio del evento' : 'Fin del evento',
+      timeHelpText: esInicio ? 'Hora de inicio' : 'Hora de fin',
     );
     if (picked == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(
-          (esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now()),
-      builder: (ctx, child) => MediaQuery(
-          data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
-          child: child!),
-    );
-    if (time == null) return;
-    final dt = DateTime(picked.year, picked.month, picked.day, time.hour, time.minute);
-    final ni = esInicio ? dt : _fechaInicio;
-    final nf = esInicio ? _fechaFin : dt;
+    final ni = esInicio ? picked : _fechaInicio;
+    final nf = esInicio ? _fechaFin : picked;
     if (ni != null && nf != null && ni.isAfter(nf)) {
       if (!mounted) return;
       mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.', esError: true);
       return;
     }
-    setState(() { if (esInicio) _fechaInicio = dt; else _fechaFin = dt; });
+    setState(() { if (esInicio) _fechaInicio = picked; else _fechaFin = picked; });
   }
 
   Future<void> _seleccionarFechaVotacion(
       BuildContext context, bool esInicio, CategoriaItem cat) async {
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await mostrarSelectorFechaHora(
+      context,
       initialDate: (esInicio ? cat.fechaInicioVotacion : cat.fechaFinVotacion) ?? DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime(2101),
+      dateHelpText: esInicio ? 'Inicio de la votación' : 'Fin de la votación',
+      timeHelpText: esInicio ? 'Hora de inicio' : 'Hora de fin',
     );
     if (picked == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(
-          (esInicio ? cat.fechaInicioVotacion ?? _fechaInicio
-              : cat.fechaFinVotacion ?? _fechaFin) ??
-              DateTime.now()),
-      builder: (ctx, child) => MediaQuery(
-          data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
-          child: child!),
-    );
-    if (time == null) return;
-    final dt = DateTime(picked.year, picked.month, picked.day, time.hour, time.minute);
-    final ni = esInicio ? dt : cat.fechaInicioVotacion;
-    final nf = esInicio ? cat.fechaFinVotacion : dt;
+    final ni = esInicio ? picked : cat.fechaInicioVotacion;
+    final nf = esInicio ? cat.fechaFinVotacion : picked;
     if (ni != null && nf != null && ni.isAfter(nf)) {
       if (!mounted) return;
       mostrarAlerta(context, 'El inicio de la votación no puede ser posterior a su fin.', esError: true);
@@ -154,7 +137,7 @@ class _ModalCrearEventoState extends State<ModalCrearEvento>
       mostrarAlerta(context, 'La votación no puede finalizar después que el evento.', esError: true);
       return;
     }
-    setState(() { if (esInicio) cat.fechaInicioVotacion = dt; else cat.fechaFinVotacion = dt; });
+    setState(() { if (esInicio) cat.fechaInicioVotacion = picked; else cat.fechaFinVotacion = picked; });
   }
 
   // ─── Gestión de categorías ───────────────────────────────────────────────

@@ -439,6 +439,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         final floatX2 = math.sin(time + math.pi) * 40;
 
         return Stack(
+          clipBehavior: Clip.hardEdge,
           children: [
             Positioned(
               top: -150 + floatY1, left: -100 + floatX1,
@@ -1218,8 +1219,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               Container(
                 width: 40, height: 40,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [statusColor.withOpacity(0.2), statusColor.withOpacity(0.05)]),
-                  borderRadius: BorderRadius.circular(12), border: Border.all(color: statusColor.withOpacity(0.2)),
+                  color: statusColor.withAlpha(28),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: statusColor.withAlpha(55), width: 1),
                 ),
                 child: Center(child: Text(evento.nombre.isNotEmpty ? evento.nombre[0].toUpperCase() : '?', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: statusColor))),
               ),
@@ -1230,8 +1232,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   children: [
                     Text(evento.nombre, style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFF111827)), maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    Wrap(
+                      spacing: 5,
+                      runSpacing: 3,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -1241,15 +1244,13 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             Text(statusLabel, style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w600, color: statusColor)),
                           ]),
                         ),
-                        if (rol != 'NO_INSCRITO') ...[
-                          const SizedBox(width: 5),
+                        if (rol != 'NO_INSCRITO')
                           Container(
                             constraints: const BoxConstraints(maxWidth: 86),
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(color: rolBg, borderRadius: BorderRadius.circular(100)),
                             child: Text(rol, style: GoogleFonts.inter(fontSize: 9, fontWeight: FontWeight.w600, color: rolColor), overflow: TextOverflow.ellipsis),
                           ),
-                        ],
                       ],
                     ),
                   ],
@@ -1259,36 +1260,50 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    GestureDetector(
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditEventScreen(idEvento: evento.id))).then((result) {
-                        setState(() {
-                          _futureEventos = _eventoService.obtenerTodos()
-                            ..then((evs) { if (mounted) setState(() => _detectStateChanges(evs)); });
-                          if (result is Map && result['deleted'] == true) {
-                            final nombre = result['nombre'] as String? ?? 'evento';
-                            _actividadExtra.insert(0, {
-                              'type': 'deleted',
-                              'color': const Color(0xFFEF4444),
-                              'title': 'Has eliminado "$nombre"',
-                              'subtitle': 'El evento fue eliminado permanentemente.',
-                            });
-                          }
-                        });
-                        _persistActividadExtra();
-                      }),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF818CF8)]), borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2))]),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.edit_rounded, color: Colors.white, size: 11), const SizedBox(width: 4), Text('Admin', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white))]),
+                    Tooltip(
+                      message: 'Administrar evento',
+                      child: GestureDetector(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EditEventScreen(idEvento: evento.id))).then((result) {
+                          setState(() {
+                            _futureEventos = _eventoService.obtenerTodos()
+                              ..then((evs) { if (mounted) setState(() => _detectStateChanges(evs)); });
+                            if (result is Map && result['deleted'] == true) {
+                              final nombre = result['nombre'] as String? ?? 'evento';
+                              _actividadExtra.insert(0, {
+                                'type': 'deleted',
+                                'color': const Color(0xFFEF4444),
+                                'title': 'Has eliminado "$nombre"',
+                                'subtitle': 'El evento fue eliminado permanentemente.',
+                              });
+                            }
+                          });
+                          _persistActividadExtra();
+                        }),
+                        child: Container(
+                          width: 32, height: 32,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF818CF8)]),
+                            borderRadius: BorderRadius.circular(9),
+                            boxShadow: [BoxShadow(color: const Color(0xFF6366F1).withAlpha(70), blurRadius: 6, offset: const Offset(0, 2))],
+                          ),
+                          child: const Icon(Icons.edit_rounded, color: Colors.white, size: 14),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    GestureDetector(
-                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PanelProgresoScreen(idEvento: evento.id, nombreEvento: evento.nombre))),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(color: const Color(0xFF8B5CF6).withOpacity(0.1), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF8B5CF6).withOpacity(0.3))),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.bar_chart_rounded, color: Color(0xFF8B5CF6), size: 11), const SizedBox(width: 4), Text('Progreso', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF8B5CF6)))]),
+                    Tooltip(
+                      message: 'Ver progreso',
+                      child: GestureDetector(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PanelProgresoScreen(idEvento: evento.id, nombreEvento: evento.nombre))),
+                        child: Container(
+                          width: 32, height: 32,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF8B5CF6).withAlpha(26),
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: const Color(0xFF8B5CF6).withAlpha(77)),
+                          ),
+                          child: const Icon(Icons.bar_chart_rounded, color: Color(0xFF8B5CF6), size: 14),
+                        ),
                       ),
                     ),
                   ],
