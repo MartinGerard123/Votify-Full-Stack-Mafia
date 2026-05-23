@@ -136,100 +136,111 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
     int? idProyectoSeleccionado;
     int posicion = 1;
     final justificacionController = TextEditingController();
+    final posicionController = TextEditingController(text: '1');
 
-    void _mostrarDialogoAsignarGanador() {
-  if (_rankingData == null || _rankingData!.isEmpty || _votacionSeleccionada == null) return;
+    // Input decoration reutilizable — igual que los campos del panel lateral
+    InputDecoration _fieldDecoration(String hint) => InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.inter(color: Colors.white.withOpacity(0.45), fontSize: 13),
+      filled: true,
+      fillColor: Colors.white.withOpacity(0.05),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.08)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.08)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5),
+      ),
+    );
 
-  int? idProyectoSeleccionado;
-  int posicion = 1;
-  final justificacionController = TextEditingController();
-  final posicionController = TextEditingController(text: '1');
+    // Label estilo panel lateral (caps + tracking)
+    Widget _fieldLabel(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: GoogleFonts.inter(
+          fontSize: 9,
+          fontWeight: FontWeight.w800,
+          color: Colors.white.withOpacity(0.3),
+          letterSpacing: 1.4,
+        ),
+      ),
+    );
 
     showDialog(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.6),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setStateDialog) => Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(28),
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
                 width: double.infinity,
-                constraints: const BoxConstraints(maxWidth: 400),
+                constraints: const BoxConstraints(maxWidth: 380),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C0900).withOpacity(0.95),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withOpacity(0.1), width: 1.5),
+                  color: Colors.black.withOpacity(0.55),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: Colors.white.withOpacity(0.08), width: 1.5),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Header
+                    // ── Header ──────────────────────────────────────
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
                       child: Row(
                         children: [
-                          const Icon(Icons.emoji_events_rounded, color: Color(0xFFD97706), size: 22),
-                          const SizedBox(width: 10),
+                          Container(
+                            width: 36, height: 36,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: [
+                                BoxShadow(color: const Color(0xFFD97706).withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 3)),
+                              ],
+                            ),
+                            child: const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 18),
+                          ),
+                          const SizedBox(width: 12),
                           Text(
-                            'Asignar Ganador Manual',
+                            'Asignar Ganador',
                             style: GoogleFonts.inter(
                               color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    Divider(color: Colors.white.withOpacity(0.08), height: 1),
-                    // Body
+                    Divider(color: Colors.white.withOpacity(0.07), height: 1),
+                    // ── Body ────────────────────────────────────────
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+                      padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Label
-                          Text(
-                            'PROYECTO GANADOR',
-                            style: GoogleFonts.inter(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white.withOpacity(0.4),
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
+                          _fieldLabel('PROYECTO GANADOR'),
                           DropdownButtonFormField<int>(
-                            dropdownColor: const Color(0xFF2C1500),
+                            dropdownColor: const Color(0xFF150800),
                             style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
-                            decoration: InputDecoration(
-                              hintText: 'Selecciona un proyecto...',
-                              hintStyle: GoogleFonts.inter(
-                                color: Colors.white.withOpacity(0.3),
-                                fontSize: 13,
-                              ),
-                              filled: true,
-                              fillColor: Colors.white.withOpacity(0.06),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5),
-                              ),
-                            ),
+                            decoration: _fieldDecoration('Selecciona un proyecto...'),
                             value: idProyectoSeleccionado,
                             items: _rankingData!.map((r) => DropdownMenuItem(
                               value: r.idProyecto,
@@ -238,105 +249,43 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
                             )).toList(),
                             onChanged: (val) => setStateDialog(() => idProyectoSeleccionado = val),
                             icon: Icon(Icons.keyboard_arrow_down_rounded,
-                                color: Colors.white.withOpacity(0.4)),
+                                color: Colors.white.withOpacity(0.35)),
                           ),
-                          const SizedBox(height: 20),
-                          // Posicion
-                          Text(
-                            'POSICIÓN',
-                            style: GoogleFonts.inter(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white.withOpacity(0.4),
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 16),
+                          _fieldLabel('POSICIÓN'),
                           TextFormField(
                             controller: posicionController,
                             style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
                             keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              hintText: '1 = primer lugar',
-                              hintStyle: GoogleFonts.inter(
-                                color: Colors.white.withOpacity(0.3),
-                                fontSize: 13,
-                              ),
-                              filled: true,
-                              fillColor: Colors.white.withOpacity(0.06),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5),
-                              ),
-                            ),
+                            decoration: _fieldDecoration('1 = primer lugar'),
                             onChanged: (val) => posicion = int.tryParse(val) ?? 1,
                           ),
-                          const SizedBox(height: 20),
-                          // Justificacion
-                          Text(
-                            'JUSTIFICACIÓN',
-                            style: GoogleFonts.inter(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white.withOpacity(0.4),
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 16),
+                          _fieldLabel('JUSTIFICACIÓN'),
                           TextFormField(
                             controller: justificacionController,
                             style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
                             maxLines: 3,
-                            decoration: InputDecoration(
-                              hintText: 'Opcional...',
-                              hintStyle: GoogleFonts.inter(
-                                color: Colors.white.withOpacity(0.3),
-                                fontSize: 13,
-                              ),
-                              filled: true,
-                              fillColor: Colors.white.withOpacity(0.06),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5),
-                              ),
-                            ),
+                            decoration: _fieldDecoration('Opcional...'),
                           ),
                         ],
                       ),
                     ),
-                    Divider(color: Colors.white.withOpacity(0.08), height: 1),
-                    // Actions
+                    Divider(color: Colors.white.withOpacity(0.07), height: 1),
+                    // ── Actions ─────────────────────────────────────
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+                      padding: const EdgeInsets.fromLTRB(22, 14, 22, 20),
                       child: Row(
                         children: [
                           Expanded(
                             child: GestureDetector(
                               onTap: () => Navigator.pop(ctx),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(vertical: 13),
+                                padding: const EdgeInsets.symmetric(vertical: 12),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.06),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: Colors.white.withOpacity(0.1)),
+                                  color: Colors.transparent,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.white.withOpacity(0.08)),
                                 ),
                                 child: Text(
                                   'Cancelar',
@@ -344,13 +293,13 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
                                   style: GoogleFonts.inter(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.white.withOpacity(0.5),
+                                    color: Colors.white.withOpacity(0.4),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: GestureDetector(
                               onTap: idProyectoSeleccionado == null ? null : () async {
@@ -380,19 +329,19 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
                                 }
                               },
                               child: AnimatedOpacity(
-                                opacity: idProyectoSeleccionado == null ? 0.4 : 1.0,
+                                opacity: idProyectoSeleccionado == null ? 0.35 : 1.0,
                                 duration: const Duration(milliseconds: 150),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 13),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
                                   decoration: BoxDecoration(
                                     gradient: const LinearGradient(
                                       colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
                                     ),
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(10),
                                     boxShadow: idProyectoSeleccionado != null
                                         ? [BoxShadow(
                                             color: const Color(0xFFD97706).withOpacity(0.4),
-                                            blurRadius: 10,
+                                            blurRadius: 12,
                                             offset: const Offset(0, 3),
                                           )]
                                         : [],
@@ -400,11 +349,10 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 15),
+                                      const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 14),
                                       const SizedBox(width: 6),
                                       Text(
                                         'Asignar',
-                                        textAlign: TextAlign.center,
                                         style: GoogleFonts.inter(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w700,
@@ -428,7 +376,6 @@ class _RankingScreenState extends State<RankingScreen> with TickerProviderStateM
         ),
       ),
     );
-}
   }
 
   void _confirmarRevertir() {
