@@ -12,6 +12,7 @@ import '../models/criterio_fila_data.dart';
 import '../widgets/modal_asignar_usuario.dart';
 import '../services/categoria_service.dart';
 import '../widgets/app_dialog.dart';
+import '../widgets/date_picker_helper.dart';
 
 class EditEventScreen extends StatefulWidget {
   final int idEvento;
@@ -111,38 +112,28 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
   }
 
   Future<void> _seleccionarFecha(BuildContext context, bool esInicio) async {
-    final DateTime? pickedDate = await showDatePicker(
-      context: context,
+    final picked = await mostrarSelectorFechaHora(
+      context,
       initialDate: (esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime(2101),
-      builder: (context, child) => Theme(data: ThemeData.light().copyWith(colorScheme: const ColorScheme.light(primary: Color(0xFF111827))), child: child!),
+      dateHelpText: esInicio ? 'Inicio del evento' : 'Fin del evento',
+      timeHelpText: esInicio ? 'Hora de inicio' : 'Hora de fin',
     );
 
-    if (pickedDate != null && mounted) {
-      final TimeOfDay? pickedTime = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime((esInicio ? _fechaInicio : _fechaFin) ?? DateTime.now()),
-        builder: (BuildContext context, Widget? child) {
-          return Theme(data: ThemeData.light().copyWith(colorScheme: const ColorScheme.light(primary: Color(0xFF111827))), child: MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!));
-        },
-      );
+    if (picked != null && mounted) {
+      final nuevaInicio = esInicio ? picked : _fechaInicio;
+      final nuevaFin = esInicio ? _fechaFin : picked;
 
-      if (pickedTime != null) {
-        final dateTimeCompleto = DateTime(pickedDate.year, pickedDate.month, pickedDate.day, pickedTime.hour, pickedTime.minute);
-        DateTime? nuevaInicio = esInicio ? dateTimeCompleto : _fechaInicio;
-        DateTime? nuevaFin = esInicio ? _fechaFin : dateTimeCompleto;
-
-        if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
-          mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.');
-          return;
-        }
-
-        setState(() {
-          if (esInicio) _fechaInicio = dateTimeCompleto; else _fechaFin = dateTimeCompleto;
-        });
-        _guardarCambiosGeneral();
+      if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
+        mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.');
+        return;
       }
+
+      setState(() {
+        if (esInicio) _fechaInicio = picked; else _fechaFin = picked;
+      });
+      _guardarCambiosGeneral();
     }
   }
 
@@ -153,46 +144,35 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     if (initDate.isBefore(firstDate)) initDate = firstDate;
     if (initDate.isAfter(lastDate)) initDate = lastDate;
 
-    final DateTime? pickedDate = await showDatePicker(
-      context: context,
+    final picked = await mostrarSelectorFechaHora(
+      context,
       initialDate: initDate,
       firstDate: firstDate,
       lastDate: lastDate,
-      locale: const Locale('es', 'ES'),
-      builder: (context, child) => Theme(data: ThemeData.light().copyWith(colorScheme: const ColorScheme.light(primary: Color(0xFF111827))), child: child!),
+      dateHelpText: esInicio ? 'Inicio de la votación' : 'Fin de la votación',
+      timeHelpText: esInicio ? 'Hora de inicio' : 'Hora de fin',
     );
 
-    if (pickedDate != null && mounted) {
-      final TimeOfDay? pickedTime = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime(initDate),
-        builder: (BuildContext context, Widget? child) {
-          return Theme(data: ThemeData.light().copyWith(colorScheme: const ColorScheme.light(primary: Color(0xFF111827))), child: MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!));
-        },
-      );
+    if (picked != null && mounted) {
+      final nuevaInicio = esInicio ? picked : _fechaInicioVotacion;
+      final nuevaFin = esInicio ? _fechaFinVotacion : picked;
 
-      if (pickedTime != null) {
-        final dateTimeCompleto = DateTime(pickedDate.year, pickedDate.month, pickedDate.day, pickedTime.hour, pickedTime.minute);
-        DateTime? nuevaInicio = esInicio ? dateTimeCompleto : _fechaInicioVotacion;
-        DateTime? nuevaFin = esInicio ? _fechaFinVotacion : dateTimeCompleto;
-
-        if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
-          mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.');
-          return;
-        }
-        if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore(_fechaInicio!)) {
-          mostrarAlerta(context, 'La fecha de inicio de la votación no puede ser anterior a la del evento.', esError: true);
-          return;
-        }
-        if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter(_fechaFin!)) {
-          mostrarAlerta(context, 'La fecha de fin de la votación no puede ser posterior a la del evento.', esError: true);
-          return;
-        }
-
-        setState(() {
-          if (esInicio) _fechaInicioVotacion = dateTimeCompleto; else _fechaFinVotacion = dateTimeCompleto;
-        });
+      if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
+        mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.');
+        return;
       }
+      if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore(_fechaInicio!)) {
+        mostrarAlerta(context, 'La fecha de inicio de la votación no puede ser anterior a la del evento.', esError: true);
+        return;
+      }
+      if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter(_fechaFin!)) {
+        mostrarAlerta(context, 'La fecha de fin de la votación no puede ser posterior a la del evento.', esError: true);
+        return;
+      }
+
+      setState(() {
+        if (esInicio) _fechaInicioVotacion = picked; else _fechaFinVotacion = picked;
+      });
     }
   }
 
@@ -205,49 +185,38 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     if (initDate.isBefore(firstDate)) initDate = firstDate;
     if (initDate.isAfter(lastDate)) initDate = lastDate;
 
-    final DateTime? pickedDate = await showDatePicker(
-      context: context,
+    final picked = await mostrarSelectorFechaHora(
+      context,
       initialDate: initDate,
       firstDate: firstDate,
       lastDate: lastDate,
-      locale: const Locale('es', 'ES'),
-      builder: (context, child) => Theme(data: ThemeData.light().copyWith(colorScheme: const ColorScheme.light(primary: Color(0xFF111827))), child: child!),
+      dateHelpText: esInicio ? 'Inicio de la votación' : 'Fin de la votación',
+      timeHelpText: esInicio ? 'Hora de inicio' : 'Hora de fin',
     );
 
-    if (pickedDate != null && mounted) {
-      final TimeOfDay? pickedTime = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime(initDate),
-        builder: (BuildContext context, Widget? child) {
-          return Theme(data: ThemeData.light().copyWith(colorScheme: const ColorScheme.light(primary: Color(0xFF111827))), child: MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!));
-        },
-      );
+    if (picked != null && mounted) {
+      DateTime? nuevaInicio = esInicio ? picked : fechaInicioVotacion;
+      DateTime? nuevaFin = esInicio ? fechaFinVotacion : picked;
 
-      if (pickedTime != null) {
-        final dateTimeCompleto = DateTime(pickedDate.year, pickedDate.month, pickedDate.day, pickedTime.hour, pickedTime.minute);
-        DateTime? nuevaInicio = esInicio ? dateTimeCompleto : fechaInicioVotacion;
-        DateTime? nuevaFin = esInicio ? fechaFinVotacion : dateTimeCompleto;
-
-        if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
-          if (esInicio) nuevaFin = nuevaInicio.add(const Duration(hours: 1));
-          else nuevaInicio = nuevaFin.subtract(const Duration(hours: 1));
-        }
-        if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore(_fechaInicio!)) {
-          mostrarAlerta(context, 'La fecha de inicio de la votación no puede ser anterior a la del evento.', esError: true);
-          return;
-        }
-        if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter(_fechaFin!)) {
-          mostrarAlerta(context, 'La fecha de fin de la votación no puede ser posterior a la del evento.', esError: true);
-          return;
-        }
-
-        setState(() {
-          votacion['inicio'] = nuevaInicio?.toIso8601String();
-          votacion['fin'] = nuevaFin?.toIso8601String();
-        });
-        await _guardarCambiosVotacion(votacion);
-        _cargarVotaciones();
+      if (nuevaInicio != null && nuevaFin != null && nuevaInicio.isAfter(nuevaFin)) {
+        if (esInicio) nuevaFin = nuevaInicio.add(const Duration(hours: 1));
+        else nuevaInicio = nuevaFin.subtract(const Duration(hours: 1));
       }
+      if (nuevaInicio != null && _fechaInicio != null && nuevaInicio.isBefore(_fechaInicio!)) {
+        mostrarAlerta(context, 'La fecha de inicio de la votación no puede ser anterior a la del evento.', esError: true);
+        return;
+      }
+      if (nuevaFin != null && _fechaFin != null && nuevaFin.isAfter(_fechaFin!)) {
+        mostrarAlerta(context, 'La fecha de fin de la votación no puede ser posterior a la del evento.', esError: true);
+        return;
+      }
+
+      setState(() {
+        votacion['inicio'] = nuevaInicio?.toIso8601String();
+        votacion['fin'] = nuevaFin?.toIso8601String();
+      });
+      await _guardarCambiosVotacion(votacion);
+      _cargarVotaciones();
     }
   }
 
