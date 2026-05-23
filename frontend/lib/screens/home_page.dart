@@ -1335,7 +1335,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         colorMain: const Color(0xFFD97706), 
         colorAccent: const Color(0xFFF59E0B),
         onTap: () => _validarAcceso(evento, () => Navigator.push(context, PageRouteBuilder(
-          pageBuilder: (_, __, ___) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre),
+          pageBuilder: (_, __, ___) => RankingScreen(idEvento: evento.id, nombreEvento: evento.nombre, rolUsuario: rol),
           transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut), child: child),
           transitionDuration: const Duration(milliseconds: 350),
         ))),
