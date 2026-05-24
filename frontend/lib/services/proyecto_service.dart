@@ -8,7 +8,7 @@ class ProyectoService {
 
   Map<String, String> _getAuthHeaders() {
     final token = SessionManager.token;
-    if (token == null) {
+    if (  token == null) {
       throw Exception('No se encontró token de autenticación. Inicie sesión de nuevo.');
     }
     return {

@@ -11,6 +11,7 @@ import 'panel_evaluacion_screen.dart';
 import '../services/proyecto_service.dart';
 import '../services/votacion_service.dart';
 import 'VerComentariosScreen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProyectosEventoScreen extends StatefulWidget {
   final int idEvento;
@@ -496,6 +497,10 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                   // Botonera de Acción fijada siempre al fondo de la tarjeta
                   Row(
                     children: [
+                      // Botón de archivos adjuntos
+                      _buildBotonArchivos(p),
+                      const SizedBox(width: 12),
+
                       if (showComentarios)
                         Tooltip(
                           message: 'Ver comentarios',
@@ -547,6 +552,242 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
       ),
       child: const Center(
         child: Icon(Icons.rocket_launch_rounded, color: Color(0xFF2DD4BF), size: 48),
+      ),
+    );
+  }
+
+  // ─── BOTÓN DE ARCHIVOS ADJUNTOS ───────────────────────────────────────────
+  Widget _buildBotonArchivos(dynamic p) {
+    final List<dynamic> archivos = (p['archivos'] is List) ? p['archivos'] : [];
+    final int count = archivos.length;
+
+    return Tooltip(
+      message: count == 0 ? 'Sin archivos adjuntos' : 'Ver archivos adjuntos',
+      child: InkWell(
+        onTap: count == 0 ? null : () => _mostrarArchivosSheet(context, archivos),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: count == 0 ? const Color(0xFFF3F4F6) : const Color(0xFFEEF2FF),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: count == 0 ? const Color(0xFFE5E7EB) : const Color(0xFFE0E7FF),
+            ),
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(
+                Icons.attach_file_rounded,
+                size: 18,
+                color: count == 0 ? const Color(0xFFD1D5DB) : const Color(0xFF6366F1),
+              ),
+              if (count > 0)
+                Positioned(
+                  top: -6,
+                  right: -8,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF6366F1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '$count',
+                      style: GoogleFonts.inter(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _mostrarArchivosSheet(BuildContext context, List<dynamic> archivos) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.5,
+        minChildSize: 0.3,
+        maxChildSize: 0.85,
+        expand: false,
+        builder: (_, scrollController) {
+          return Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFFF3F4FA),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              children: [
+                // Handle
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 4),
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD1D5DB),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                // Título
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEEF2FF),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.folder_open_rounded, color: Color(0xFF6366F1), size: 20),
+                      ),
+                      const SizedBox(width: 14),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Archivos adjuntos',
+                            style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF111827)),
+                          ),
+                          Text(
+                            '${archivos.length} documento${archivos.length != 1 ? 's' : ''}',
+                            style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0xFFE5E7EB)),
+                // Lista de archivos
+                Expanded(
+                  child: ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    itemCount: archivos.length,
+                    itemBuilder: (_, i) {
+                      final archivo = archivos[i];
+                      final String nombre = archivo['nombre'] ?? 'Archivo';
+                      final String url = archivo['url'] ?? '';
+                      final String ext = nombre.contains('.') ? nombre.split('.').last.toLowerCase() : '';
+
+                      // Icono según extensión
+                      IconData icono;
+                      Color iconColor;
+                      switch (ext) {
+                        case 'pdf':
+                          icono = Icons.picture_as_pdf_rounded; iconColor = const Color(0xFFEF4444);
+                        case 'doc' || 'docx':
+                          icono = Icons.description_rounded; iconColor = const Color(0xFF3B82F6);
+                        case 'xls' || 'xlsx':
+                          icono = Icons.table_chart_rounded; iconColor = const Color(0xFF10B981);
+                        case 'ppt' || 'pptx':
+                          icono = Icons.slideshow_rounded; iconColor = const Color(0xFFF97316);
+                        case 'zip' || 'rar':
+                          icono = Icons.folder_zip_rounded; iconColor = const Color(0xFFF59E0B);
+                        case 'jpg' || 'jpeg' || 'png' || 'gif' || 'webp':
+                          icono = Icons.image_rounded; iconColor = const Color(0xFF8B5CF6);
+                        case 'mp4' || 'mov' || 'avi':
+                          icono = Icons.videocam_rounded; iconColor = const Color(0xFFEC4899);
+                        default:
+                          icono = Icons.insert_drive_file_rounded; iconColor = const Color(0xFF6366F1);
+                      }
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: InkWell(
+                          onTap: () async {
+                            if (url.isEmpty) return;
+                            // Añadimos ?download=nombre para que Supabase sirva el archivo
+                            // como descarga directa en lugar de intentar renderizarlo en el navegador
+                            final downloadUrl = url.contains('?')
+                                ? '$url&download=${Uri.encodeComponent(nombre)}'
+                                : '$url?download=${Uri.encodeComponent(nombre)}';
+                            final uri = Uri.parse(downloadUrl);
+                            if (await canLaunchUrl(uri)) {
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: const Color(0xFFE5E7EB)),
+                              boxShadow: [
+                                BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 8, offset: const Offset(0, 2)),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: iconColor.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(icono, color: iconColor, size: 20),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        nombre,
+                                        style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF111827)),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        ext.isNotEmpty ? ext.toUpperCase() : 'Archivo',
+                                        style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF), fontWeight: FontWeight.w500),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF6366F1),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.download_rounded, size: 14, color: Colors.white),
+                                      const SizedBox(width: 4),
+                                      Text('Abrir', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

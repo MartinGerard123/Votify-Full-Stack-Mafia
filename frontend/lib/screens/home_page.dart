@@ -721,7 +721,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                 crossAxisCount: 2,
                 crossAxisSpacing: 20,
                 mainAxisSpacing: 20,
-                mainAxisExtent: 268,
+                mainAxisExtent: 300,
               ),
               itemCount: filtrados.length,
               itemBuilder: (context, index) => _buildAnimatedGridItem(filtrados[index], index),
@@ -1210,7 +1210,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return Container(
       padding: const EdgeInsets.all(14),
       child: Column(
-        mainAxisSize: MainAxisSize.max,
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -1317,16 +1317,16 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           ],
 
           if (mostrarProyectos)
-            Expanded(
+            Flexible(
               child: Column(
-                mainAxisSize: MainAxisSize.max,
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
                   if (esTerminado)
-                    Expanded(child: _buildRankingPanel(evento))
+                    Flexible(child: _buildRankingPanel(evento))
                   else
-                    Expanded(child: _buildProyectosPanel(evento)),
+                    Flexible(child: _buildProyectosPanel(evento)),
                 ],
               ),
             )
@@ -1479,7 +1479,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         if (proyectos.isEmpty)
           Text('Nadie ha registrado un proyecto aún...', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF)))
         else
-          Expanded(
+          Flexible(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(children: proyectos.map((p) => _buildProyectoMiniCard(p, evento)).toList()),
@@ -1497,20 +1497,23 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return GestureDetector(
       onTap: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol)))),
       child: Container(
-        width: 110, margin: const EdgeInsets.only(right: 8), // Más estrecho
+        width: 110,
+        height: 80, // altura fija: 48px imagen + 6 padding top + ~14px texto + 6 padding bottom = 74, redondeamos a 80
+        margin: const EdgeInsets.only(right: 8),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE5E7EB))),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               imagenUrl != null && imagenUrl.isNotEmpty
                   ? Image.network(imagenUrl, height: 48, width: 110, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _projectImagePlaceholder())
                   : _projectImagePlaceholder(),
               Padding(
-                padding: const EdgeInsets.all(6.0),
+                padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 5.0),
                 child: Text(titulo, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-              )
+              ),
             ],
           ),
         ),

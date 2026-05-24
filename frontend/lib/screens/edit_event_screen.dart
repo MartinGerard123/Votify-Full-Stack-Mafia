@@ -11,6 +11,7 @@ import '../models/criterio_dto.dart';
 import '../models/criterio_fila_data.dart';
 import '../widgets/modal_asignar_usuario.dart';
 import '../services/categoria_service.dart';
+import '../services/session_manager.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/date_picker_helper.dart';
 
@@ -1370,6 +1371,16 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                 itemCount: participantes.length,
                 itemBuilder: (context, index) {
                   final p = participantes[index];
+                  final esPropio = p.idUsuario == SessionManager.idUsuario;
+                  final organizadores = participantes.where((item) => item.rol == 'ORGANIZADOR').length;
+                  final dropdownEnabled = !_esFinalizado;
+                  // DEBUG: ayuda a diagnosticar por qué el dropdown aparece deshabilitado
+                  print('DEBUG: participante=${p.nombreUsuario}, idUsuario=${p.idUsuario}, esPropio=$esPropio, _esFinalizado=${_esFinalizado}, dropdownEnabled=$dropdownEnabled');
+                  final puedeEliminar = !_esFinalizado && !(esPropio && p.rol == 'ORGANIZADOR' && organizadores < 2);
+                  final tooltipEliminar = esPropio && p.rol == 'ORGANIZADOR' && organizadores < 2 
+                    ? 'No puedes eliminarte si eres el único organizador'
+                    : 'Eliminar participante';
+                  
                   return Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(16),
@@ -1405,8 +1416,12 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                               DropdownMenuItem(value: 'PARTICIPANTE', child: Text('Participante')),
                               DropdownMenuItem(value: 'PUBLICO', child: Text('Público')),
                             ],
-                            onChanged: _esFinalizado ? null : (String? nuevoRol) async {
+                            onChanged: dropdownEnabled ? (String? nuevoRol) async {
                               if (nuevoRol != null && nuevoRol != p.rol) {
+                                if (esPropio && p.rol == 'ORGANIZADOR' && nuevoRol != 'ORGANIZADOR' && organizadores < 2) {
+                                  if (mounted) mostrarAlerta(context, 'Debe haber al menos otro organizador en la lista para cambiar tu rol.', esError: true);
+                                  return;
+                                }
                                 try {
                                   await _eventoService.actualizarRolParticipante(p.id, nuevoRol);
                                   if (mounted) {
@@ -1416,14 +1431,14 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
                                   if (mounted) mostrarAlerta(context, 'No se pudo actualizar el rol. Inténtalo de nuevo.', esError: true);
                                 }
                               }
-                            },
+                            } : null,
                           ),
                         ),
                         const SizedBox(width: 12),
                         IconButton(
-                          onPressed: _esFinalizado ? null : () => _confirmarEliminacionParticipante(context, p.id, p.nombreUsuario),
+                          onPressed: puedeEliminar ? () => _confirmarEliminacionParticipante(context, p.id, p.idUsuario, p.nombreUsuario, p.rol, organizadores) : null,
                           icon: const Icon(Icons.person_remove_rounded, color: Color(0xFFEF4444)),
-                          tooltip: 'Eliminar participante',
+                          tooltip: tooltipEliminar,
                           style: IconButton.styleFrom(backgroundColor: const Color(0xFFFEF2F2)),
                         ),
                       ],
@@ -1684,7 +1699,7 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
             child: Container(
               width: 500,
               decoration: BoxDecoration(color: Colors.white.withOpacity(0.9), borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white, width: 2)),
-              child: ModalAsignarUsuario(idEvento: widget.idEvento), // Se asume que este widget ya maneja su propio padding/constraints
+              child: ModalAsignarUsuario(idEvento: widget.idEvento),
             ),
           ),
         ),
@@ -1729,7 +1744,15 @@ class _EditEventScreenState extends State<EditEventScreen> with TickerProviderSt
     );
   }
 
-  void _confirmarEliminacionParticipante(BuildContext context, int idParticipante, String nombre) {
+  void _confirmarEliminacionParticipante(BuildContext context, int idParticipante, int idUsuarioParticipante, String nombre, String rolParticipante, int totalOrganizadores) {
+    final esPropio = idUsuarioParticipante == SessionManager.idUsuario;
+    final esUnicoOrganizador = esPropio && rolParticipante == 'ORGANIZADOR' && totalOrganizadores < 2;
+    
+    if (esUnicoOrganizador) {
+      mostrarAlerta(context, 'No puedes eliminarte a ti mismo si eres el único organizador del evento.', esError: true);
+      return;
+    }
+    
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(

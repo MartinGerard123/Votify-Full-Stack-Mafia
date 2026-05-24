@@ -39,12 +39,10 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   XFile? _imageFile;
   Uint8List? _imageBytes;
 
-  List<PlatformFile> _archivosSeleccionados = [];
+  // Nuevas variables para los archivos adjuntos
+  bool _subiendoArchivo = false;
+  final List<Map<String, String>> _archivosAdjuntos = [];
 
-  Future<File?> descargarArchivo(String url, String name) async{
-    final appStorage = await getApplicationDocumentsDirectory();
-    final file = File('${appStorage.path}/$name');
-  }
   @override
   void dispose() {
     _tituloController.dispose();
@@ -72,7 +70,6 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
     if (_imageFile == null || _imageBytes == null) return null;
     try {
       final ext = _imageFile!.name.split('.').last.toLowerCase();
-      // El bucket solo permite estos MIME types — especificarlo es obligatorio
       final mimeType = switch (ext) {
         'jpg' || 'jpeg' => 'image/jpeg',
         'png'           => 'image/png',
@@ -94,6 +91,161 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
     } catch (e) {
       debugPrint('Error al subir imagen: $e');
       return null;
+    }
+  }
+
+  // Devuelve el MIME type correcto según la extensión del archivo.
+  // Supabase rechaza application/octet-stream (error 415).
+  String _mimeTypeDesdeExtension(String fileName) {
+    final ext = fileName.split('.').last.toLowerCase();
+    return switch (ext) {
+      // Documentos
+      'pdf'                         => 'application/pdf',
+      'doc'                         => 'application/msword',
+      'docx'                        => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'xls'                         => 'application/vnd.ms-excel',
+      'xlsx'                        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'ppt'                         => 'application/vnd.ms-powerpoint',
+      'pptx'                        => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'txt'                         => 'text/plain',
+      'csv'                         => 'text/csv',
+      'md'                          => 'text/markdown',
+      // Imágenes
+      'jpg' || 'jpeg'               => 'image/jpeg',
+      'png'                         => 'image/png',
+      'gif'                         => 'image/gif',
+      'webp'                        => 'image/webp',
+      'svg'                         => 'image/svg+xml',
+      'bmp'                         => 'image/bmp',
+      'tiff'                        => 'image/tiff',
+      // Vídeo
+      'mp4'                         => 'video/mp4',
+      'mov'                         => 'video/quicktime',
+      'avi'                         => 'video/x-msvideo',
+      'mkv'                         => 'video/x-matroska',
+      'webm'                        => 'video/webm',
+      // Audio
+      'mp3'                         => 'audio/mpeg',
+      'wav'                         => 'audio/wav',
+      'ogg'                         => 'audio/ogg',
+      'aac'                         => 'audio/aac',
+      'flac'                        => 'audio/flac',
+      // Compresión
+      'zip'                         => 'application/zip',
+      'rar'                         => 'application/vnd.rar',
+      '7z'                          => 'application/x-7z-compressed',
+      'tar'                         => 'application/x-tar',
+      'gz'                          => 'application/gzip',
+      // Fallback
+      _                             => 'application/pdf',
+    };
+  }
+
+  static const int _maxArchivoBytes = 50 * 1024 * 1024; // 50 MB
+  static const int _maxArchivos = 10;
+
+  static const List<String> _extensionesPermitidas = [
+    // Imágenes
+    'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'tiff',
+    // Vídeo
+    'mp4', 'mov', 'avi', 'mkv', 'webm',
+    // Audio
+    'mp3', 'wav', 'ogg', 'aac', 'flac',
+    // Compresión
+    'zip', 'rar', '7z', 'tar', 'gz',
+    // Documentos PDF y texto
+    'pdf', 'txt', 'csv', 'md',
+    // Office
+    'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+  ];
+
+  Future<void> _pickAndUploadArchivos() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        allowMultiple: true,
+        withData: true,
+        type: FileType.custom,
+        allowedExtensions: _extensionesPermitidas,
+      );
+
+      if (result != null) {
+        // Validar límite total de archivos
+        final slots = _maxArchivos - _archivosAdjuntos.length;
+        if (slots <= 0) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Has alcanzado el límite de 10 archivos adjuntos.'),
+                backgroundColor: Color(0xFFEF4444),
+              ),
+            );
+          }
+          return;
+        }
+        final filesToProcess = result.files.take(slots).toList();
+        if (result.files.length > slots && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Solo se subirán $slots archivo${slots != 1 ? 's' : ''} para no superar el límite de 10.'),
+              backgroundColor: const Color(0xFFF59E0B),
+            ),
+          );
+        }
+
+        setState(() => _subiendoArchivo = true);
+
+        for (var file in filesToProcess) {
+          if (file.bytes == null) continue;
+
+          // Validar tamaño
+          if (file.bytes!.lengthInBytes > _maxArchivoBytes) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('"${file.name}" supera el límite de 50 MB y no se ha subido.'),
+                  backgroundColor: const Color(0xFFEF4444),
+                ),
+              );
+            }
+            continue;
+          }
+
+          final safeName = file.name.replaceAll(RegExp(r'[^a-zA-Z0-9.\-]'), '_');
+          final fileName = 'doc_${DateTime.now().millisecondsSinceEpoch}_$safeName';
+          final mimeType = _mimeTypeDesdeExtension(file.name);
+
+          await Supabase.instance.client.storage
+              .from('proyectos')
+              .uploadBinary(
+                fileName,
+                file.bytes!,
+                fileOptions: FileOptions(contentType: mimeType),
+              );
+
+          final url = Supabase.instance.client.storage
+              .from('proyectos')
+              .getPublicUrl(fileName);
+
+          setState(() {
+            _archivosAdjuntos.add({
+              'nombre': file.name,
+              'url': url,
+            });
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error al subir archivo adjunto: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al subir el archivo adjunto: $e'),
+            backgroundColor: const Color(0xFFEF4444),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _subiendoArchivo = false);
     }
   }
 
@@ -119,6 +271,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
         'descripcion': _descripcionController.text.trim(),
         'idEvento': widget.idEvento,
         if (imagenUrl != null) 'imagenUrl': imagenUrl,
+        // Agregamos la lista de archivos adjuntos al JSON
+        'archivos': _archivosAdjuntos, 
       };
 
       final response = await http.post(
@@ -170,8 +324,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Error al registrar el proyecto'),
+            SnackBar(
+              content: Text('Error ${response.statusCode}: ${response.body}'),  // <-- muestra la respuesta del servidor
               backgroundColor: Color(0xFFEF4444),
             ),
           );
@@ -180,8 +334,8 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error al registrar el proyecto'),
+          SnackBar(
+            content: Text('Error: $e'),  // <-- muestra el error real
             backgroundColor: Color(0xFFEF4444),
           ),
         );
@@ -283,7 +437,6 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
     );
   }
 
-  // ─── Overlay de éxito animado ────────────────────────────────────────────────
   Widget _buildSuccessOverlay() {
     return Positioned.fill(
       child: BackdropFilter(
@@ -556,7 +709,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Añadir imagen',
+              Text('Añadir imagen principal',
                   style: GoogleFonts.inter(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -604,7 +757,96 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
             hint: 'Describe brevemente tu proyecto...',
             maxLines: 4,
           ),
+          
+          // --- NUEVA SECCIÓN DE ARCHIVOS ADJUNTOS ---
+          const SizedBox(height: 18),
+          _formLabel('Archivos adjuntos', Icons.attach_file_rounded),
+          const SizedBox(height: 8),
+          _buildArchivosList(),
+          if (_archivosAdjuntos.isNotEmpty) const SizedBox(height: 8),
+          _buildBotonSubirArchivo(),
         ],
+      ),
+    );
+  }
+
+  // --- WIDGET: Mostrar la lista de archivos ---
+  Widget _buildArchivosList() {
+    if (_archivosAdjuntos.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: _archivosAdjuntos.map((archivo) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8F9FF),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE8EBF5)),
+          ),
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+            dense: true,
+            leading: const Icon(Icons.insert_drive_file_rounded, color: Color(0xFF8B5CF6), size: 20),
+            title: Text(
+              archivo['nombre']!, 
+              style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: const Color(0xFF374151)), 
+              maxLines: 1, 
+              overflow: TextOverflow.ellipsis
+            ),
+            trailing: IconButton(
+              icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFFEF4444)),
+              onPressed: () {
+                setState(() {
+                  _archivosAdjuntos.remove(archivo);
+                });
+              },
+            ),
+            onTap: () async {
+              final rawUrl = archivo['url']!;
+              final nombre = archivo['nombre']!;
+              final downloadUrl = rawUrl.contains('?')
+                  ? '$rawUrl&download=${Uri.encodeComponent(nombre)}'
+                  : '$rawUrl?download=${Uri.encodeComponent(nombre)}';
+              final uri = Uri.parse(downloadUrl);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // --- WIDGET: Botón para subir nuevos archivos ---
+  Widget _buildBotonSubirArchivo() {
+    return InkWell(
+      onTap: _subiendoArchivo ? null : _pickAndUploadArchivos,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE8EBF5)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_subiendoArchivo)
+              const SizedBox(
+                width: 16, height: 16, 
+                child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF6366F1))
+              )
+            else
+              const Icon(Icons.upload_file_rounded, color: Color(0xFF6366F1), size: 18),
+            const SizedBox(width: 8),
+            Text(
+              _subiendoArchivo ? 'Subiendo archivo...' : 'Añadir documentos', 
+              style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF6366F1))
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -697,7 +939,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
     return SizedBox(
       height: 52,
       child: ElevatedButton(
-        onPressed: _enviando ? null : _registrarProyecto,
+        onPressed: _enviando || _subiendoArchivo ? null : _registrarProyecto,
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF6366F1),
           disabledBackgroundColor: const Color(0xFF6366F1),
