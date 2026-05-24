@@ -825,7 +825,7 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
         if (p['id'] is int) parsedId = p['id'];
         else if (p['id'] != null) parsedId = int.tryParse(p['id'].toString()) ?? 0;
         Navigator.push(context, MaterialPageRoute(
-          builder: (_) => PanelEvaluacionScreen(idProyecto: parsedId, idEvento: widget.idEvento, idVotacion: _votacionSeleccionada!.id, tituloProyecto: p['titulo'] ?? 'Sin título', descripcionProyecto: p['descripcion'] ?? '', imagenUrl: p['imagenUrl'] as String?),
+          builder: (_) => PanelEvaluacionScreen(idProyecto: parsedId, idEvento: widget.idEvento, idVotacion: _votacionSeleccionada!.id, tituloProyecto: p['titulo'] ?? 'Sin título', descripcionProyecto: p['descripcion'] ?? '', imagenUrl: p['imagenUrl'] as String?, archivos: (p['archivos'] is List) ? p['archivos'] : []),
         )).then((_) { _cargarProyectosVotados(); _cargarVotaciones(); });
       },
       borderRadius: BorderRadius.circular(16),

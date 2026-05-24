@@ -9,6 +9,7 @@ import '../services/criterio_service.dart';
 import '../models/voto_bulk_dto.dart';
 import '../models/votacion_criterio_dto.dart';
 import '../widgets/app_dialog.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class PanelEvaluacionScreen extends StatefulWidget {
   final int idProyecto;
@@ -17,6 +18,7 @@ class PanelEvaluacionScreen extends StatefulWidget {
   final int idVotacion;
   final String descripcionProyecto;
   final String? imagenUrl;
+  final List<dynamic> archivos;
 
   const PanelEvaluacionScreen({
     super.key,
@@ -26,6 +28,7 @@ class PanelEvaluacionScreen extends StatefulWidget {
     required this.tituloProyecto,
     required this.descripcionProyecto,
     this.imagenUrl,
+    this.archivos = const [],
   });
 
   @override
@@ -330,8 +333,10 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
                               child: Container(
                                 decoration: _glassCard,
                                 clipBehavior: Clip.antiAlias,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min, // No se estira al infinito
+                                child: SingleChildScrollView(
+                                  physics: const BouncingScrollPhysics(),
+                                  child: Column(
+                                  mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     AspectRatio(
@@ -368,17 +373,94 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
                                             ],
                                           ),
                                           const SizedBox(height: 12),
-                                          Container(
-                                            constraints: const BoxConstraints(maxHeight: 280),
-                                            child: SingleChildScrollView(
-                                              physics: const BouncingScrollPhysics(),
-                                              child: Text(widget.descripcionProyecto, style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF334155), height: 1.6)),
+                                          Text(widget.descripcionProyecto, style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF334155), height: 1.6)),
+                                          // ─── ARCHIVOS ADJUNTOS ────────────────────────────
+                                          if (widget.archivos.isNotEmpty) ...[
+                                            const SizedBox(height: 24),
+                                            Row(
+                                              children: [
+                                                const Icon(Icons.attach_file_rounded, size: 16, color: Color(0xFF64748B)),
+                                                const SizedBox(width: 8),
+                                                Text('Archivos adjuntos', style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF64748B))),
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                  decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(100)),
+                                                  child: Text('${widget.archivos.length}', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: const Color(0xFF6366F1))),
+                                                ),
+                                              ],
                                             ),
-                                          ),
+                                            const SizedBox(height: 10),
+                                            ...widget.archivos.map((archivo) {
+                                              final String nombre = archivo['nombre'] ?? 'Archivo';
+                                              final String url = archivo['url'] ?? '';
+                                              final String ext = nombre.contains('.') ? nombre.split('.').last.toLowerCase() : '';
+
+                                              IconData icono;
+                                              Color iconColor;
+                                              switch (ext) {
+                                                case 'pdf': icono = Icons.picture_as_pdf_rounded; iconColor = const Color(0xFFEF4444);
+                                                case 'doc' || 'docx': icono = Icons.description_rounded; iconColor = const Color(0xFF3B82F6);
+                                                case 'xls' || 'xlsx': icono = Icons.table_chart_rounded; iconColor = const Color(0xFF10B981);
+                                                case 'ppt' || 'pptx': icono = Icons.slideshow_rounded; iconColor = const Color(0xFFF97316);
+                                                case 'zip' || 'rar' || '7z' || 'tar' || 'gz': icono = Icons.folder_zip_rounded; iconColor = const Color(0xFFF59E0B);
+                                                case 'jpg' || 'jpeg' || 'png' || 'gif' || 'webp': icono = Icons.image_rounded; iconColor = const Color(0xFF8B5CF6);
+                                                case 'mp4' || 'mov' || 'avi' || 'mkv' || 'webm': icono = Icons.videocam_rounded; iconColor = const Color(0xFFEC4899);
+                                                case 'mp3' || 'wav' || 'ogg' || 'aac' || 'flac': icono = Icons.audiotrack_rounded; iconColor = const Color(0xFF06B6D4);
+                                                default: icono = Icons.insert_drive_file_rounded; iconColor = const Color(0xFF6366F1);
+                                              }
+
+                                              return Padding(
+                                                padding: const EdgeInsets.only(bottom: 8),
+                                                child: InkWell(
+                                                  onTap: () async {
+                                                    if (url.isEmpty) return;
+                                                    final downloadUrl = url.contains('?')
+                                                        ? '$url&download=${Uri.encodeComponent(nombre)}'
+                                                        : '$url?download=${Uri.encodeComponent(nombre)}';
+                                                    final uri = Uri.parse(downloadUrl);
+                                                    if (await canLaunchUrl(uri)) {
+                                                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                                    }
+                                                  },
+                                                  borderRadius: BorderRadius.circular(12),
+                                                  child: Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(0xFFF8FAFC),
+                                                      borderRadius: BorderRadius.circular(12),
+                                                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                                                    ),
+                                                    child: Row(
+                                                      children: [
+                                                        Container(
+                                                          padding: const EdgeInsets.all(7),
+                                                          decoration: BoxDecoration(color: iconColor.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                                                          child: Icon(icono, color: iconColor, size: 16),
+                                                        ),
+                                                        const SizedBox(width: 10),
+                                                        Expanded(
+                                                          child: Text(
+                                                            nombre,
+                                                            style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: const Color(0xFF334155)),
+                                                            maxLines: 1,
+                                                            overflow: TextOverflow.ellipsis,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 8),
+                                                        const Icon(Icons.download_rounded, size: 16, color: Color(0xFF94A3B8)),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            }),
+                                          ],
                                         ],
                                       ),
                                     ),
                                   ],
+                                ),
                                 ),
                               ),
                             ),
