@@ -14,7 +14,6 @@ import com.votify.backend.models.TipoMecanica;
 import com.votify.backend.models.Usuario;
 import com.votify.backend.models.Votacion;
 import com.votify.backend.models.Voto;
-import com.votify.backend.models.dto.NotaCriterioDTO;
 import com.votify.backend.models.dto.RankingDTO;
 import com.votify.backend.models.dto.VotoBulkDTO;
 import com.votify.backend.models.dto.VotoMulticriterioRequestDTO;
@@ -25,13 +24,12 @@ import com.votify.backend.repositories.ProyectoRepository;
 import com.votify.backend.repositories.UsuarioRepository;
 import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
-import com.votify.backend.repositories.VotoCriterioDetalleRepository;
 import com.votify.backend.repositories.VotoRepository;
 import com.votify.backend.strategies.EstrategiaValidacionVoto;
 import com.votify.backend.strategies.ValidacionEstandar;
 import com.votify.backend.strategies.ValidacionMulticriterio;
-import com.votify.backend.strategies.ValidacionReparto;
 import com.votify.backend.strategies.ValidacionRanking;
+import com.votify.backend.strategies.ValidacionReparto;
 import com.votify.backend.template.ProcesadorDesdeVotoMulticriterioRequestDTO;
 
 @Service

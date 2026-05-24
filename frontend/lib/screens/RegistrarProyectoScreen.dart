@@ -44,9 +44,6 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
   Future<File?> descargarArchivo(String url, String name) async{
     final appStorage = await getApplicationDocumentsDirectory();
     final file = File('${appStorage.path}/$name');
-
-  
-
   }
   @override
   void dispose() {
