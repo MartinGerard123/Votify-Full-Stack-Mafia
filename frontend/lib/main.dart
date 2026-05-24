@@ -139,6 +139,7 @@ class MyApp extends StatelessWidget {
           backgroundColor: const Color(0xFF1F2937),
         ),
       ),
+      locale: const Locale('es', 'ES'),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
