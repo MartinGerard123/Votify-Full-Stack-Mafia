@@ -1,5 +1,6 @@
 package com.votify.backend.models;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ public class Proyecto {
     @Column(name = "id_evento")
     private Long idEvento;
 
+    @JsonProperty("imagenUrl")
     @Column(name = "url_archivo")
     private String urlArchivo;
 

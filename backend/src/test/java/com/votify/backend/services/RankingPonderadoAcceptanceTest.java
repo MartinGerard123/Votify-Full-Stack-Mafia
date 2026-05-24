@@ -14,6 +14,8 @@ import com.votify.backend.repositories.ProyectoRepository;
 import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.repositories.VotoRepository;
+import com.votify.backend.strategies.RankingBasicoStrategy;
+import com.votify.backend.strategies.RankingMulticriterioStrategy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -41,8 +43,16 @@ public class RankingPonderadoAcceptanceTest {
     @Mock
     private ProyectoRepository proyectoRepository;
 
-    @InjectMocks
     private RankingPonderadoService rankingPonderadoService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        RankingMulticriterioStrategy rankingMulticriterio = new RankingMulticriterioStrategy(
+            criterioRepository, detalleMulticriterioRepo, proyectoRepository
+        );
+        RankingBasicoStrategy rankingBasico = new RankingBasicoStrategy(votoRepository);
+        rankingPonderadoService = new RankingPonderadoService(votacionRepository, rankingBasico, rankingMulticriterio);
+    }
 
     @Test
     void dadoVotacionMulticriterio_cuandoCalcularRanking_entoncesOrdenaPorNotaPonderada() {
@@ -102,7 +112,7 @@ public class RankingPonderadoAcceptanceTest {
         when(detalleMulticriterioRepo.promedioNotaPorProyectoYCriterio(idProyectoB, idVotacion, 102L)).thenReturn(9.0);
 
         // ACT (Ejecución)
-        List<RankingPonderadoDTO> ranking = rankingPonderadoService.calcularRankingPonderado(idVotacion);
+        List<RankingPonderadoDTO> ranking = rankingPonderadoService.calcularRankingPonderado(idVotacion, null);
 
         // ASSERT (Verificación)
         assertNotNull(ranking);

@@ -2,15 +2,27 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/voto_dto.dart';
 import '../models/voto_bulk_dto.dart';
+import 'session_manager.dart';
 
 class VotoService {
   static const String baseUrl = 'http://localhost:8080/api';
 
+  Map<String, String> _getAuthHeaders() {
+    final token = SessionManager.token;
+    if (token == null) {
+      throw Exception('No se encontró token de autenticación. Inicie sesión de nuevo.');
+    }
+    return {
+      'Content-Type': 'application/json; charset=UTF-8',
+      'Authorization': 'Bearer $token',
+    };
+  }
+
   Future<List<dynamic>> obtenerSesionesVotacion(int idEvento) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/votaciones/evento/$idEvento'));
+      final response = await http.get(Uri.parse('$baseUrl/votaciones/evento/$idEvento'), headers: _getAuthHeaders());
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         throw Exception('Error al cargar sesiones: ${response.statusCode}');
       }
@@ -21,7 +33,7 @@ class VotoService {
 
   Future<double> obtenerPuntosGastados(int idVotacion, int idUsuario) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/votaciones/$idVotacion/puntos-gastados/usuario/$idUsuario'));
+      final response = await http.get(Uri.parse('$baseUrl/votaciones/$idVotacion/puntos-gastados/usuario/$idUsuario'), headers: _getAuthHeaders());
       if (response.statusCode == 200) {
         return double.tryParse(response.body) ?? 0.0;
       }
@@ -35,7 +47,7 @@ class VotoService {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/votos'),
-        headers: {'Content-Type': 'application/json'},
+        headers: _getAuthHeaders(),
         body: jsonEncode(voto.toJson()),
       );
 
@@ -54,7 +66,7 @@ class VotoService {
 
       final response = await http.post(
         Uri.parse('$baseUrl/votos/bulk'),
-        headers: {'Content-Type': 'application/json'},
+        headers: _getAuthHeaders(),
         body: bodyJson,
       );
 
@@ -78,7 +90,7 @@ class VotoService {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/votos/multicriterio'),
-        headers: {'Content-Type': 'application/json'},
+        headers: _getAuthHeaders(),
         body: jsonEncode({
           'idUsuario': idUsuario,
           'idVotacion': idVotacion,

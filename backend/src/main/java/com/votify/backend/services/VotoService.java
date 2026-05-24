@@ -1,23 +1,23 @@
 package com.votify.backend.services;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.votify.backend.factories.VotoFactory;
 import com.votify.backend.models.DetalleVoto;
-import com.votify.backend.models.DetalleVotoMulticriterio;
 import com.votify.backend.models.Proyecto;
+import com.votify.backend.models.TipoMecanica;
 import com.votify.backend.models.Usuario;
 import com.votify.backend.models.Votacion;
 import com.votify.backend.models.Voto;
 import com.votify.backend.models.dto.NotaCriterioDTO;
 import com.votify.backend.models.dto.RankingDTO;
 import com.votify.backend.models.dto.VotoBulkDTO;
-import com.votify.backend.models.dto.VotoMulticriterioDTO;
 import com.votify.backend.models.dto.VotoMulticriterioRequestDTO;
-import com.votify.backend.models.dto.VotoSimpleDTO;
 import com.votify.backend.repositories.CriterioRepository;
 import com.votify.backend.repositories.DetalleVotoMulticriterioRepository;
 import com.votify.backend.repositories.DetalleVotoRepository;
@@ -27,6 +27,12 @@ import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.repositories.VotoCriterioDetalleRepository;
 import com.votify.backend.repositories.VotoRepository;
+import com.votify.backend.strategies.EstrategiaValidacionVoto;
+import com.votify.backend.strategies.ValidacionEstandar;
+import com.votify.backend.strategies.ValidacionMulticriterio;
+import com.votify.backend.strategies.ValidacionReparto;
+import com.votify.backend.strategies.ValidacionRanking;
+import com.votify.backend.template.ProcesadorDesdeVotoMulticriterioRequestDTO;
 
 @Service
 public class VotoService {
@@ -40,7 +46,9 @@ public class VotoService {
     private final ProyectoRepository proyectoRepository;
     private final CriterioRepository criterioRepository;
     private final VotacionCriterioRepository votacionCriterioRepository;
-    private final VotoCriterioDetalleRepository votoCriterioDetalleRepository;
+
+    // Strategy Pattern: mapa de estrategias de validación por tipo de mecánica
+    private final Map<TipoMecanica, EstrategiaValidacionVoto> estrategiasValidacion;
 
     public VotoService(VotoRepository votoRepository,
                        DetalleVotoRepository detalleVotoRepository,
@@ -51,7 +59,10 @@ public class VotoService {
                        ProyectoRepository proyectoRepository,
                        CriterioRepository criterioRepository,
                        VotacionCriterioRepository votacionCriterioRepository,
-                       VotoCriterioDetalleRepository votoCriterioDetalleRepository) {
+                       ValidacionEstandar validacionEstandar,
+                       ValidacionReparto validacionReparto,
+                       ValidacionRanking validacionRanking,
+                       ValidacionMulticriterio validacionMulticriterio) {
         this.votoRepository = votoRepository;
         this.detalleVotoRepository = detalleVotoRepository;
         this.detalleVotoMulticriterioRepository = detalleVotoMulticriterioRepository;
@@ -61,7 +72,25 @@ public class VotoService {
         this.proyectoRepository = proyectoRepository;
         this.criterioRepository = criterioRepository;
         this.votacionCriterioRepository = votacionCriterioRepository;
-        this.votoCriterioDetalleRepository = votoCriterioDetalleRepository;
+
+        this.estrategiasValidacion = new EnumMap<>(TipoMecanica.class);
+        this.estrategiasValidacion.put(TipoMecanica.ESTANDAR,      validacionEstandar);
+        this.estrategiasValidacion.put(TipoMecanica.REPARTO,        validacionReparto);
+        this.estrategiasValidacion.put(TipoMecanica.RANKING,        validacionRanking);
+        this.estrategiasValidacion.put(TipoMecanica.MULTICRITERIO,  validacionMulticriterio);
+    }
+
+    private void validarVotacionActiva(Votacion votacion) {
+        String estadoReal = votacion.calcularEstadoReal();
+        if ("CERRADA".equals(estadoReal) || "FINALIZADA".equals(estadoReal)) {
+            throw new RuntimeException("La votación está cerrada");
+        }
+        if ("PAUSADA".equals(estadoReal)) {
+            throw new RuntimeException("La votación está congelada/pausada");
+        }
+        if ("PROGRAMADA".equals(estadoReal) || "CREADA".equals(estadoReal)) {
+            throw new RuntimeException("La votación aún no ha comenzado");
+        }
     }
 
     private void validarAutovoto(Long idUsuario, Long idProyecto, Votacion votacion) {
@@ -76,72 +105,13 @@ public class VotoService {
         }
     }
 
-    // UT-3: Guardar voto multicriterio con notas por criterio
-    @Transactional
-    public void guardarVotoMulticriterio(VotoMulticriterioDTO dto) {
-        Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
-            .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
-
-        validarAutovoto(dto.getIdUsuario(), dto.getIdProyecto(), votacion);
-
-        if (votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(
-                dto.getIdUsuario(), dto.getIdProyecto(), dto.getIdVotacion()).isPresent()) {
-            throw new RuntimeException("Ya has evaluado este proyecto en esta votación");
-        }
-
-        double puntuacionTotal = dto.getNotas().stream()
-            .mapToDouble(n -> n.getNota())
-            .average()
-            .orElse(0.0);
-
-        Voto voto = votoFactory.fabricarVoto(
-            dto.getIdUsuario(), dto.getIdVotacion(),
-            dto.getIdProyecto(), puntuacionTotal, dto.getComentario()
-        );
-        Voto votoGuardado = votoRepository.save(voto);
-
-        for (VotoMulticriterioDTO.NotaCriterioDTO notaDto : dto.getNotas()) {
-            DetalleVotoMulticriterio detalle = new DetalleVotoMulticriterio(
-                votoGuardado.getId(),
-                notaDto.getIdCriterio(),
-                notaDto.getNota()
-            );
-            detalleVotoMulticriterioRepository.save(detalle);
-        }
-    }
-
-    //  Alias para compatibilidad con VotoController del compañero
+    // Template Method Pattern: delega el procesamiento al procesador concreto según el DTO
     @Transactional
     public void emitirVotoMulticriterio(VotoMulticriterioRequestDTO dto) {
-        Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
-            .orElseThrow(() -> new RuntimeException("Votación no encontrada"));
-
-        validarAutovoto(dto.getIdUsuario(), dto.getIdProyecto(), votacion);
-
-        if (votoRepository.findByIdUsuarioAndIdProyectoAndIdVotacion(
-                dto.getIdUsuario(), dto.getIdProyecto(), dto.getIdVotacion()).isPresent()) {
-            throw new RuntimeException("Ya has evaluado este proyecto en esta votación");
-        }
-
-        double puntuacionTotal = dto.getNotas().stream()
-            .mapToDouble(n -> n.getNota())
-            .average()
-            .orElse(0.0);
-
-        Voto voto = votoFactory.fabricarVoto(
-            dto.getIdUsuario(), dto.getIdVotacion(),
-            dto.getIdProyecto(), puntuacionTotal, dto.getComentario()
-        );
-        Voto votoGuardado = votoRepository.save(voto);
-
-        for (NotaCriterioDTO notaDto : dto.getNotas()) {
-            DetalleVotoMulticriterio detalle = new DetalleVotoMulticriterio(
-                votoGuardado.getId(),
-                notaDto.getIdCriterio(),
-                notaDto.getNota()
-            );
-            detalleVotoMulticriterioRepository.save(detalle);
-        }
+        new ProcesadorDesdeVotoMulticriterioRequestDTO(
+            dto, votoRepository, detalleVotoMulticriterioRepository,
+            votoFactory, votacionRepository, proyectoRepository
+        ).procesar();
     }
 
     @Transactional
@@ -153,7 +123,20 @@ public class VotoService {
         Votacion votacion = votacionRepository.findById(idVotacion)
             .orElseThrow(() -> new RuntimeException("Error: La votación no existe"));
 
+        validarVotacionActiva(votacion);
         validarAutovoto(idUsuario, idProyecto, votacion);
+
+        // AÑADIMOS VALIDACIÓN DE SEGURIDAD PARA MECÁNICA RANKING
+        if (votacion.getTipoMecanica() == TipoMecanica.RANKING) {
+            List<Double> permitidos = List.of(10.0, 5.0, 3.0);
+            if (!permitidos.contains(puntuacion)) {
+                throw new RuntimeException("Puntuación no válida para Ranking. Solo se permite 10, 5 o 3.");
+            }
+            List<Double> usadas = votoRepository.obtenerPuntuacionesEmitidasPorUsuarioYVotacion(idUsuario, idVotacion);
+            if (usadas.contains(puntuacion)) {
+                throw new RuntimeException("Ya has asignado esta posición a otro proyecto en esta categoría.");
+            }
+        }
 
         Usuario usuario = usuarioRepository.findById(idUsuario)
             .orElseThrow(() -> new RuntimeException("Error: El usuario no existe"));
@@ -177,13 +160,18 @@ public class VotoService {
         Votacion votacion = votacionRepository.findById(dto.getIdVotacion())
                 .orElseThrow(() -> new RuntimeException("La sesión de votación no existe"));
 
-        for (VotoSimpleDTO vDto : dto.getVotos()) {
+        validarVotacionActiva(votacion);
+
+        for (var vDto : dto.getVotos()) {
             validarAutovoto(dto.getIdUsuario(), vDto.getIdProyecto(), votacion);
         }
 
-        validarReglasDeNegocio(dto, votacion);
+        // Strategy Pattern: selecciona la estrategia según el tipo de mecánica
+        EstrategiaValidacionVoto estrategia = estrategiasValidacion
+                .getOrDefault(votacion.getTipoMecanica(), estrategiasValidacion.get(TipoMecanica.ESTANDAR));
+        estrategia.validar(dto, votacion);
 
-        for (VotoSimpleDTO vDto : dto.getVotos()) {
+        for (var vDto : dto.getVotos()) {
             Voto nuevoVoto = votoFactory.fabricarVoto(
                 dto.getIdUsuario(),
                 votacion.getId(),
@@ -197,49 +185,6 @@ public class VotoService {
             detalle.setIdVoto(votoGuardado.getId());
             detalle.setValorNumerico(vDto.getPuntuacion());
             detalleVotoRepository.save(detalle);
-        }
-    }
-
-    private void validarReglasDeNegocio(VotoBulkDTO dto, Votacion votacion) {
-        switch (votacion.getTipoMecanica()) {
-            case REPARTO:
-                double sumaEnEstaPeticion = dto.getVotos().stream()
-                        .mapToDouble(VotoSimpleDTO::getPuntuacion)
-                        .sum();
-
-                double puntosYaGastados = votoRepository.sumarPuntosRepartoPorUsuarioYVotacion(dto.getIdUsuario(), votacion.getId());
-
-                if ((sumaEnEstaPeticion + puntosYaGastados) > votacion.getPuntosMaximos()) {
-                    throw new RuntimeException("Has superado el límite de puntos. Máximo: "
-                        + votacion.getPuntosMaximos() + ", Intentas asignar: " + sumaEnEstaPeticion + " y ya habías gastado: " + puntosYaGastados);
-                }
-                break;
-
-            case RANKING:
-                long puntuacionesDistintas = dto.getVotos().stream()
-                        .map(VotoSimpleDTO::getPuntuacion)
-                        .distinct()
-                        .count();
-
-                if (puntuacionesDistintas != dto.getVotos().size()) {
-                    throw new RuntimeException("No puedes asignar la misma posición a dos proyectos.");
-                }
-
-                List<Double> permitidos = List.of(10.0, 5.0, 3.0);
-                for (VotoSimpleDTO v : dto.getVotos()) {
-                    if (!permitidos.contains(v.getPuntuacion())) {
-                        throw new RuntimeException("Puntuación no válida para Ranking. Solo se permite 10, 5 o 3.");
-                    }
-                }
-                break;
-
-            default:
-                for (VotoSimpleDTO v : dto.getVotos()) {
-                    if (v.getPuntuacion() < 1 || v.getPuntuacion() > 10) {
-                        throw new RuntimeException("La puntuación debe estar entre 1 y 10");
-                    }
-                }
-                break;
         }
     }
 

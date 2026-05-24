@@ -7,7 +7,7 @@ import jakarta.persistence.*;
 @Table(name = "categoria")
 public class Categoria {
 
-    @Id
+    @Id 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_categoria")
     private Long id;

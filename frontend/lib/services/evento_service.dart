@@ -55,7 +55,7 @@ class EventoService {
     final response = await http.delete(url, headers: headers);
 
     if (response.statusCode != 204 && response.statusCode != 200) {
-      throw Exception('Error al eliminar el evento: ${response.statusCode}');
+      throw Exception('Error al eliminar el evento: ${response.statusCode} - ${response.body}');
     }
   }
 
@@ -74,10 +74,17 @@ class EventoService {
       'fechaInicioVotacion': fechaInicio?.toIso8601String(),
       'fechaFinVotacion': fechaFin?.toIso8601String(),
     }));
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      return EventoDTO.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+    
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.body.isEmpty) return null;
+      try {
+        return EventoDTO.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+      } catch (e) {
+        print('Aviso: respuesta de creación de evento no es JSON válido o está vacía: $e');
+        return null;
+      }
     }
-    throw Exception('Error al crear evento');
+    throw Exception('Error al crear evento (${response.statusCode}): ${response.body}');
   }
 
   Future<void> editarEvento(int id, String nombre, String descripcion, String? estado, DateTime? fechaInicio, DateTime? fechaFin) async {
@@ -89,30 +96,31 @@ class EventoService {
       'fechaInicioVotacion': fechaInicio?.toIso8601String(),
       'fechaFinVotacion': fechaFin?.toIso8601String(),
     }));
-    if (response.statusCode != 200) throw Exception('Error al editar evento');
+    if (response.statusCode >= 400) throw Exception('Error al editar evento (${response.statusCode})');
   }
 
   Future<List<ParticipanteDTO>> obtenerParticipantes(int idEvento) async {
     final url = Uri.parse('$_baseUrl/eventos/$idEvento/participantes');
     final response = await http.get(url, headers: _getAuthHeaders());
-    if (response.statusCode == 200) {
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.body.isEmpty) return [];
       final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
       return data.map((json) => ParticipanteDTO.fromJson(json)).toList();
     }
-    throw Exception('Error al obtener participantes');
+    throw Exception('Error al obtener participantes (${response.statusCode})');
   }
 
   Future<void> actualizarRolParticipante(int idParticipante, String nuevoRol) async {
     // El backend espera el rol por query parameter (?nuevoRol=ROL) y la ruta bajo /eventos/participantes/
     final url = Uri.parse('$_baseUrl/eventos/participantes/$idParticipante?nuevoRol=${nuevoRol.toUpperCase()}');
     final response = await http.put(url, headers: _getAuthHeaders());
-    if (response.statusCode != 200) throw Exception('Error al actualizar rol');
+    if (response.statusCode >= 400) throw Exception('Error al actualizar rol (${response.statusCode})');
   }
 
   Future<void> eliminarParticipante(int idParticipante) async {
     final url = Uri.parse('$_baseUrl/eventos/participantes/$idParticipante');
     final response = await http.delete(url, headers: _getAuthHeaders());
-    if (response.statusCode != 200 && response.statusCode != 204) throw Exception('Error al eliminar participante');
+    if (response.statusCode >= 400) throw Exception('Error al eliminar participante (${response.statusCode})');
   }
 
   Future<void> asignarParticipante(int idEvento, String email, String rol) async {
@@ -120,11 +128,10 @@ class EventoService {
     final url = Uri.parse('$_baseUrl/eventos/$idEvento/participantes');
     final response = await http.post(url, headers: _getAuthHeaders(), body: jsonEncode({
       'email': email,
-      'rol': rol.toUpperCase(), 
+      'rol': rol.toUpperCase(),
     }));
-    if (response.statusCode != 200 && response.statusCode != 201) throw Exception('Error al asignar participante');
+    if (response.statusCode >= 400) throw Exception('Error al asignar participante (${response.statusCode}): ${response.body}');
   }
-
   Future<void> unirseEvento(int idEvento) async {
     final idUsuario = SessionManager.idUsuario;
     if (idUsuario == null) throw Exception('Usuario no autenticado');

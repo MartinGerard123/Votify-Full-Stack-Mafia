@@ -15,7 +15,6 @@ import com.votify.backend.repositories.ProyectoRepository;
 import com.votify.backend.repositories.UsuarioRepository;
 import com.votify.backend.repositories.VotacionCriterioRepository;
 import com.votify.backend.repositories.VotacionRepository;
-import com.votify.backend.repositories.VotoCriterioDetalleRepository;
 import com.votify.backend.repositories.VotoRepository;
 import com.votify.backend.repositories.CriterioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,9 +53,6 @@ public class AutovotoAcceptanceTest {
     @Mock
     private VotacionCriterioRepository votacionCriterioRepository;
 
-    @Mock
-    private VotoCriterioDetalleRepository votoCriterioDetalleRepository;
-
     private VotoFactory votoFactory;
 
     private VotoService votoService;
@@ -74,7 +70,10 @@ public class AutovotoAcceptanceTest {
             proyectoRepository,
             criterioRepository,
             votacionCriterioRepository,
-            votoCriterioDetalleRepository
+            new com.votify.backend.strategies.ValidacionEstandar(),
+            new com.votify.backend.strategies.ValidacionReparto(votoRepository),
+            new com.votify.backend.strategies.ValidacionRanking(votoRepository),
+            new com.votify.backend.strategies.ValidacionMulticriterio()
         );
     }
 
@@ -88,6 +87,8 @@ public class AutovotoAcceptanceTest {
         Votacion votacion = new Votacion();
         votacion.setId(idVotacion);
         votacion.setPermiteAutovoto(false); // AUTOVOTO DESACTIVADO
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
 
         Usuario usuarioLogueado = new Usuario();
         usuarioLogueado.setId(idUsuarioLogueado);
@@ -120,6 +121,8 @@ public class AutovotoAcceptanceTest {
         Votacion votacion = new Votacion();
         votacion.setId(idVotacion);
         votacion.setPermiteAutovoto(true); // AUTOVOTO ACTIVADO
+        votacion.setInicio(java.time.LocalDateTime.now().minusHours(1));
+        votacion.setFin(java.time.LocalDateTime.now().plusHours(1));
 
         Usuario usuarioLogueado = new Usuario();
         usuarioLogueado.setId(idUsuarioLogueado);

@@ -6,7 +6,7 @@ import com.votify.backend.services.EventoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.votify.backend.models.ParticipanteResponseDTO;
+import com.votify.backend.models.dto.ParticipanteResponseDTO;
 import com.votify.backend.models.Rol;
 import com.votify.backend.models.ParticipanteEvento;
 import com.votify.backend.models.dto.EventoDTO;

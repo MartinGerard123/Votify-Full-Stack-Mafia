@@ -42,6 +42,15 @@ public class Votacion {
     @Column(name = "id_categoria")
     private Long idCategoria; 
 
+    @Column(name = "fecha_pausa")
+    private LocalDateTime fechaPausa;
+
+    @Column(name = "es_anonima")
+    private boolean esAnonima = false;
+
+    @Column(name = "comentarios_obligatorios")
+    private boolean comentariosObligatorios = false;
+
 
 
     // --- CONSTRUCTORES ---
@@ -76,7 +85,7 @@ public class Votacion {
     public boolean getPermiteAutovoto() { return permiteAutovoto; }
     public void setPermiteAutovoto(boolean permiteAutovoto) { this.permiteAutovoto = permiteAutovoto; }
 
-    public String getEstado() { return estado; }
+    public String getEstado() { return calcularEstadoReal(); }
     public void setEstado(String estado) { this.estado = estado; }
 
     public TipoMecanica getTipoMecanica() { return tipoMecanica; }
@@ -87,5 +96,24 @@ public class Votacion {
 
     public Long getIdCategoria() { return idCategoria; }
     public void setIdCategoria(Long idCategoria) { this.idCategoria = idCategoria; }
+
+    public LocalDateTime getFechaPausa() { return fechaPausa; }
+    public void setFechaPausa(LocalDateTime fechaPausa) { this.fechaPausa = fechaPausa; }
+
+    public boolean isEsAnonima() { return esAnonima; }
+    public void setEsAnonima(boolean esAnonima) { this.esAnonima = esAnonima; }
+
+    public boolean isComentariosObligatorios() { return comentariosObligatorios; }
+    public void setComentariosObligatorios(boolean comentariosObligatorios) { this.comentariosObligatorios = comentariosObligatorios; }
+
+    public String calcularEstadoReal() {
+        if ("FINALIZADA".equals(estado) || "CERRADA".equals(estado)) return "FINALIZADA";
+        if ("PAUSADA".equals(estado)) return "PAUSADA";
+        LocalDateTime ahora = LocalDateTime.now();
+        if (inicio != null && ahora.isBefore(inicio)) return "CREADA";
+        if (fin != null && ahora.isAfter(fin)) return "FINALIZADA";
+        if (inicio == null && fin == null) return "CREADA";
+        return "ACTIVA";
+    }
 
 }

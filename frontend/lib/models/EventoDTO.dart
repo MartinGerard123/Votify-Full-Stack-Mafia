@@ -19,13 +19,13 @@ class EventoDTO {
 
   factory EventoDTO.fromJson(Map<String, dynamic> json) {
     return EventoDTO(
-      id: json['id'],
-      nombre: json['nombre'],
-      estado: json['estado'],
-      descripcion: json['descripcion'],
+      id: json['id'] as int? ?? 0,
+      nombre: json['nombre'] as String? ?? 'Sin nombre',
+      estado: json['estado'] as String?,
+      descripcion: json['descripcion'] as String?,
       fechaInicioVotacion: json['fechaInicioVotacion'] != null ? DateTime.tryParse(json['fechaInicioVotacion'].toString()) : null,
       fechaFinVotacion: json['fechaFinVotacion'] != null ? DateTime.tryParse(json['fechaFinVotacion'].toString()) : null,
-      rolUsuario: json['rolUsuario'],
+      rolUsuario: json['rolUsuario'] as String?,
     );
   }
 }
