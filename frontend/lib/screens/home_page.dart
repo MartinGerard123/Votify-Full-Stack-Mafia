@@ -205,23 +205,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       final curr = (e.estado ?? '').toUpperCase();
       final rol = (e.rolUsuario ?? '').toUpperCase();
 
-      // Autocuración de invitaciones
-      if (rol == 'JURADO' || rol == 'PARTICIPANTE') {
-        if (_rejectedInvitaciones.contains(e.id)) {
-          _rejectedInvitaciones.remove(e.id);
-          invitesChanged = true;
-        }
-      } else {
-        if (_acceptedInvitaciones.contains(e.id)) {
-          _acceptedInvitaciones.remove(e.id);
-          invitesChanged = true;
-        }
-        if (_rejectedInvitaciones.contains(e.id)) {
-          _rejectedInvitaciones.remove(e.id);
-          invitesChanged = true;
-        }
-      }
-
       if (prev != null && prev != curr) {
         if (curr == 'ACTIVO') {
           _actividadExtra.insert(0, {
