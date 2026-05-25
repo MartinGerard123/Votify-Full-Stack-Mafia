@@ -134,9 +134,23 @@ public class ProyectoService {
                 .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
     }
 
-    // OBTENER PROYECTOS DE UN EVENTO
+    // OBTENER PROYECTOS DE UN EVENTO (todos, para el organizador)
     public List<Proyecto> obtenerPorEvento(Long idEvento) {
         return proyectoRepository.findByIdEvento(idEvento);
+    }
+
+    // OBTENER PROYECTOS APROBADOS DE UN EVENTO (vista pública)
+    public List<Proyecto> obtenerAprobadosPorEvento(Long idEvento) {
+        return proyectoRepository.findByIdEventoAndAprobadoTrue(idEvento);
+    }
+
+    // APROBAR UN PROYECTO
+    @Transactional
+    public Proyecto aprobarProyecto(Long id) {
+        Proyecto proyecto = proyectoRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
+        proyecto.setAprobado(true);
+        return proyectoRepository.save(proyecto);
     }
 
     // EDITAR INFORMACIÓN DEL PROYECTO

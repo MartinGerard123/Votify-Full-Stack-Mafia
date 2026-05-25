@@ -32,6 +32,9 @@ public class Proyecto {
     @Column(name = "creado_en")
     private LocalDateTime creadoEn;
 
+    @Column(nullable = false)
+    private boolean aprobado = false;
+
     @ManyToMany
     @JoinTable(
         name = "proyecto_usuario",
@@ -86,4 +89,7 @@ public class Proyecto {
 
     public List<Map<String, String>> getArchivosInput() { return archivosInput; }
     public void setArchivosInput(List<Map<String, String>> archivosInput) { this.archivosInput = archivosInput; }
+
+    public boolean isAprobado() { return aprobado; }
+    public void setAprobado(boolean aprobado) { this.aprobado = aprobado; }
 }

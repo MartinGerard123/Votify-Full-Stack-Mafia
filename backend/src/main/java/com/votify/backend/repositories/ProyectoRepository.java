@@ -10,6 +10,9 @@ import java.util.List;
 public interface ProyectoRepository extends JpaRepository<Proyecto, Long> {
 
     // Buscar todos los proyectos de un evento concreto
-    List<Proyecto> findByIdEvento(Long idEvento);    
+    List<Proyecto> findByIdEvento(Long idEvento);
+
+    // Buscar solo los proyectos aprobados de un evento (vista pública)
+    List<Proyecto> findByIdEventoAndAprobadoTrue(Long idEvento);
 
 }

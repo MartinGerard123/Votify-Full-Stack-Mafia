@@ -56,9 +56,26 @@ public class ProyectoController {
     }
 
     // OBTENER PROYECTOS DE UN EVENTO (GET)
+    // - ORGANIZADOR / PARTICIPANTE: todos (aprobados + pendientes)
+    // - Resto: solo aprobados
     @GetMapping("/evento/{idEvento}")
-    public ResponseEntity<List<Proyecto>> obtenerPorEvento(@PathVariable Long idEvento) {
-        return ResponseEntity.ok(proyectoService.obtenerPorEvento(idEvento));
+    public ResponseEntity<List<Proyecto>> obtenerPorEvento(
+            @PathVariable Long idEvento,
+            @RequestParam(required = false) String rol,
+            @RequestParam(required = false) Long idUsuario) {
+        List<Proyecto> proyectos;
+        if ("ORGANIZADOR".equalsIgnoreCase(rol) || "PARTICIPANTE".equalsIgnoreCase(rol)) {
+            proyectos = proyectoService.obtenerPorEvento(idEvento);
+        } else {
+            proyectos = proyectoService.obtenerAprobadosPorEvento(idEvento);
+        }
+        return ResponseEntity.ok(proyectos);
+    }
+
+    // APROBAR UN PROYECTO (PATCH)
+    @PatchMapping("/{id}/aprobar")
+    public ResponseEntity<Proyecto> aprobarProyecto(@PathVariable Long id) {
+        return ResponseEntity.ok(proyectoService.aprobarProyecto(id));
     }
 
     // EDITAR UN PROYECTO (PUT)

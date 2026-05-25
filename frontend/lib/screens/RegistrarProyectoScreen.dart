@@ -466,13 +466,13 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                     height: 96,
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0xFF6366F1), Color(0xFF2DD4BF)],
+                        colors: [Color(0xFFF59E0B), Color(0xFFFBBF24)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.rocket_launch_rounded,
+                    child: const Icon(Icons.hourglass_top_rounded,
                         color: Colors.white, size: 48),
                   )
                       .animate()
@@ -484,7 +484,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                       .fadeIn(duration: 300.ms),
                   const SizedBox(height: 28),
                   Text(
-                    '¡Proyecto lanzado!',
+                    '¡Proyecto enviado!',
                     style: GoogleFonts.inter(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
@@ -503,7 +503,7 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                       .fadeIn(duration: 300.ms, delay: 350.ms),
                   const SizedBox(height: 10),
                   Text(
-                    'Tu proyecto ya participa en el evento.\n¡Mucha suerte! 🚀',
+                    'Tu proyecto está pendiente de aprobación por el organizador.\nTe avisaremos cuando sea visible. ⏳',
                     style: GoogleFonts.inter(
                         fontSize: 14,
                         color: const Color(0xFF6B7280),
@@ -519,27 +519,28 @@ class _RegistrarProyectoScreenState extends State<RegistrarProyectoScreen> {
                           curve: Curves.easeOut)
                       .fadeIn(duration: 300.ms, delay: 480.ms),
                   const SizedBox(height: 28),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(
-                      5,
-                      (i) => Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        child: const Icon(Icons.star_rounded,
-                            color: Color(0xFFFBBF24), size: 22),
-                      )
-                          .animate(
-                              delay: Duration(milliseconds: 620 + i * 90))
-                          .scale(
-                              begin: const Offset(0.0, 0.0),
-                              end: const Offset(1.0, 1.0),
-                              duration: 350.ms,
-                              curve: Curves.elasticOut)
-                          .fadeIn(
-                              delay:
-                                  Duration(milliseconds: 620 + i * 90)),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFFDE68A)),
                     ),
-                  ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.pending_actions_rounded, color: Color(0xFFD97706), size: 18),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Pendiente de aprobación',
+                          style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFFD97706)),
+                        ),
+                      ],
+                    ),
+                  )
+                      .animate()
+                      .slideY(begin: 0.4, end: 0.0, duration: 400.ms, delay: 600.ms, curve: Curves.easeOut)
+                      .fadeIn(duration: 300.ms, delay: 600.ms),
                 ],
               ),
             )

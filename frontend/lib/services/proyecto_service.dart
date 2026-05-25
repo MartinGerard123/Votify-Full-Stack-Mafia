@@ -17,9 +17,13 @@ class ProyectoService {
     };
   }
 
-  Future<List<dynamic>> obtenerProyectosPorEvento(int idEvento) async {
+  Future<List<dynamic>> obtenerProyectosPorEvento(int idEvento, {String rol = '', int? idUsuario}) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl/evento/$idEvento'), headers: _getAuthHeaders());
+      String urlString = '$baseUrl/evento/$idEvento?rol=$rol';
+      if (rol.toUpperCase() == 'PARTICIPANTE' && idUsuario != null) {
+        urlString += '&idUsuario=$idUsuario';
+      }
+      final response = await http.get(Uri.parse(urlString), headers: _getAuthHeaders());
       if (response.statusCode == 200) {
         return jsonDecode(utf8.decode(response.bodyBytes));
       } else {

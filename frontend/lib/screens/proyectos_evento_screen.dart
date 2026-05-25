@@ -1,15 +1,14 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../widgets/votify_loader.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import '../widgets/votify_loader.dart';
 import '../models/VotacionDTO.dart';
 import '../services/session_manager.dart';
 import '../services/RankingService.dart';
-import 'panel_evaluacion_screen.dart';
-import '../services/proyecto_service.dart';
 import '../services/votacion_service.dart';
+import 'panel_evaluacion_screen.dart';
 import 'VerComentariosScreen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -32,7 +31,6 @@ class ProyectosEventoScreen extends StatefulWidget {
 }
 
 class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
-  final ProyectoService _proyectoService = ProyectoService();
   final RankingService _rankingService = RankingService();
   List<int> _proyectosVotadosIds = [];
   final VotacionService _votacionService = VotacionService();
@@ -47,8 +45,23 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
   @override
   void initState() {
     super.initState();
-    _proyectosFuture = _proyectoService.obtenerProyectosPorEvento(widget.idEvento);
+    _proyectosFuture = _cargarProyectos();
     _cargarVotaciones();
+  }
+
+  Future<List<dynamic>> _cargarProyectos() async {
+    String url = 'http://127.0.0.1:8080/api/proyectos/evento/${widget.idEvento}?rol=${widget.rolUsuario}';
+    if (widget.rolUsuario.toUpperCase() == 'PARTICIPANTE' && SessionManager.idUsuario != null) {
+      url += '&idUsuario=${SessionManager.idUsuario}';
+    }
+    final response = await http.get(Uri.parse(url), headers: {
+      'Content-Type': 'application/json; charset=UTF-8',
+      'Authorization': 'Bearer ${SessionManager.token}',
+    });
+    if (response.statusCode == 200) {
+      return json.decode(response.body) as List<dynamic>;
+    }
+    throw Exception('Error al cargar proyectos: ${response.statusCode}');
   }
 
   Future<void> _cargarVotaciones() async {
@@ -85,6 +98,31 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     if (widget.rolUsuario == 'ORGANIZADOR') return false;
     if (widget.rolUsuario == 'PUBLICO' && widget.estadoEvento != 'ACTIVO') return false;
     return true;
+  }
+
+  Future<void> _aprobarProyecto(int idProyecto) async {
+    try {
+      final url = Uri.parse('http://127.0.0.1:8080/api/proyectos/$idProyecto/aprobar');
+      final response = await http.patch(url, headers: {
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Bearer ${SessionManager.token}',
+      });
+      if (response.statusCode == 200) {
+        setState(() {
+          _proyectosFuture = _cargarProyectos();
+        });
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Proyecto aprobado y ahora es visible públicamente.'),
+              backgroundColor: Color(0xFF10B981),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('Error al aprobar proyecto: $e');
+    }
   }
 
   Future<void> _cargarProyectosVotados() async {
@@ -217,20 +255,114 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                       }
                       final proyectos = snapshot.data!;
 
-                      return GridView.builder(
-                        padding: const EdgeInsets.all(32),
-                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 400,
-                          crossAxisSpacing: 24,
-                          mainAxisSpacing: 24,
-                          childAspectRatio: 0.85,
-                        ),
-                        itemCount: proyectos.length,
-                        itemBuilder: (context, index) {
-                          final p = proyectos[index];
-                          final bool yaVotado = _proyectosVotadosIds.contains(p['id']);
-                          return _buildProjectCard(p, yaVotado, mostrarInterfaz);
-                        },
+                      if (proyectos.isEmpty) return _buildEmptyState();
+
+                      final esOrganizador = widget.rolUsuario == 'ORGANIZADOR';
+                      final esParticipante = widget.rolUsuario == 'PARTICIPANTE';
+                      final aprobados = proyectos.where((p) => p['aprobado'] == true).toList();
+                      final pendientes = proyectos.where((p) => p['aprobado'] != true).toList();
+                      final mostrarPendientes = (esOrganizador || esParticipante) && pendientes.isNotEmpty;
+
+                      const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 400,
+                        crossAxisSpacing: 24,
+                        mainAxisSpacing: 24,
+                        childAspectRatio: 0.85,
+                      );
+
+                      return CustomScrollView(
+                        slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.fromLTRB(32, 32, 32, 0),
+                            sliver: SliverToBoxAdapter(child: Container()),
+                          ),
+
+                          // ── Header aprobados (solo si hay pendientes visibles) ──
+                          if (mostrarPendientes)
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(32, 0, 32, 16),
+                              sliver: SliverToBoxAdapter(
+                                child: Row(children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFECFDF5),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: const Color(0xFF6EE7B7)),
+                                    ),
+                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                      const Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF059669)),
+                                      const SizedBox(width: 6),
+                                      Text('Aprobados (${aprobados.length})',
+                                          style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF059669))),
+                                    ]),
+                                  ),
+                                ]),
+                              ),
+                            ),
+
+                          // ── Grid aprobados ──
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 32),
+                            sliver: SliverGrid(
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  final p = mostrarPendientes ? aprobados[index] : proyectos[index];
+                                  final bool yaVotado = _proyectosVotadosIds.contains(p['id']);
+                                  return _buildProjectCard(p, yaVotado, mostrarInterfaz);
+                                },
+                                childCount: mostrarPendientes ? aprobados.length : proyectos.length,
+                              ),
+                              gridDelegate: gridDelegate,
+                            ),
+                          ),
+
+                          // ── Header pendientes ──
+                          if (mostrarPendientes)
+                            SliverPadding(
+                              padding: const EdgeInsets.fromLTRB(32, 32, 32, 16),
+                              sliver: SliverToBoxAdapter(
+                                child: Row(children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFEF3C7),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(color: const Color(0xFFFDE68A)),
+                                    ),
+                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                      const Icon(Icons.hourglass_top_rounded, size: 14, color: Color(0xFFD97706)),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        esOrganizador ? 'Pendientes de aprobación (${pendientes.length})' : 'Pendientes (${pendientes.length})',
+                                        style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFFD97706)),
+                                      ),
+                                    ]),
+                                  ),
+                                ]),
+                              ),
+                            ),
+
+                          // ── Grid pendientes ──
+                          if (mostrarPendientes)
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 32),
+                              sliver: SliverGrid(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) {
+                                    final p = pendientes[index];
+                                    final bool yaVotado = _proyectosVotadosIds.contains(p['id']);
+                                    return _buildProjectCard(p, yaVotado, mostrarInterfaz);
+                                  },
+                                  childCount: pendientes.length,
+                                ),
+                                gridDelegate: gridDelegate,
+                              ),
+                            ),
+
+                          // Padding inferior
+                          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+                        ],
                       );
                     },
                   ),
@@ -396,6 +528,8 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
     final String descripcion = p['descripcion'] ?? '';
     final String? imagenUrl = p['imagenUrl'];
     final bool showComentarios = widget.estadoEvento == 'ACTIVO' || widget.estadoEvento == 'FINALIZADO' || widget.estadoEvento == 'TERMINADO';
+    final bool aprobado = p['aprobado'] == true;
+    final bool esOrganizador = widget.rolUsuario == 'ORGANIZADOR';
 
     int parsedId = 0;
     if (p['id'] is int) parsedId = p['id'];
@@ -406,12 +540,18 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
         color: Colors.white.withOpacity(0.75), 
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: yaVotado ? const Color(0xFF10B981) : Colors.white,
-          width: yaVotado ? 2.0 : 1.5,
+          color: yaVotado
+              ? const Color(0xFF10B981)
+              : (esOrganizador && !aprobado ? const Color(0xFFF59E0B) : Colors.white),
+          width: (yaVotado || (esOrganizador && !aprobado)) ? 2.0 : 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: yaVotado ? const Color(0xFF10B981).withOpacity(0.15) : Colors.black.withOpacity(0.04),
+            color: yaVotado
+                ? const Color(0xFF10B981).withOpacity(0.15)
+                : (esOrganizador && !aprobado
+                    ? const Color(0xFFF59E0B).withOpacity(0.12)
+                    : Colors.black.withOpacity(0.04)),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -452,6 +592,38 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                       ),
                     ),
                   ),
+                // Badge de estado para el organizador
+                if (esOrganizador)
+                  Positioned(
+                    top: 16, left: 16,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: aprobado ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: (aprobado ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withOpacity(0.35),
+                            blurRadius: 10, offset: const Offset(0, 3),
+                          )
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            aprobado ? Icons.visibility_rounded : Icons.hourglass_top_rounded,
+                            color: Colors.white, size: 12,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            aprobado ? 'Aprobado' : 'Pendiente',
+                            style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -464,42 +636,36 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Título fijado en la parte superior del contenedor inferior
                   Text(
                     titulo, 
                     style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF111827), letterSpacing: -0.5),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
 
-                  // Descripción flexible: Se expande para empujar los botones hacia abajo.
-                  if (descripcion.isNotEmpty)
+                  if (descripcion.isNotEmpty) ...[
+                    const SizedBox(height: 8),
                     Expanded(
-                      child: Scrollbar(
-                        thumbVisibility: true,
-                        radius: const Radius.circular(8),
-                        child: SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.only(right: 12), // Espacio para que el scrollbar no pise el texto
-                          child: Text(
-                            descripcion, 
-                            style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280), height: 1.5),
-                          ),
+                      child: GestureDetector(
+                        onTap: () => _mostrarDescripcionSheet(titulo, descripcion),
+                        child: Text(
+                          descripcion,
+                          style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7280), height: 1.5),
+                          overflow: TextOverflow.fade,
                         ),
                       ),
-                    )
-                  else
-                    const Expanded(child: SizedBox()), // Si no hay descripción, empuja los botones igualmente
+                    ),
+                  ] else
+                    const Spacer(),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
                   // Botonera de Acción fijada siempre al fondo de la tarjeta
                   Row(
                     children: [
                       // Botón de archivos adjuntos
                       _buildBotonArchivos(p),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
 
                       if (showComentarios)
                         Tooltip(
@@ -518,6 +684,29 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
                       
                       if (puedeVotar)
                         Expanded(child: _buildAppleVoteButton(p, yaVotado))
+                      else if (esOrganizador && !aprobado)
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => _aprobarProyecto(parsedId),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF59E0B),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [BoxShadow(color: const Color(0xFFF59E0B).withOpacity(0.35), blurRadius: 12, offset: const Offset(0, 4))],
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.check_circle_outline_rounded, size: 16, color: Colors.white),
+                                  const SizedBox(width: 8),
+                                  Text('Aprobar', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
                       else if (mostrarInterfaz && _votacionSeleccionada != null)
                         Expanded(
                           child: Container(
@@ -552,6 +741,95 @@ class _ProyectosEventoScreenState extends State<ProyectosEventoScreen> {
       ),
       child: const Center(
         child: Icon(Icons.rocket_launch_rounded, color: Color(0xFF2DD4BF), size: 48),
+      ),
+    );
+  }
+
+  // ─── BOTÓN DE DESCRIPCIÓN ─────────────────────────────────────────────────
+  Widget _buildBotonDescripcion(String titulo, String descripcion) {
+    return Tooltip(
+      message: 'Ver descripción',
+      child: InkWell(
+        onTap: () => _mostrarDescripcionSheet(titulo, descripcion),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0FDF4),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFBBF7D0)),
+          ),
+          child: const Icon(Icons.notes_rounded, size: 18, color: Color(0xFF10B981)),
+        ),
+      ),
+    );
+  }
+
+  void _mostrarDescripcionSheet(String titulo, String descripcion) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => DraggableScrollableSheet(
+        initialChildSize: 0.55,
+        minChildSize: 0.3,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (_, scrollController) {
+          return Container(
+            decoration: const BoxDecoration(
+              color: Color(0xFFF3F4FA),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+            ),
+            child: Column(
+              children: [
+                // Handle
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 4),
+                  child: Container(
+                    width: 40, height: 4,
+                    decoration: BoxDecoration(color: const Color(0xFFD1D5DB), borderRadius: BorderRadius.circular(4)),
+                  ),
+                ),
+                // Cabecera
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: const Color(0xFFF0FDF4), borderRadius: BorderRadius.circular(14)),
+                        child: const Icon(Icons.notes_rounded, color: Color(0xFF10B981), size: 20),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          titulo,
+                          style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF111827)),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0xFFE5E7EB)),
+                // Texto de descripción scrollable
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+                    child: Text(
+                      descripcion,
+                      style: GoogleFonts.inter(fontSize: 15, color: const Color(0xFF374151), height: 1.7),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

@@ -336,10 +336,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
   }
 
-  Future<void> _cargarProyectos(int idEvento, {bool forceRefresh = false}) async {
+  Future<void> _cargarProyectos(int idEvento, {bool forceRefresh = false, String rol = ''}) async {
     if (!forceRefresh && _proyectosPorEvento[idEvento] != null) return;
     try {
-      final proyectos = await _proyectoService.obtenerProyectosPorEvento(idEvento);
+      final proyectos = await _proyectoService.obtenerProyectosPorEvento(
+        idEvento,
+        rol: rol,
+        idUsuario: rol.toUpperCase() == 'PARTICIPANTE' ? SessionManager.idUsuario : null,
+      );
       if (!mounted) return;
       setState(() => _proyectosPorEvento[idEvento] = proyectos);
     } catch (_) {
@@ -1200,7 +1204,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
     if (mostrarProyectos && !esTerminado && !_proyectosLoadingStarted.contains(evento.id)) {
       _proyectosLoadingStarted.add(evento.id);
-      Future.microtask(() { if (mounted) _cargarProyectos(evento.id); });
+      Future.microtask(() { if (mounted) _cargarProyectos(evento.id, rol: rol); });
     }
     if (mostrarProyectos && esTerminado && !_rankingLoadingStarted.contains(evento.id)) {
       _rankingLoadingStarted.add(evento.id);
@@ -1210,7 +1214,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     return Container(
       padding: const EdgeInsets.all(14),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -1316,27 +1320,17 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             Wrap(spacing: 6, runSpacing: 6, children: acciones),
           ],
 
-          if (mostrarProyectos)
-            Flexible(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
-                  if (esTerminado)
-                    Flexible(child: _buildRankingPanel(evento))
-                  else
-                    Flexible(child: _buildProyectosPanel(evento)),
-                ],
-              ),
-            )
-          else
-            const Spacer(),
-
           if (mostrarProyectos) ...[
+            const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Divider(color: Color(0xFFE5E7EB), height: 1)),
+            Expanded(
+              child: esTerminado
+                  ? _buildRankingPanel(evento)
+                  : _buildProyectosPanel(evento),
+            ),
             const SizedBox(height: 8),
             _buildCardActionBottomButton(evento, puedeVotar, esTerminado, rol),
-          ]
+          ] else
+            const Spacer(),
         ],
       ),
     );
@@ -1462,27 +1456,63 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     );
   }
 
-  // ─── Projects panel (Optimizado, menos alto) ───────────────────────────────
+  // ─── Projects panel ────────────────────────────────────────────────────────
   Widget _buildProyectosPanel(EventoDTO evento) {
+    final String rol = (evento.rolUsuario ?? 'NO_INSCRITO').toUpperCase();
     final proyectos = _proyectosPorEvento[evento.id];
 
     if (proyectos == null) {
       return const Center(child: VotifyLoader(dotSize: 7));
     }
 
+    final aprobados = proyectos.where((p) => p['aprobado'] == true).toList();
+    final pendientes = proyectos.where((p) => p['aprobado'] != true).toList();
+    final mostrarPendientes = (rol == 'ORGANIZADOR' || rol == 'PARTICIPANTE') && pendientes.isNotEmpty;
+
     return Column(
-      mainAxisSize: MainAxisSize.max,
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Proyectos Registrados (${proyectos.length})', style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: const Color(0xFF374151))),
+        Row(
+          children: [
+            Text(
+              'Proyectos (${aprobados.length})',
+              style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w800, color: const Color(0xFF374151)),
+            ),
+            if (mostrarPendientes) ...[
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFFDE68A)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.hourglass_top_rounded, size: 9, color: Color(0xFFD97706)),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${pendientes.length} pendiente${pendientes.length > 1 ? 's' : ''}',
+                      style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: const Color(0xFFD97706)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
         const SizedBox(height: 8),
-        if (proyectos.isEmpty)
-          Text('Nadie ha registrado un proyecto aún...', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF)))
+        if (aprobados.isEmpty)
+          Text('Aún no hay proyectos aprobados.', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF9CA3AF)))
         else
           Flexible(
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(children: proyectos.map((p) => _buildProyectoMiniCard(p, evento)).toList()),
+              child: Row(
+                children: aprobados.map((p) => _buildProyectoMiniCard(p, evento)).toList(),
+              ),
             ),
           ),
       ],
@@ -1498,7 +1528,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       onTap: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProyectosEventoScreen(idEvento: evento.id, nombreEvento: evento.nombre, estadoEvento: evento.estado ?? 'CREADO', rolUsuario: rol)))),
       child: Container(
         width: 110,
-        height: 80, // altura fija: 48px imagen + 6 padding top + ~14px texto + 6 padding bottom = 74, redondeamos a 80
+        height: 80,
         margin: const EdgeInsets.only(right: 8),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFFE5E7EB))),
         child: ClipRRect(
@@ -1523,7 +1553,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   Widget _projectImagePlaceholder() {
     return Container(
-      height: 48, width: 110, color: const Color(0xFFF0FDFA), // Altura de 48px para dar "aire"
+      height: 48, width: 110, color: const Color(0xFFF0FDFA),
       child: const Center(child: Icon(Icons.rocket_launch_rounded, color: Color(0xFF2DD4BF), size: 18)),
     );
   }
@@ -1560,7 +1590,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
         acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Proyecto', onPressed: () {
             Navigator.push(context, MaterialPageRoute(builder: (context) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))).then((result) {
               if (result == true) {
-                _cargarProyectos(evento.id, forceRefresh: true);
+                _cargarProyectos(evento.id, forceRefresh: true, rol: (evento.rolUsuario ?? '').toUpperCase());
               }
               setState(() => _futureEventos = _eventoService.obtenerTodos());
             });
@@ -1573,7 +1603,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (rol == 'PARTICIPANTE' && evento.estado == 'CREADO') {
       acciones.add(_actionBtn(icon: Icons.add_box_rounded, color: const Color(0xFFEC4899), tooltip: 'Registrar Otro Proyecto', onPressed: () => _validarAcceso(evento, () => Navigator.push(context, MaterialPageRoute(builder: (_) => RegistrarProyectoScreen(idEvento: evento.id, nombreEvento: evento.nombre))).then((result) {
         if (result == true) {
-          _cargarProyectos(evento.id, forceRefresh: true);
+          _cargarProyectos(evento.id, forceRefresh: true, rol: rol);
         }
       }))));
     }
