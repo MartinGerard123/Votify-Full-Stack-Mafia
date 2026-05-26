@@ -1,7 +1,7 @@
 package com.votify.backend.services;
 
+import com.votify.backend.builders.DirectorVotacion;
 import com.votify.backend.builders.VotacionBuilder;
-import com.votify.backend.models.TipoMecanica;
 import com.votify.backend.models.Votacion;
 import com.votify.backend.repositories.VotacionRepository;
 import org.springframework.stereotype.Service;
@@ -18,31 +18,8 @@ public class VotacionService {
     }
 
     public Votacion crearVotacion(Votacion datos) {
-        VotacionBuilder builder = new VotacionBuilder()
-            .conEvento(datos.getIdEvento())
-            .conNombre(datos.getNombre())
-            .desde(datos.getInicio())
-            .hasta(datos.getFin());
-
-        TipoMecanica mecanica = datos.getTipoMecanica() != null
-            ? datos.getTipoMecanica()
-            : TipoMecanica.ESTANDAR;
-
-        switch (mecanica) {
-            case REPARTO      -> builder.deReparto(datos.getPuntosMaximos());
-            case RANKING      -> builder.deRanking();
-            case MULTICRITERIO -> builder.multicriterio();
-            default           -> builder.estandar();
-        }
-
-        if (datos.getPermiteAutovoto())             builder.permitiendoAutovoto();
-        if (datos.isVotacionPopular())              builder.esPopular();
-        if (datos.isVotacionExperta())              builder.esExperta();
-        if (datos.isEsAnonima())                    builder.anonima();
-        if (datos.isComentariosObligatorios())      builder.conComentariosObligatorios();
-        if (datos.getIdCategoria() != null)         builder.enCategoria(datos.getIdCategoria());
-
-        return votacionRepository.save(builder.build());
+        DirectorVotacion director = new DirectorVotacion(new VotacionBuilder());
+        return votacionRepository.save(director.construir(datos));
     }
 
     public Votacion editarVotacion(Long id, Votacion nuevosDatos) {

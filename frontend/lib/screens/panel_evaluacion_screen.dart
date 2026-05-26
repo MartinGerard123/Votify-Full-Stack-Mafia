@@ -981,6 +981,14 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
       );
     }
 
+    Color noteColor(int nota, bool seleccionado) {
+      if (!seleccionado) return Colors.white;
+      if (nota <= 4) return const Color(0xFFEF4444);
+      if (nota <= 7) return const Color(0xFFF59E0B);
+      if (nota <= 9) return const Color(0xFF10B981);
+      return const Color(0xFF6366F1);
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -997,7 +1005,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'El sistema ponderará las calificaciones automáticamente.',
+                  'Puntúa del 1 al 10 cada criterio. El sistema calculará el promedio ponderado.',
                   style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF4F46E5)),
                 ),
               ),
@@ -1005,78 +1013,89 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
           ),
         ),
         const SizedBox(height: 16),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 240),
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
+        ..._criteriosMulticriterio.map((c) {
+          final int? seleccionado = _notasMulticriterio[c.idCriterio]?.toInt();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: _criteriosMulticriterio.map((c) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        flex: 7,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              c.nombre,
-                              style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 15, color: const Color(0xFF0F172A)),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
-                                  child: Text('Peso: ${c.peso.toStringAsFixed(0)}%', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF64748B))),
-                                ),
-                                const SizedBox(width: 8),
-                                Text('Rango: ${c.valorMin.toStringAsFixed(0)} a ${c.valorMax.toStringAsFixed(0)}', style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF94A3B8))),
-                              ],
-                            )
-                          ],
-                        ),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        c.nombre,
+                        style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14, color: const Color(0xFF0F172A)),
                       ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        flex: 3,
-                        child: TextFormField(
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A)),
-                          textAlign: TextAlign.center,
-                          decoration: InputDecoration(
-                            hintText: '-',
-                            hintStyle: GoogleFonts.inter(color: const Color(0xFFCBD5E1)),
-                            filled: true,
-                            fillColor: Colors.white,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5)),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF6366F1), width: 2)),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-                          ),
-                          onChanged: (val) {
-                            final nota = double.tryParse(val);
-                            setState(() {
-                              if (nota != null) {
-                                _notasMulticriterio[c.idCriterio] = nota;
-                              } else {
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(20)),
+                      child: Text(
+                        'Peso: ${(c.peso * 100).toStringAsFixed(0)}%',
+                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF6366F1)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      children: List.generate(10, (index) {
+                        final int nota = index + 1;
+                        final bool isSelected = seleccionado == nota;
+                        final Color bg = noteColor(nota, isSelected);
+                        return Padding(
+                          padding: EdgeInsets.only(right: index < 9 ? 8.0 : 0.0),
+                          child: GestureDetector(
+                            onTap: () => setState(() {
+                              if (isSelected) {
                                 _notasMulticriterio.remove(c.idCriterio);
+                              } else {
+                                _notasMulticriterio[c.idCriterio] = nota.toDouble();
                               }
-                            });
-                          },
-                        ),
-                      ),
-                    ],
+                            }),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: bg,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSelected ? bg : const Color(0xFFE2E8F0),
+                                  width: 1.5,
+                                ),
+                                boxShadow: isSelected
+                                    ? [BoxShadow(color: bg.withOpacity(0.4), blurRadius: 10, offset: const Offset(0, 4))]
+                                    : [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 4, offset: const Offset(0, 2))],
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '$nota',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 18,
+                                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                    color: isSelected ? Colors.white : const Color(0xFF475569),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
                   ),
-                );
-              }).toList(),
+                ),
+              ],
             ),
-          ),
-        ),
+          );
+        }),
       ],
     );
   }

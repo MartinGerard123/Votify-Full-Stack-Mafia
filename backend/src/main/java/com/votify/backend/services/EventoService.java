@@ -76,6 +76,7 @@ public class EventoService {
     }
 
     // REGLA DE ELIMINACIÓN/CANCELACIÓN
+    @Transactional
     public Evento eliminarOCancelarEvento(Long id) {
         Optional<Evento> eventoEncontrado = eventoRepository.findById(id);
 
@@ -86,6 +87,21 @@ public class EventoService {
                 evento.setEstado("CANCELADO");
                 return eventoRepository.save(evento);
             } else {
+                eventoRepository.deleteDetalleVotoMulticriterioPorEvento(id);
+                eventoRepository.deleteDetalleVotoPorEvento(id);
+                eventoRepository.deleteVotosPorEvento(id);
+                eventoRepository.deleteGanadoresManualesPorEvento(id);
+                eventoRepository.deletePremiosPorEvento(id);
+                eventoRepository.deleteVotacionCriteriosPorEvento(id);
+                eventoRepository.deleteCriteriosPorEvento(id);
+                eventoRepository.deleteVotacionesPorEvento(id);
+                eventoRepository.deleteArchivosPorEvento(id);
+                eventoRepository.deleteProyectoUsuariosPorEvento(id);
+                eventoRepository.deleteNotasParticipantesPorEvento(id);
+                eventoRepository.deleteEventoProyectosPorEvento(id);
+                eventoRepository.deleteProyectosPorEvento(id);
+                eventoRepository.deleteParticipantesPorEvento(id);
+                eventoRepository.deleteCategoriasPorEvento(id);
                 eventoRepository.deleteById(id);
                 return null;
             }
