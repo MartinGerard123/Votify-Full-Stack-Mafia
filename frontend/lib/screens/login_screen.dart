@@ -28,7 +28,6 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
-  // Un solo controller comparte la animación del fondo Y del logo (igual que home_page)
   late AnimationController _bgController;
 
   @override
@@ -47,10 +46,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     );
     _entranceController.forward();
 
-    // 6 s por ciclo — el fondo se mueve de forma claramente visible
+    // 8 s por ciclo para un movimiento más lento, premium y relajante
     _bgController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 6),
+      duration: const Duration(seconds: 8),
     )..repeat();
   }
 
@@ -94,10 +93,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFCCFBF1),
+      backgroundColor: const Color(0xFFF5F5F7), // Apple's light gray background
       body: Stack(
         children: [
-          // ── Fondo aurora animado turquesa → rosa
+          // ── Fondo animado minimalista estilo Apple
           Positioned.fill(
             child: AnimatedBuilder(
               animation: _bgController,
@@ -107,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
             ),
           ),
 
-          // ── Card liquid glass
+          // ── Card Frosted Glass
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -119,29 +118,24 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(36),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 42, sigmaY: 42),
+                        filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                         child: Container(
                           width: 420,
                           padding: const EdgeInsets.all(40),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.26),
+                            color: Colors.white.withOpacity(0.40),
                             borderRadius: BorderRadius.circular(36),
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.55),
-                              width: 1.5,
+                              color: Colors.white.withOpacity(0.80),
+                              width: 1.0,
                             ),
                             boxShadow: [
+                              // Sombra única, muy difusa y elegante
                               BoxShadow(
-                                color: const Color(0xFF2DD4BF).withOpacity(0.20),
-                                blurRadius: 60,
+                                color: const Color(0xFF0F172A).withOpacity(0.08),
+                                blurRadius: 40,
                                 spreadRadius: -5,
-                                offset: const Offset(-8, 20),
-                              ),
-                              BoxShadow(
-                                color: const Color(0xFFEC4899).withOpacity(0.16),
-                                blurRadius: 60,
-                                spreadRadius: -5,
-                                offset: const Offset(8, 20),
+                                offset: const Offset(0, 20),
                               ),
                             ],
                           ),
@@ -151,8 +145,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-
-                                // ── Logo: gradiente rotatorio idéntico al home_page
+                                
+                                // ── Logo: gradiente premium Teal -> Azul Océano
                                 Center(
                                   child: Column(
                                     children: [
@@ -165,8 +159,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                             decoration: BoxDecoration(
                                               gradient: LinearGradient(
                                                 colors: const [
-                                                  Color(0xFF2DD4BF),
-                                                  Color(0xFFEC4899),
+                                                  Color(0xFF2DD4BF), // Teal
+                                                  Color(0xFF0284C7), // Ocean Blue
                                                 ],
                                                 begin: Alignment(math.cos(angle), math.sin(angle)),
                                                 end: Alignment(
@@ -177,8 +171,8 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                               borderRadius: BorderRadius.circular(22),
                                               boxShadow: [
                                                 BoxShadow(
-                                                  color: const Color(0xFFEC4899).withOpacity(0.45),
-                                                  blurRadius: 24,
+                                                  color: const Color(0xFF0284C7).withOpacity(0.25),
+                                                  blurRadius: 20,
                                                   offset: const Offset(0, 8),
                                                 ),
                                               ],
@@ -206,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                         'Inicia sesión para continuar',
                                         style: GoogleFonts.inter(
                                           fontSize: 15,
-                                          color: const Color(0xFF374151),
+                                          color: const Color(0xFF4B5563),
                                         ),
                                       ),
                                     ],
@@ -283,22 +277,22 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                     ),
                                   ),
 
-                                // ── Botón con degradado turquesa → rosa (igual al logo)
+                                // ── Botón
                                 SizedBox(
                                   width: double.infinity,
                                   height: 54,
                                   child: DecoratedBox(
                                     decoration: BoxDecoration(
                                       gradient: const LinearGradient(
-                                        colors: [Color(0xFF2DD4BF), Color(0xFFEC4899)],
+                                        colors: [Color(0xFF2DD4BF), Color(0xFF0284C7)],
                                         begin: Alignment.centerLeft,
                                         end: Alignment.centerRight,
                                       ),
                                       borderRadius: BorderRadius.circular(100),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: const Color(0xFFEC4899).withOpacity(0.42),
-                                          blurRadius: 22,
+                                          color: const Color(0xFF0284C7).withOpacity(0.30),
+                                          blurRadius: 20,
                                           offset: const Offset(0, 8),
                                         ),
                                       ],
@@ -341,7 +335,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                       '¿No tienes una cuenta?',
                                       style: GoogleFonts.inter(
                                         fontSize: 14,
-                                        color: const Color(0xFF374151),
+                                        color: const Color(0xFF4B5563),
                                       ),
                                     ),
                                     const SizedBox(width: 4),
@@ -363,7 +357,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                           style: GoogleFonts.inter(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w700,
-                                            color: const Color(0xFF0F766E),
+                                            color: const Color(0xFF0284C7),
                                           ),
                                         ),
                                       ),
@@ -376,7 +370,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                     'A Full Stack Mafia product · All rights reserved ©',
                                     style: GoogleFonts.inter(
                                       fontSize: 11,
-                                      color: const Color(0xFF374151).withOpacity(0.65),
+                                      color: const Color(0xFF6B7280).withOpacity(0.65),
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
@@ -402,7 +396,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     style: GoogleFonts.inter(
       fontSize: 14,
       fontWeight: FontWeight.w600,
-      color: const Color(0xFF1F2937),
+      color: const Color(0xFF374151),
     ),
   );
 
@@ -427,7 +421,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         prefixIcon: Icon(icon, size: 20, color: const Color(0xFF6B7280)),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: Colors.white.withOpacity(0.68),
+        fillColor: Colors.white.withOpacity(0.70),
         contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -435,11 +429,11 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.80), width: 1.5),
+          borderSide: BorderSide(color: Colors.white.withOpacity(0.90), width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF2DD4BF), width: 2.0),
+          borderSide: const BorderSide(color: Color(0xFF38BDF8), width: 1.5), // Acento azul
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -454,11 +448,7 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   }
 }
 
-// ─── AURORA PAINTER — 4 blobs animados turquesa/rosa/coral/azul ──────────────
-//
-// Base gradient mint→rose + 4 blobs radiales en movimiento sinusoidal.
-// Frecuencias distintas (×1, ×1, ×0.7, ×1.25) para que los colores nunca
-// se alineen igual, produciendo un efecto de aurora vivo y orgánico.
+// ─── AURORA PAINTER — Minimalista Apple (Grises, Blancos y Azules tenues) ────
 class _AuroraPainter extends CustomPainter {
   final double t;
   const _AuroraPainter(this.t);
@@ -481,51 +471,51 @@ class _AuroraPainter extends CustomPainter {
     final h = size.height;
     final a = t * math.pi * 2;
 
-    // Base: degradado suave mint → rose
+    // Base: degradado minimalista de blancos a grises plateados
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFCCFBF1), Color(0xFFFCE7F3)],
+          colors: [Color(0xFFF5F5F7), Color(0xFFE2E8F0)],
         ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
-    // Blob turquesa — superior-izquierda, recorre ±30% W y ±22% H
+    // Blob 1: Cyan pálido - superior izquierda
     _blob(
       canvas,
-      Offset(w * 0.15 + math.sin(a) * w * 0.30, h * 0.20 + math.cos(a) * h * 0.22),
+      Offset(w * 0.20 + math.sin(a) * w * 0.25, h * 0.25 + math.cos(a) * h * 0.20),
+      w * 0.8,
+      const Color(0xFF38BDF8),
+      0.25, 
+    );
+
+    // Blob 2: Azul índigo muy suave - inferior derecha
+    _blob(
+      canvas,
+      Offset(w * 0.80 + math.sin(a + math.pi) * w * 0.20, h * 0.70 + math.cos(a + math.pi) * h * 0.25),
       w * 0.75,
-      const Color(0xFF14B8A6),
+      const Color(0xFF818CF8),
+      0.20,
+    );
+
+    // Blob 3: Blanco puro gigante - crea brillos fluidos y aclara la composición (Ice glass effect)
+    _blob(
+      canvas,
+      Offset(w * 0.50 + math.sin(a * 0.7 + math.pi * 0.6) * w * 0.30, h * 0.50 + math.cos(a * 0.7 + math.pi * 0.6) * h * 0.25),
+      w * 1.0,
+      const Color(0xFFFFFFFF),
       0.65,
     );
 
-    // Blob rosa — inferior-derecha, fase opuesta (π) → siempre lejos del turquesa
+    // Blob 4: Mint/Turquesa súper sutil - esquina opuesta, se mueve rápido
     _blob(
       canvas,
-      Offset(w * 0.85 + math.sin(a + math.pi) * w * 0.26, h * 0.78 + math.cos(a + math.pi) * h * 0.22),
-      w * 0.72,
-      const Color(0xFFEC4899),
-      0.62,
-    );
-
-    // Blob coral — centro, 0.7× frecuencia; mezcla turquesa y rosa cuando se solapa
-    _blob(
-      canvas,
-      Offset(w * 0.50 + math.sin(a * 0.7 + math.pi * 0.6) * w * 0.24, h * 0.50 + math.cos(a * 0.7 + math.pi * 0.6) * h * 0.20),
-      w * 0.52,
-      const Color(0xFFF43F5E),
-      0.42,
-    );
-
-    // Blob azul cielo — superior-derecha, 1.25× frecuencia; acento frío que contrasta
-    _blob(
-      canvas,
-      Offset(w * 0.80 + math.sin(a * 1.25 + math.pi * 0.3) * w * 0.18, h * 0.12 + math.cos(a * 1.25 + math.pi * 0.3) * h * 0.20),
-      w * 0.42,
-      const Color(0xFF38BDF8),
-      0.38,
+      Offset(w * 0.75 + math.sin(a * 1.25 + math.pi * 0.3) * w * 0.20, h * 0.15 + math.cos(a * 1.25 + math.pi * 0.3) * h * 0.20),
+      w * 0.5,
+      const Color(0xFF2DD4BF),
+      0.15,
     );
   }
 
