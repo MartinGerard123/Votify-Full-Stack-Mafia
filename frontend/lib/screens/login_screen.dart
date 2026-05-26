@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,53 +19,34 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = AuthService();
-  
+
   bool _isLoading = false;
   String? _errorMessage;
   bool _obscurePassword = true;
 
-  // Animaciones
   late AnimationController _entranceController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
+  // Fondo geométrico: loop continuo, ciclo largo para movimiento sutil y premium
   late AnimationController _bgController;
-  late Animation<Offset> _orb1Animation;
-  late Animation<Offset> _orb2Animation;
 
   @override
   void initState() {
     super.initState();
 
-    // 1. Animación de entrada del formulario
-    _entranceController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    );
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+    _entranceController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000));
+    _fadeAnimation  = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _entranceController, curve: Curves.easeOutQuart),
     );
-
     _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.1), end: Offset.zero).animate(
       CurvedAnimation(parent: _entranceController, curve: Curves.easeOutQuart),
     );
-
     _entranceController.forward();
 
-    // 2. Animación de fondo flotante (Orbes)
-    _bgController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 10),
-    )..repeat(reverse: true);
-
-    _orb1Animation = Tween<Offset>(begin: const Offset(-0.2, -0.2), end: const Offset(0.2, 0.2)).animate(
-      CurvedAnimation(parent: _bgController, curve: Curves.easeInOutSine),
-    );
-
-    _orb2Animation = Tween<Offset>(begin: const Offset(0.2, 0.2), end: const Offset(-0.2, -0.2)).animate(
-      CurvedAnimation(parent: _bgController, curve: Curves.easeInOutSine),
-    );
+    // 30 segundos por ciclo — el movimiento es casi imperceptible momento a momento
+    // pero al mirarlo unos segundos se nota que está vivo
+    _bgController = AnimationController(vsync: this, duration: const Duration(seconds: 30))..repeat();
   }
 
   @override
@@ -78,38 +60,22 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
 
   Future<void> _login() async {
     if (_formKey.currentState?.validate() ?? false) {
-      setState(() {
-        _isLoading = true;
-        _errorMessage = null;
-      });
-
+      setState(() { _isLoading = true; _errorMessage = null; });
       try {
-        final response = await _authService.login(
-          _emailController.text,
-          _passwordController.text,
-        );
-
+        final response = await _authService.login(_emailController.text, _passwordController.text);
         await SessionManager.login(
           response['user']['id'] as int,
           response['user']['name'] as String,
           response['token'] as String,
           avatar: response['user']['avatarUrl'] as String?,
         );
-
         if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const HomePage()),
-          );
+          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomePage()));
         }
       } catch (e) {
-        setState(() {
-          _errorMessage = e.toString().replaceAll('Exception: ', '');
-        });
+        setState(() { _errorMessage = e.toString().replaceAll('Exception: ', ''); });
       } finally {
-        setState(() {
-          _isLoading = false;
-        });
+        setState(() { _isLoading = false; });
       }
     }
   }
@@ -117,51 +83,20 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F4FA),
+      backgroundColor: const Color(0xFF0FC9C0),
       body: Stack(
         children: [
-          // ─── Fondo Dinámico Animado ─────────────────────────────────────────
-          AnimatedBuilder(
-            animation: _bgController,
-            builder: (context, child) {
-              return Stack(
-                children: [
-                  // Orbe Turquesa
-                  Positioned(
-                    top: -100 + (_orb1Animation.value.dy * 100),
-                    left: -100 + (_orb1Animation.value.dx * 100),
-                    child: Container(
-                      width: 600, height: 600,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFF2DD4BF).withOpacity(0.20),
-                      ),
-                    ),
-                  ),
-                  // Orbe Rosa/Magenta
-                  Positioned(
-                    bottom: -100 + (_orb2Animation.value.dy * 100),
-                    right: -100 + (_orb2Animation.value.dx * 100),
-                    child: Container(
-                      width: 500, height: 500,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFFEC4899).withOpacity(0.18),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-          
-          // Desenfoque global del fondo
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
-            child: Container(color: Colors.transparent),
+          // ── Fondo animado: gradiente + triángulos deslizantes
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _bgController,
+              builder: (_, __) => CustomPaint(
+                painter: _GeometricBgPainter(_bgController.value),
+              ),
+            ),
           ),
 
-          // ─── Contenedor Principal (Login Form) ──────────────────────────────
+          // ── Formulario: card blanca glassmorphism — idéntica al original
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -174,14 +109,14 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                       width: 420,
                       padding: const EdgeInsets.all(40),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.65), // Glassmorphism
+                        color: Colors.white.withOpacity(0.65),
                         borderRadius: BorderRadius.circular(32),
                         border: Border.all(color: Colors.white.withOpacity(0.8), width: 1.5),
                         boxShadow: [
                           BoxShadow(
-                            color: const Color(0xFF2DD4BF).withOpacity(0.05),
+                            color: Colors.black.withOpacity(0.10),
                             blurRadius: 40,
-                            offset: const Offset(0, 12),
+                            offset: const Offset(0, 16),
                           ),
                         ],
                       ),
@@ -191,7 +126,6 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Header
                             Center(
                               child: Column(
                                 children: [
@@ -209,39 +143,29 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                           color: const Color(0xFF2DD4BF).withOpacity(0.3),
                                           blurRadius: 20,
                                           offset: const Offset(0, 8),
-                                        )
+                                        ),
                                       ],
                                     ),
-                                    child: const Icon(
-                                      Icons.how_to_vote_rounded,
-                                      color: Colors.white,
-                                      size: 36,
-                                    ),
+                                    child: const Icon(Icons.how_to_vote_rounded, color: Colors.white, size: 36),
                                   ),
                                   const SizedBox(height: 24),
                                   Text(
                                     'Bienvenido a Votify',
                                     style: GoogleFonts.inter(
-                                      fontSize: 26,
-                                      fontWeight: FontWeight.w800,
-                                      color: const Color(0xFF111827),
-                                      letterSpacing: -0.5,
+                                      fontSize: 26, fontWeight: FontWeight.w800,
+                                      color: const Color(0xFF111827), letterSpacing: -0.5,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     'Inicia sesión para continuar',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 15,
-                                      color: const Color(0xFF6B7280),
-                                    ),
+                                    style: GoogleFonts.inter(fontSize: 15, color: const Color(0xFF6B7280)),
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(height: 40),
-                            
-                            // Campos de Texto
+
                             _fieldLabel('Email'),
                             const SizedBox(height: 8),
                             _buildTextField(
@@ -249,10 +173,10 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                               hint: 'tu@email.com',
                               icon: Icons.email_outlined,
                               keyboardType: TextInputType.emailAddress,
-                              validator: (value) => (value?.isEmpty ?? true) ? 'Ingresa tu email' : null,
+                              validator: (v) => (v?.isEmpty ?? true) ? 'Ingresa tu email' : null,
                             ),
                             const SizedBox(height: 24),
-                            
+
                             _fieldLabel('Contraseña'),
                             const SizedBox(height: 8),
                             _buildTextField(
@@ -260,19 +184,17 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                               hint: '••••••••',
                               icon: Icons.lock_outline_rounded,
                               obscureText: _obscurePassword,
-                              validator: (value) => (value?.isEmpty ?? true) ? 'Ingresa tu contraseña' : null,
+                              validator: (v) => (v?.isEmpty ?? true) ? 'Ingresa tu contraseña' : null,
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                  size: 18,
-                                  color: const Color(0xFF9CA3AF),
+                                  size: 18, color: const Color(0xFF9CA3AF),
                                 ),
                                 onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                               ),
                             ),
                             const SizedBox(height: 32),
-                            
-                            // Error Message
+
                             if (_errorMessage != null)
                               Container(
                                 margin: const EdgeInsets.only(bottom: 24),
@@ -295,56 +217,38 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
                                   ],
                                 ),
                               ),
-                              
-                            // Botón de Login Estilo Apple
+
                             SizedBox(
                               width: double.infinity,
                               height: 54,
                               child: ElevatedButton(
                                 onPressed: _isLoading ? null : _login,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF111827), // Gris muy oscuro/Negro
+                                  backgroundColor: const Color(0xFF111827),
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                   elevation: 0,
                                 ),
                                 child: _isLoading
-                                    ? const SizedBox(
-                                        height: 20, width: 20,
-                                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
-                                      )
-                                    : Text(
-                                        'Iniciar Sesión',
-                                        style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
-                                      ),
+                                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                                    : Text('Iniciar Sesión', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600)),
                               ),
                             ),
                             const SizedBox(height: 32),
-                            
-                            // Enlace de Registro
+
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  '¿No tienes una cuenta?',
-                                  style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280)),
-                                ),
+                                Text('¿No tienes una cuenta?', style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF6B7280))),
                                 const SizedBox(width: 4),
                                 InkWell(
-                                  onTap: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(builder: (context) => const RegisterScreen()),
-                                  ),
+                                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
                                   borderRadius: BorderRadius.circular(4),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                                     child: Text(
                                       'Regístrate',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF111827),
-                                      ),
+                                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: const Color(0xFF111827)),
                                     ),
                                   ),
                                 ),
@@ -372,14 +276,11 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
     );
   }
 
-  Widget _fieldLabel(String text) {
-    return Text(
-      text,
-      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF374151)),
-    );
-  }
+  Widget _fieldLabel(String text) => Text(
+    text,
+    style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF374151)),
+  );
 
-  // Widget personalizado para mantener la estética de los inputs de tu Dashboard
   Widget _buildTextField({
     required TextEditingController controller,
     required String hint,
@@ -403,17 +304,14 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
         filled: true,
         fillColor: Colors.white.withOpacity(0.7),
         contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: Colors.white.withOpacity(0.8), width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0xFF2DD4BF), width: 1.5), // Foco Turquesa
+          borderSide: const BorderSide(color: Color(0xFF2DD4BF), width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -426,4 +324,103 @@ class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin
       ),
     );
   }
+}
+
+// ─── PAINTER GEOMÉTRICO ───────────────────────────────────────────────────────
+//
+// Replica el estilo de la referencia:
+//   • Gradiente diagonal vibrante: teal → azul → violeta → magenta
+//   • 4 grandes triángulos planos que se deslizan muy lentamente
+//
+// El movimiento es deliberadamente sutil — el ojo lo percibe como
+// "vivo" sin que sea evidente que gira, igual que en el diseño de referencia.
+
+class _GeometricBgPainter extends CustomPainter {
+  final double t; // 0 → 1 continuo (30 s por ciclo)
+  const _GeometricBgPainter(this.t);
+
+  // Desplazamiento suave: amplitud pequeña, frecuencia muy baja
+  double _dx(double freq, double phase, double amp, double w) =>
+      math.sin(t * math.pi * 2 * freq + phase) * w * amp;
+  double _dy(double freq, double phase, double amp, double h) =>
+      math.cos(t * math.pi * 2 * freq + phase) * h * amp;
+
+  Path _tri(Offset a, Offset b, Offset c) =>
+      Path()..moveTo(a.dx, a.dy)..lineTo(b.dx, b.dy)..lineTo(c.dx, c.dy)..close();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // ── 1. Gradiente base (igual que la referencia: teal→azul→violeta→magenta)
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [
+            Color(0xFF0ECFBF), // teal vibrante
+            Color(0xFF4A8FF5), // azul brillante
+            Color(0xFF8B5CF6), // violeta
+            Color(0xFFD050EE), // magenta
+          ],
+          stops: [0.0, 0.33, 0.66, 1.0],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+
+    // ── 2. Triángulo grande superior-izquierda (cyan claro)
+    //    Deriva muy lentamente: 4% de W y 3% de H de amplitud
+    final dx1 = _dx(0.07, 0.00, 0.04, w);
+    final dy1 = _dy(0.07, 0.00, 0.03, h);
+    canvas.drawPath(
+      _tri(
+        Offset(-0.05 * w + dx1, -0.05 * h + dy1),
+        Offset(0.52  * w + dx1,  0.02 * h + dy1),
+        Offset(0.08  * w + dx1,  0.72 * h + dy1),
+      ),
+      Paint()..color = const Color(0xFF7AEEE6).withOpacity(0.28),
+    );
+
+    // ── 3. Triángulo grande inferior-derecha (lavanda)
+    //    Se mueve en sentido contrario al anterior
+    final dx2 = _dx(0.06, math.pi, 0.04, w);
+    final dy2 = _dy(0.06, math.pi, 0.03, h);
+    canvas.drawPath(
+      _tri(
+        Offset(0.70 * w + dx2, 0.18 * h + dy2),
+        Offset(1.10 * w + dx2, 0.60 * h + dy2),
+        Offset(0.50 * w + dx2, 1.10 * h + dy2),
+      ),
+      Paint()..color = const Color(0xFFBE8FFF).withOpacity(0.24),
+    );
+
+    // ── 4. Triángulo mediano centro-izquierda (azul claro, más sutil)
+    final dx3 = _dx(0.09, math.pi * 0.5, 0.03, w);
+    final dy3 = _dy(0.09, math.pi * 0.5, 0.025, h);
+    canvas.drawPath(
+      _tri(
+        Offset(-0.08 * w + dx3, 0.30 * h + dy3),
+        Offset(0.35  * w + dx3, 0.05 * h + dy3),
+        Offset(0.38  * w + dx3, 0.62 * h + dy3),
+      ),
+      Paint()..color = const Color(0xFF60AAFF).withOpacity(0.18),
+    );
+
+    // ── 5. Triángulo mediano superior-derecha (rosa, muy sutil)
+    final dx4 = _dx(0.05, math.pi * 1.5, 0.035, w);
+    final dy4 = _dy(0.05, math.pi * 1.5, 0.03,  h);
+    canvas.drawPath(
+      _tri(
+        Offset(0.62  * w + dx4, -0.12 * h + dy4),
+        Offset(1.08  * w + dx4,  0.08 * h + dy4),
+        Offset(0.75  * w + dx4,  0.50 * h + dy4),
+      ),
+      Paint()..color = const Color(0xFFEE88FF).withOpacity(0.20),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GeometricBgPainter old) => old.t != t;
 }
