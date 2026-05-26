@@ -4,7 +4,7 @@ import com.votify.backend.models.TipoMecanica;
 import com.votify.backend.models.Votacion;
 import java.time.LocalDateTime;
 
-public class VotacionBuilder {
+public class VotacionBuilder implements AbstractVotacionBuilder {
 
     private Long idEvento;
     private String nombre;

@@ -10,9 +10,9 @@ import com.votify.backend.models.Votacion;
  */
 public class DirectorVotacion {
 
-    private final VotacionBuilder builder;
+    private final AbstractVotacionBuilder builder;
 
-    public DirectorVotacion(VotacionBuilder builder) {
+    public DirectorVotacion(AbstractVotacionBuilder builder) {
         this.builder = builder;
     }
 

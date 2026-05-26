@@ -9,12 +9,17 @@ import com.votify.backend.models.Votacion;
 import com.votify.backend.models.dto.ProyectoFeedbackDTO;
 import com.votify.backend.models.dto.RankingDTO;
 import com.votify.backend.models.dto.RankingPonderadoDTO;
+import com.votify.backend.observers.ProyectoObserver;
+import com.votify.backend.observers.ProyectoSubject;
 import com.votify.backend.repositories.ArchivoProyectoRepository;
 import com.votify.backend.repositories.EventoRepository;
 import com.votify.backend.repositories.ProyectoRepository;
 import com.votify.backend.repositories.UsuarioRepository;
 import com.votify.backend.repositories.VotacionRepository;
 import com.votify.backend.repositories.VotoRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +31,9 @@ import java.util.Map;
 import java.util.Optional;
 
 @Service
-public class ProyectoService {
+public class ProyectoService implements ProyectoSubject {
+
+    private static final Logger log = LoggerFactory.getLogger(ProyectoService.class);
 
     private final ProyectoRepository proyectoRepository;
     private final ArchivoProyectoRepository archivoProyectoRepository;
@@ -35,6 +42,7 @@ public class ProyectoService {
     private final VotacionRepository votacionRepository;
     private final VotoRepository votoRepository;
     private final RankingPonderadoService rankingPonderadoService;
+    private final List<ProyectoObserver> observers = new ArrayList<>();
 
     public ProyectoService(ProyectoRepository proyectoRepository,
                            ArchivoProyectoRepository archivoProyectoRepository,
@@ -50,6 +58,33 @@ public class ProyectoService {
         this.votacionRepository = votacionRepository;
         this.votoRepository = votoRepository;
         this.rankingPonderadoService = rankingPonderadoService;
+    }
+
+    @Autowired(required = false)
+    public void initObservers(List<ProyectoObserver> observersList) {
+        if (observersList != null) observersList.forEach(this::registerObserver);
+    }
+
+    @Override
+    public void registerObserver(ProyectoObserver o) {
+        observers.add(o);
+    }
+
+    @Override
+    public void removeObserver(ProyectoObserver o) {
+        observers.remove(o);
+    }
+
+    @Override
+    public void notifyObservers(Proyecto proyecto) {
+        for (ProyectoObserver observer : observers) {
+            try {
+                observer.onProyectoAprobado(proyecto);
+            } catch (Exception e) {
+                log.warn("Observer {} falló al notificar aprobación: {}",
+                        observer.getClass().getSimpleName(), e.getMessage());
+            }
+        }
     }
 
     // REGISTRAR UN PROYECTO Y ASOCIARLO A UN EVENTO
@@ -150,7 +185,9 @@ public class ProyectoService {
         Proyecto proyecto = proyectoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Proyecto no encontrado"));
         proyecto.setAprobado(true);
-        return proyectoRepository.save(proyecto);
+        Proyecto guardado = proyectoRepository.save(proyecto);
+        notifyObservers(guardado);
+        return guardado;
     }
 
     // EDITAR INFORMACIÓN DEL PROYECTO
