@@ -1,20 +1,59 @@
 package com.votify.backend.services;
 
+import com.votify.backend.builders.AbstractVotacionBuilder;
 import com.votify.backend.builders.DirectorVotacion;
 import com.votify.backend.builders.VotacionBuilder;
 import com.votify.backend.models.Votacion;
+import com.votify.backend.observers.VotacionObserver;
+import com.votify.backend.observers.VotacionSubject;
 import com.votify.backend.repositories.VotacionRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import java.time.LocalDateTime;
+
 import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
-public class VotacionService {
+public class VotacionService implements VotacionSubject {
+
+    private static final Logger log = LoggerFactory.getLogger(VotacionService.class);
 
     private final VotacionRepository votacionRepository;
+    private final List<VotacionObserver> observers = new ArrayList<>();
 
     public VotacionService(VotacionRepository votacionRepository) {
         this.votacionRepository = votacionRepository;
+    }
+
+    @Autowired(required = false)
+    public void initObservers(List<VotacionObserver> observersList) {
+        if (observersList != null) observersList.forEach(this::registerObserver);
+    }
+
+    @Override
+    public void registerObserver(VotacionObserver o) {
+        observers.add(o);
+    }
+
+    @Override
+    public void removeObserver(VotacionObserver o) {
+        observers.remove(o);
+    }
+
+    @Override
+    public void notifyObservers(Votacion votacion, String estadoAnterior, String estadoNuevo) {
+        for (VotacionObserver observer : observers) {
+            try {
+                observer.onCambioEstado(votacion, estadoAnterior, estadoNuevo);
+            } catch (Exception e) {
+                log.warn("Observer {} falló al notificar cambio de estado: {}",
+                        observer.getClass().getSimpleName(), e.getMessage());
+            }
+        }
     }
 
     public Votacion crearVotacion(Votacion datos) {
@@ -66,7 +105,9 @@ public class VotacionService {
         
         votacion.setEstado("PAUSADA");
         votacion.setFechaPausa(LocalDateTime.now());
-        return votacionRepository.save(votacion);
+        Votacion guardada = votacionRepository.save(votacion);
+        notifyObservers(guardada, estadoReal, "PAUSADA");
+        return guardada;
     }
 
     public Votacion reanudarVotacion(Long id) {
@@ -79,14 +120,16 @@ public class VotacionService {
         }
         
         votacion.setEstado("ACTIVA");
-        
+
         if (votacion.getFechaPausa() != null && votacion.getFin() != null) {
             long segundosPausada = Duration.between(votacion.getFechaPausa(), LocalDateTime.now()).getSeconds();
             votacion.setFin(votacion.getFin().plusSeconds(segundosPausada));
             votacion.setFechaPausa(null);
         }
-        
-        return votacionRepository.save(votacion);
+
+        Votacion guardada = votacionRepository.save(votacion);
+        notifyObservers(guardada, estadoReal, "ACTIVA");
+        return guardada;
     }
 
     public Votacion finalizarVotacion(Long id) {
@@ -100,7 +143,9 @@ public class VotacionService {
         
         votacion.setEstado("FINALIZADA");
         votacion.setFin(LocalDateTime.now());
-        
-        return votacionRepository.save(votacion);
+
+        Votacion guardada = votacionRepository.save(votacion);
+        notifyObservers(guardada, estadoReal, "FINALIZADA");
+        return guardada;
     }
 }
