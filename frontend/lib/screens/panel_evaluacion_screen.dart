@@ -1033,7 +1033,7 @@ class _PanelEvaluacionScreenState extends State<PanelEvaluacionScreen> with Tick
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(color: const Color(0xFFEEF2FF), borderRadius: BorderRadius.circular(20)),
                       child: Text(
-                        'Peso: ${(c.peso * 100).toStringAsFixed(0)}%',
+                        'Peso: ${c.peso.toStringAsFixed(0)}%',
                         style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF6366F1)),
                       ),
                     ),
