@@ -1122,24 +1122,64 @@ class _ModalCrearEventoState extends State<ModalCrearEvento>
   // ─── Lógica de guardado ──────────────────────────────────────────────────
 
   Future<void> _guardarEvento() async {
-    if (_nombreController.text.isEmpty) {
+    if (_nombreController.text.trim().isEmpty) {
       mostrarAlerta(context, 'El nombre del evento es obligatorio.', esError: true);
       return;
     }
-    if (_fechaInicio != null && _fechaFin != null && _fechaInicio!.isAfter(_fechaFin!)) {
-      mostrarAlerta(context, 'La fecha de inicio no puede ser posterior a la fecha de fin.', esError: true);
+    if (_fechaInicio != null && _fechaFin != null && !_fechaInicio!.isBefore(_fechaFin!)) {
+      mostrarAlerta(context, 'La fecha de inicio del evento debe ser anterior a la fecha de fin.', esError: true);
       return;
     }
-    for (final cat in _categorias) {
-      if (cat.tipoMecanica == 'MULTICRITERIO' && cat.controller.text.trim().isNotEmpty) {
+    
+    // Validación estricta de todas las categorías antes de llamar al backend
+    for (int i = 0; i < _categorias.length; i++) {
+      final cat = _categorias[i];
+      final nombreCat = cat.controller.text.trim();
+      
+      if (nombreCat.isEmpty) {
+        mostrarAlerta(context, 'La categoría #${i + 1} no tiene nombre.', esError: true);
+        return;
+      }
+
+      final inicioVoto = cat.fechaInicioVotacion ?? _fechaInicio ?? DateTime.now();
+      final finVoto = cat.fechaFinVotacion ?? _fechaFin ?? inicioVoto.add(const Duration(days: 7));
+
+      if (!inicioVoto.isBefore(finVoto)) {
+        mostrarAlerta(context, 'En la categoría "$nombreCat", la fecha de inicio debe ser anterior a su fin.', esError: true);
+        return;
+      }
+      
+      if (cat.tipoMecanica == 'REPARTO') {
+        int? puntos = int.tryParse(cat.puntosController.text);
+        if (puntos == null || puntos <= 0) {
+          mostrarAlerta(context, 'Indica los puntos a repartir para la categoría "$nombreCat".', esError: true);
+          return;
+        }
+      }
+      
+      if (cat.tipoMecanica == 'MULTICRITERIO') {
         if (cat.criteriosMulti.isEmpty) {
-          mostrarAlerta(context, '"${cat.controller.text.trim()}" necesita al menos un criterio multicriterio.', esError: true);
+          mostrarAlerta(context, 'La categoría "$nombreCat" necesita al menos un criterio.', esError: true);
           return;
         }
         final total = _totalPeso(cat);
         if ((total - 100.0).abs() > 0.01) {
-          mostrarAlerta(context, 'Los pesos de "${cat.controller.text.trim()}" deben sumar 100% (actual: ${total.toStringAsFixed(0)}%).', esError: true);
+          mostrarAlerta(context, 'Los pesos de "$nombreCat" deben sumar 100% (actual: ${total.toStringAsFixed(0)}%).', esError: true);
           return;
+        }
+        for (int j = 0; j < cat.criteriosMulti.length; j++) {
+          final crit = cat.criteriosMulti[j];
+          if (crit.esPersonalizado) {
+            if (crit.nombreController.text.trim().isEmpty) {
+              mostrarAlerta(context, 'Un criterio personalizado en "$nombreCat" no tiene nombre.', esError: true);
+              return;
+            }
+          } else {
+            if (crit.idCriterio == null) {
+              mostrarAlerta(context, 'Hay un criterio sin seleccionar en "$nombreCat".', esError: true);
+              return;
+            }
+          }
         }
       }
     }
@@ -1147,40 +1187,48 @@ class _ModalCrearEventoState extends State<ModalCrearEvento>
     setState(() => _guardando = true);
     try {
       final nuevoEvento = await _eventoService.crearEvento(
-          _nombreController.text, _descripcionController.text, _fechaInicio, _fechaFin);
+          _nombreController.text.trim(), _descripcionController.text.trim(), _fechaInicio, _fechaFin);
 
       if (nuevoEvento != null) {
-        for (final cat in _categorias) {
-          if (cat.controller.text.trim().isEmpty) continue;
-          int? puntos = cat.tipoMecanica == 'REPARTO' ? int.tryParse(cat.puntosController.text) : null;
-          if (cat.tipoMecanica == 'REPARTO' && (puntos == null || puntos <= 0)) {
-            if (mounted) mostrarAlerta(context, 'Indica los puntos a repartir para la categoría "${cat.controller.text.trim()}".', esError: true);
-            setState(() => _guardando = false);
-            return;
+        try {
+          for (final cat in _categorias) {
+            int? puntos = cat.tipoMecanica == 'REPARTO' ? int.tryParse(cat.puntosController.text) : null;
+            
+            final inicioVoto = cat.fechaInicioVotacion ?? _fechaInicio ?? DateTime.now();
+            final finVoto = cat.fechaFinVotacion ?? _fechaFin ?? inicioVoto.add(const Duration(days: 7));
+
+            final idVotacion = await _votacionService.crearVotacion(
+              nuevoEvento.id, cat.controller.text.trim(),
+              inicioVoto,
+              finVoto,
+              cat.popularHabilitada, cat.expertaHabilitada, cat.tipoMecanica, puntos,
+              permiteAutovoto: cat.permiteAutovoto,
+              comentariosObligatorios: cat.comentariosObligatorios,
+            );
+            if (cat.tipoMecanica == 'MULTICRITERIO' && cat.criteriosMulti.isNotEmpty) {
+              final criterios = cat.criteriosMulti.map((f) {
+                final peso = double.tryParse(f.pesoController.text) ?? 0;
+                if (f.esPersonalizado) {
+                  return {'nombre': f.nombreController.text.trim(), 'valorMin': double.tryParse(f.valorMinController.text) ?? 0, 'valorMax': double.tryParse(f.valorMaxController.text) ?? 10, 'peso': peso};
+                } else {
+                  return {'idCriterio': f.idCriterio, 'peso': peso};
+                }
+              }).toList();
+              await _votacionService.asignarCriterios(idVotacion, criterios);
+            }
           }
-          final idVotacion = await _votacionService.crearVotacion(
-            nuevoEvento.id, cat.controller.text.trim(),
-            cat.fechaInicioVotacion ?? DateTime.now(),
-            cat.fechaFinVotacion ?? DateTime.now(),
-            cat.popularHabilitada, cat.expertaHabilitada, cat.tipoMecanica, puntos,
-            permiteAutovoto: cat.permiteAutovoto,
-            comentariosObligatorios: cat.comentariosObligatorios,
-          );
-          if (cat.tipoMecanica == 'MULTICRITERIO' && cat.criteriosMulti.isNotEmpty) {
-            final criterios = cat.criteriosMulti.map((f) {
-              final peso = double.tryParse(f.pesoController.text) ?? 0;
-              if (f.esPersonalizado) {
-                return {'nombre': f.nombreController.text.trim(), 'valorMin': double.tryParse(f.valorMinController.text) ?? 0, 'valorMax': double.tryParse(f.valorMaxController.text) ?? 10, 'peso': peso};
-              } else {
-                return {'idCriterio': f.idCriterio, 'peso': peso};
-              }
-            }).toList();
-            await _votacionService.asignarCriterios(idVotacion, criterios);
+        } catch (e) {
+          // Si falla al crear las votaciones, eliminamos el evento para hacer un rollback manual
+          try {
+            await _eventoService.eliminarEvento(nuevoEvento.id);
+          } catch (deleteError) {
+            print('Error en rollback de evento: $deleteError');
           }
+          throw Exception('No se pudieron guardar las categorías, evento cancelado. Detalle: $e');
         }
       }
       if (mounted) {
-        Navigator.pop(context, _nombreController.text);
+        Navigator.pop(context, _nombreController.text.trim());
       }
     } catch (e) {
       if (mounted) mostrarAlerta(context, 'No se pudo guardar el evento. Inténtalo de nuevo.\n\nDetalle: $e', esError: true);
