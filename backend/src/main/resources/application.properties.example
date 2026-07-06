@@ -1,0 +1,10 @@
+# Copia este archivo y expórtalas como variables de entorno antes de arrancar el backend.
+# NUNCA pongas los valores reales directamente en application.properties (se sube a git).
+#
+# export SUPABASE_DB_USER="postgres.tu_usuario"
+# export SUPABASE_DB_PASSWORD="tu_password"
+#
+# Luego: ./mvnw spring-boot:run
+
+SUPABASE_DB_USER=postgres.tu_usuario_aqui
+SUPABASE_DB_PASSWORD=tu_password_aqui
